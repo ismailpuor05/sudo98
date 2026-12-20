@@ -1,18 +1,29 @@
 import SidebarHeader from './sidebar/SidebarHeader';
-import SidebarAllProjects from './sidebar/SidebarAllProjects';
-import SidebarFacets from './sidebar/SidebarFacets';
+import SidebarTagSearch from './sidebar/SidebarTagSearch';
+import SidebarQuickFilters from './sidebar/SidebarQuickFilters';
+import SidebarRecents from './sidebar/SidebarRecents';
+import SidebarAllTagsLink from './sidebar/SidebarAllTagsLink';
 import SidebarFooter from './sidebar/SidebarFooter';
-import type { FacetGroupView, SelectedFacets } from '../../lib/filters';
+import type { FacetGroupView, FacetTagRef, SelectedFacets } from '../../lib/filters';
+import type { ActiveQuickFilterId, QuickFilterId } from '../../lib/quick-filters';
 
 interface Props {
   groups: FacetGroupView[];
   selected: SelectedFacets;
-  labelQuery: string;
+  tagQuery: string;
+  quickCounts: Record<QuickFilterId, number>;
+  activeQuick: string[];
+  allActive: boolean;
   totalProjects: number;
+  recentItems: FacetTagRef[];
+  topItems: FacetTagRef[];
   collapsed: boolean;
   drawerOpen: boolean;
-  onToggleFacet: (groupId: string, nodeId: string) => void;
-  onClearFilters: () => void;
+  tagsHref: string;
+  onApplyTag: (groupId: string, nodeId: string) => void;
+  onRemoveRecent: (groupId: string, nodeId: string) => void;
+  onToggleQuick: (id: ActiveQuickFilterId) => void;
+  onSelectAll: () => void;
   onClose: () => void;
   homeHref: string;
   roadmapHref: string;
@@ -23,18 +34,27 @@ interface Props {
 }
 
 /**
- * Sidebar shell. Content is composed from small section components so Phase 2
- * Sidebar v2 sections can be inserted without rewriting the shell.
+ * Sidebar shell ("Sidebar lite"). Small section components are composed here
+ * so Phase 2 Sidebar v2 items (collections, pins, update dots) can be added
+ * without rewriting the shell; none of them are built yet.
  */
 export default function Sidebar({
   groups,
   selected,
-  labelQuery,
+  tagQuery,
+  quickCounts,
+  activeQuick,
+  allActive,
   totalProjects,
+  recentItems,
+  topItems,
   collapsed,
   drawerOpen,
-  onToggleFacet,
-  onClearFilters,
+  tagsHref,
+  onApplyTag,
+  onRemoveRecent,
+  onToggleQuick,
+  onSelectAll,
   onClose,
   homeHref,
   roadmapHref,
@@ -56,17 +76,27 @@ export default function Sidebar({
       <SidebarHeader homeHref={homeHref} onClose={onClose} />
 
       <div class="flex flex-1 flex-col gap-3.5 overflow-y-auto px-3 pb-4 pt-1">
-        <SidebarAllProjects
-          count={totalProjects}
-          active={Object.keys(selected).length === 0}
-          onSelect={onClearFilters}
-        />
-        <SidebarFacets
+        <SidebarTagSearch
           groups={groups}
           selected={selected}
-          labelQuery={labelQuery}
-          onToggle={onToggleFacet}
+          externalQuery={tagQuery}
+          onApplyTag={onApplyTag}
         />
+        <SidebarQuickFilters
+          counts={quickCounts}
+          activeIds={activeQuick}
+          allActive={allActive}
+          totalProjects={totalProjects}
+          onSelectAll={onSelectAll}
+          onToggle={onToggleQuick}
+        />
+        <SidebarRecents
+          recentItems={recentItems}
+          topItems={topItems}
+          onApplyTag={onApplyTag}
+          onRemoveRecent={onRemoveRecent}
+        />
+        <SidebarAllTagsLink tagsHref={tagsHref} />
       </div>
 
       <SidebarFooter

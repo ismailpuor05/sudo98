@@ -1,4 +1,5 @@
 import { projectMatchesNode } from './facets';
+import { normalizeSearchText } from './url-state';
 import type { Project, Taxonomy, TaxonomyGroup, TaxonomyNode } from './types';
 
 export type SortKey = 'updated' | 'stars' | 'name';
@@ -117,13 +118,13 @@ export function selectedFacetChips(
  * children stay visible so the parent remains selectable.
  */
 export function filterNodesByLabel(nodes: TaxonomyNode[], query: string): TaxonomyNode[] {
-  const normalized = query.trim().toLocaleLowerCase('fa');
+  const normalized = normalizeSearchText(query);
   if (!normalized) return nodes;
 
   const result: TaxonomyNode[] = [];
 
   for (const node of nodes) {
-    const labelMatches = node.label.toLocaleLowerCase('fa').includes(normalized);
+    const labelMatches = normalizeSearchText(node.label).includes(normalized);
     const matchingChildren = filterNodesByLabel(node.children ?? [], query);
 
     if (!labelMatches && matchingChildren.length === 0) continue;
@@ -177,6 +178,76 @@ export function buildFacetView(
 
     return [{ group, nodes: sourceNodes.map((node) => mapNode(node)) }];
   });
+}
+
+export interface FacetTagMatch {
+  groupId: string;
+  groupLabel: string;
+  param: string;
+  node: TaxonomyNode;
+  count: number;
+}
+
+/**
+ * Flat list of tags whose label matches the query (shared Persian
+ * normalization). Used by the compact sidebar's inline tag search.
+ */
+export function matchingFacetTags(groups: FacetGroupView[], query: string): FacetTagMatch[] {
+  const needle = normalizeSearchText(query);
+  if (!needle) return [];
+
+  const matches: FacetTagMatch[] = [];
+
+  function walk(group: FacetGroupView, nodes: FacetNodeView[]): void {
+    for (const nodeView of nodes) {
+      if (normalizeSearchText(nodeView.node.label).includes(needle)) {
+        matches.push({
+          groupId: group.group.id,
+          groupLabel: group.group.label,
+          param: group.group.param,
+          node: nodeView.node,
+          count: nodeView.count,
+        });
+      }
+      walk(group, nodeView.children);
+    }
+  }
+
+  for (const group of groups) walk(group, group.nodes);
+  return matches;
+}
+
+export interface FacetTagRef {
+  groupId: string;
+  nodeId: string;
+  label: string;
+  count: number;
+}
+
+/** Top tags by project count (stable taxonomy order for ties, never random). */
+export function topFacetTags(groups: FacetGroupView[], limit = 5): FacetTagRef[] {
+  const all: FacetTagRef[] = [];
+
+  function walk(groupId: string, nodes: FacetNodeView[]): void {
+    for (const nodeView of nodes) {
+      all.push({
+        groupId,
+        nodeId: nodeView.node.id,
+        label: nodeView.node.label,
+        count: nodeView.count,
+      });
+      walk(groupId, nodeView.children);
+    }
+  }
+
+  for (const group of groups) walk(group.group.id, group.nodes);
+
+  return all
+    .map((tag, index) => ({ tag, index }))
+    .filter(({ tag }) => tag.count > 0)
+    .sort((a, b) => b.tag.count - a.tag.count || a.index - b.index)
+    .slice(0, limit)
+    .map(({ tag }) => tag);
 }
 
 function statValue(project: Project, sort: SortKey): number | string | null {

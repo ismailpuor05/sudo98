@@ -1,0 +1,15 @@
+// Minimal typings for the Node built-ins used by tests, so `astro check`
+// type-checks the tests without adding @types/node to the project.
+
+declare module 'node:test' {
+  const test: (name: string, fn: () => void | Promise<void>) => void;
+  export default test;
+}
+
+declare module 'node:assert/strict' {
+  const assert: {
+    equal(actual: unknown, expected: unknown, message?: string): void;
+    deepEqual(actual: unknown, expected: unknown, message?: string): void;
+  };
+  export default assert;
+}

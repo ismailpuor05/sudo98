@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import ScopeControl from './ScopeControl';
-import ActiveFilters from './ActiveFilters';
 import ProjectCard from './ProjectCard';
 import EmptyState from './EmptyState';
 import SponsorStrip from './SponsorStrip';
@@ -13,10 +12,30 @@ import {
   filterProjects,
   selectedFacetChips,
   sortProjects,
+  topFacetTags,
+  type FacetNodeView,
+  type FacetTagRef,
+  type SelectedFacetChip,
   type SelectedFacets,
   type SortKey,
 } from '../../lib/filters';
+import {
+  applyQuickFilters,
+  computeQuickFilterCounts,
+  quickFilterById,
+  type ActiveQuickFilterId,
+  type QuickFilterId,
+} from '../../lib/quick-filters';
+import {
+  addRecentTag,
+  loadRecentTags,
+  removeRecentTag,
+  saveRecentTags,
+  type RecentTag,
+} from '../../lib/recent-tags';
+import { parseFacetParams } from '../../lib/url-state';
 import { taxonomyGroupLabels } from '../../lib/facets';
+import { withBase } from '../../lib/url';
 import { formatNumber } from '../../lib/format';
 import type { Project, Sponsor, Taxonomy } from '../../lib/types';
 
@@ -37,6 +56,7 @@ type ViewMode = 'grid' | 'list';
 
 // Keep in sync with the top bar and README notes.
 const VIEW_STORAGE_KEY = 'sudo98-view';
+const QUICK_GROUP_ID = 'quick-filters';
 
 function readStoredView(): ViewMode {
   try {
@@ -67,6 +87,8 @@ export default function Explorer({
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<SearchScope>('all');
   const [selected, setSelected] = useState<SelectedFacets>({});
+  const [quickFilters, setQuickFilters] = useState<ActiveQuickFilterId[]>([]);
+  const [recentTags, setRecentTags] = useState<RecentTag[]>([]);
   const [sort, setSort] = useState<SortKey>('updated');
   const [view, setView] = useState<ViewMode>('grid');
   const [collapsed, setCollapsed] = useState(false);
@@ -75,6 +97,9 @@ export default function Explorer({
 
   const viewLoaded = useRef(false);
   const highlightTimer = useRef<number | null>(null);
+
+  // One timestamp per mount so every quick-filter count agrees.
+  const now = useMemo(() => Date.now(), []);
 
   const labels = useMemo(
     () => ({
@@ -96,27 +121,101 @@ export default function Explorer({
 
   const labelQuery = scope === 'projects' ? '' : query;
 
-  const filtered = useMemo(
-    () => sortProjects(filterProjects(projects, taxonomy, selected, searchIds), sort),
-    [projects, taxonomy, selected, searchIds, sort],
-  );
-
-  const counts = useMemo(
-    () => computeFacetCounts(projects, taxonomy, selected, searchIds),
+  // Search + facet filters, before quick filters. Used as the base for quick
+  // filter counts, sorting and final results.
+  const baseProjects = useMemo(
+    () => filterProjects(projects, taxonomy, selected, searchIds),
     [projects, taxonomy, selected, searchIds],
   );
 
-  const facetGroups = useMemo(
-    () => buildFacetView(taxonomy, counts, labelQuery),
-    [taxonomy, counts, labelQuery],
+  const filtered = useMemo(
+    () => sortProjects(applyQuickFilters(baseProjects, quickFilters, now), sort),
+    [baseProjects, quickFilters, now, sort],
   );
 
-  const chips = useMemo(() => selectedFacetChips(taxonomy, selected), [taxonomy, selected]);
+  // Facet counts include search + quick filters + all other facet groups except
+  // the facet's own group (handled inside computeFacetCounts).
+  const quickFilteredProjects = useMemo(
+    () => applyQuickFilters(projects, quickFilters, now),
+    [projects, quickFilters, now],
+  );
+
+  const counts = useMemo(
+    () => computeFacetCounts(quickFilteredProjects, taxonomy, selected, searchIds),
+    [quickFilteredProjects, taxonomy, selected, searchIds],
+  );
+
+  const facetGroups = useMemo(() => buildFacetView(taxonomy, counts, ''), [taxonomy, counts]);
+
+  const quickCounts = useMemo<Record<QuickFilterId, number>>(
+    () => computeQuickFilterCounts(baseProjects, quickFilters, now),
+    [baseProjects, quickFilters, now],
+  );
+
+  // Baseline counts (no filters) for the "most-populated tags" fallback.
+  const baselineGroups = useMemo(() => {
+    const baselineCounts = computeFacetCounts(projects, taxonomy, {});
+    return buildFacetView(taxonomy, baselineCounts, '');
+  }, [projects, taxonomy]);
+
+  const topItems = useMemo(() => topFacetTags(baselineGroups, 5), [baselineGroups]);
+
+  // Lookup for resolving stored recent tags to labels/counts.
+  const tagLookup = useMemo(() => {
+    const map = new Map<string, FacetTagRef>();
+
+    function walk(groupId: string, nodes: FacetNodeView[]): void {
+      for (const nodeView of nodes) {
+        map.set(`${groupId}:${nodeView.node.id}`, {
+          groupId,
+          nodeId: nodeView.node.id,
+          label: nodeView.node.label,
+          count: nodeView.count,
+        });
+        walk(groupId, nodeView.children);
+      }
+    }
+
+    for (const group of facetGroups) walk(group.group.id, group.nodes);
+    return map;
+  }, [facetGroups]);
+
+  const recentItems = useMemo(
+    () =>
+      recentTags
+        .map((tag) => tagLookup.get(`${tag.groupId}:${tag.nodeId}`))
+        .filter((item): item is FacetTagRef => Boolean(item)),
+    [recentTags, tagLookup],
+  );
+
+  const chips = useMemo<SelectedFacetChip[]>(() => {
+    const facetChips = selectedFacetChips(taxonomy, selected);
+    const quickChips = quickFilters.flatMap((id): SelectedFacetChip[] => {
+      const def = quickFilterById(id);
+      return def
+        ? [{ groupId: QUICK_GROUP_ID, groupLabel: 'فیلتر سریع', nodeId: id, nodeLabel: def.label }]
+        : [];
+    });
+    return [...facetChips, ...quickChips];
+  }, [taxonomy, selected, quickFilters]);
 
   useEffect(() => {
+    // Minimal URL read for /tags links; full URL sync + new shortcuts are Step 3a.
+    const parsed = parseFacetParams(window.location.search, taxonomy.groups);
+    setSelected(parsed);
+
+    let recents = loadRecentTags();
+    for (const [groupId, nodeIds] of Object.entries(parsed)) {
+      for (const nodeId of nodeIds) {
+        recents = addRecentTag(recents, { groupId, nodeId });
+      }
+    }
+    if (Object.keys(parsed).length > 0) saveRecentTags(recents);
+    setRecentTags(recents);
+
     setView(readStoredView());
     viewLoaded.current = true;
-  }, []);
+  }, [taxonomy]);
 
   useEffect(() => {
     if (!viewLoaded.current) return;
@@ -167,7 +266,27 @@ export default function Explorer({
     }
   };
 
+  const recordRecent = (groupId: string, nodeId: string) => {
+    setRecentTags((previous) => {
+      const next = addRecentTag(previous, { groupId, nodeId });
+      saveRecentTags(next);
+      return next;
+    });
+  };
+
+  /** Apply a tag without toggling it off, and remember it in "اخیرها". */
+  const applyTag = (groupId: string, nodeId: string) => {
+    setSelected((previous) => {
+      const current = previous[groupId] ?? [];
+      if (current.includes(nodeId)) return previous;
+      return { ...previous, [groupId]: [...current, nodeId] };
+    });
+    recordRecent(groupId, nodeId);
+  };
+
   const toggleFacet = (groupId: string, nodeId: string) => {
+    const wasSelected = (selected[groupId] ?? []).includes(nodeId);
+
     setSelected((previous) => {
       const current = previous[groupId] ?? [];
       const next = current.includes(nodeId)
@@ -179,12 +298,39 @@ export default function Explorer({
       else delete copy[groupId];
       return copy;
     });
+
+    if (!wasSelected) recordRecent(groupId, nodeId);
   };
 
-  const clearFilters = () => setSelected({});
+  const toggleQuickFilter = (id: ActiveQuickFilterId) => {
+    setQuickFilters((previous) =>
+      previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id],
+    );
+  };
+
+  const clearFilters = () => {
+    setSelected({});
+    setQuickFilters([]);
+  };
+
+  const removeChip = (groupId: string, nodeId: string) => {
+    if (groupId === QUICK_GROUP_ID) {
+      toggleQuickFilter(nodeId as ActiveQuickFilterId);
+    } else {
+      toggleFacet(groupId, nodeId);
+    }
+  };
+
+  const removeRecent = (groupId: string, nodeId: string) => {
+    setRecentTags((previous) => {
+      const next = removeRecentTag(previous, groupId, nodeId);
+      saveRecentTags(next);
+      return next;
+    });
+  };
 
   const resetAll = () => {
-    setSelected({});
+    clearFilters();
     setQuery('');
     setScope('all');
   };
@@ -202,6 +348,8 @@ export default function Explorer({
     highlightTimer.current = window.setTimeout(() => setHighlightedSlug(null), 1800);
   };
 
+  const allActive = Object.keys(selected).length === 0 && quickFilters.length === 0;
+
   return (
     <div id="app-shell" dir="ltr" class="flex min-h-screen bg-canvas">
       {drawerOpen && (
@@ -215,12 +363,20 @@ export default function Explorer({
       <Sidebar
         groups={facetGroups}
         selected={selected}
-        labelQuery={labelQuery}
+        tagQuery={labelQuery}
+        quickCounts={quickCounts}
+        activeQuick={quickFilters}
+        allActive={allActive}
         totalProjects={totalProjects}
+        recentItems={recentItems}
+        topItems={topItems}
         collapsed={collapsed}
         drawerOpen={drawerOpen}
-        onToggleFacet={toggleFacet}
-        onClearFilters={clearFilters}
+        tagsHref={withBase('tags')}
+        onApplyTag={applyTag}
+        onRemoveRecent={removeRecent}
+        onToggleQuick={toggleQuickFilter}
+        onSelectAll={clearFilters}
         onClose={closeSidebar}
         homeHref={homeHref}
         roadmapHref={roadmapHref}
@@ -242,6 +398,9 @@ export default function Explorer({
           canRandom={filtered.length > 0}
           sidebarCollapsed={collapsed}
           onToggleSidebar={toggleSidebar}
+          chips={chips}
+          onRemoveChip={removeChip}
+          onClearAllChips={clearFilters}
         />
 
         <div class="mx-auto flex w-full max-w-6xl flex-col gap-3.5 px-4 py-4 md:px-5 md:py-5">
@@ -251,8 +410,6 @@ export default function Explorer({
               {formatNumber(filtered.length)} پروژه
             </span>
           </div>
-
-          <ActiveFilters chips={chips} onRemove={toggleFacet} onClearAll={clearFilters} />
 
           {filtered.length > 0 ? (
             <section

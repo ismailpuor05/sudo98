@@ -144,6 +144,43 @@ Rust API.
   - URL sync (`scope` and facet params) and new keyboard shortcuts
     (`V`, `Alt+R`, `Ctrl+K`, `Ctrl+/`) were intentionally deferred to Step 3;
     only the existing `Ctrl+B` (sidebar) and `Ctrl+Shift+L` (theme) remain.
+- [ ] **Step 3a — URL sync + shortcuts (not started):** full URL-synced state
+  for search/scope/facets and new keyboard shortcuts (`V`, `Alt+R`, `Ctrl+K`,
+  `Ctrl+/`, matched via `e.code`). Not implemented yet; Step 3b only added the
+  minimal `src/lib/url-state.ts` helper and initial facet-param read needed for
+  `/tags` links to work.
+- [x] **Step 3b — Sidebar lite + /tags page (done):**
+  - Sidebar replaced the full facet tree with a compact layout built from
+    small sections: `SidebarTagSearch` («جست‌وجوی دسته‌ها», shared tags-scope
+    label matching + Persian normalization, inline matches, click applies),
+    `SidebarQuickFilters` ("main five" with counts), `SidebarRecents`
+    («اخیرها» up to 5 tags from `localStorage` key `sudo98-recent-tags`,
+    removable, falling back to «پرپروژه‌ترین‌ها» top 5 by count, never random),
+    `SidebarAllTagsLink` («نمایش همهٔ دسته‌ها ←» → `/tags`). Footer (راهنما +
+    ثبت) unchanged.
+  - Quick filters are a typed config in `src/lib/quick-filters.ts`: همه
+    پروژه‌ها, تازه آپدیت‌شده (within 14 days by `stats.json` `pushed_at`),
+    نیاز به حمایت (`needs_support`), ایرانی‌ساخت (`iran_link =
+    iranian_made`), پشتیبانی کامل فارسی (`persian_support = full`). They are
+    ANDed, counts include other active quick filters but not their own row, and
+    replacing the config with collections later needs no shell rewrite.
+  - Active facet and quick-filter chips are rendered inside the sticky top bar
+    (`ActiveFilters` moved into `Topbar`) so they stay visible while scrolling.
+  - New static `/tags` page (`src/pages/tags.astro` +
+    `src/components/tags/TagsBrowser.tsx`, `BaseLayout`, same shell look):
+    `text-xl font-light text-fg` title, search box filtering labels with the
+    shared normalization, all groups with hierarchy and baseline counts,
+    zero-count tags dimmed. Every tag is a real `<a>` built by
+    `buildTagHref()` in `src/lib/url-state.ts` (BASE_URL-aware, e.g.
+    `/sudo98/?topic=persian`). The home explorer reads facet params on mount
+    via `parseFacetParams()` and records those tags as recent.
+  - Tests added for quick-filter definitions/matching/counts and the tag-link
+    builder/parser plus shared normalization: `tests/quick-filters.test.ts`,
+    `tests/url-state.test.ts`; `pnpm test` runs `node --test tests/*.test.ts`
+    (Node's built-in runner, no new dependencies; `tests/node-shims.d.ts` gives
+    `astro check` minimal typings for `node:test` / `node:assert/strict`).
+  - Sidebar v2 backlog items (curated `collections.yml`, pinnable tags,
+    update dots) remain unbuilt in the Phase 2 backlog.
 
 ## Phase 2 Backlog (do NOT build now)
 
@@ -183,4 +220,14 @@ modal, sidebar resize + dock left/right, and font/density options.
   Pure logic verified with a temporary Node test (facet OR/AND, parent
   descendants, counts excluding own group, label filter/highlight, sort order,
   empty state), then removed. `pnpm check:design && pnpm astro check &&
-  pnpm build` pass (0 errors). Next: Step 3 (URL sync + shortcuts).
+  pnpm build` pass (0 errors).
+- **Step 3b — done.** Sidebar lite (tag search, main five quick filters,
+  recents/top tags, `/tags` link) and the static `/tags` page with real tag
+  anchors; chips now live in the sticky top bar; shared Persian normalization
+  and `buildTagHref`/`parseFacetParams` in `src/lib/url-state.ts`; tests added
+  and `pnpm test` wired (`node --test`). Note: Step 3a (full URL sync + new
+  shortcuts) was not present in the workspace, so only the minimal URL helper
+  and initial facet-param read were added to make `/tags` links work; full URL
+  sync and shortcuts remain for Step 3a. Verified `pnpm check:design &&
+  pnpm astro check && pnpm test && pnpm build` (11 tests pass) and a `/sudo98`
+  base-path build (tag links become `/sudo98/?...`; default output rebuilt).

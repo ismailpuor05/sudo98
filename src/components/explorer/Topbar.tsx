@@ -1,6 +1,7 @@
 import { LayoutGrid, List, Menu, PanelLeftOpen, Search, Shuffle } from 'lucide-preact';
 import ThemeToggle from '../ThemeToggle';
-import type { SortKey } from '../../lib/filters';
+import ActiveFilters from './ActiveFilters';
+import type { SelectedFacetChip, SortKey } from '../../lib/filters';
 
 interface Props {
   query: string;
@@ -13,6 +14,9 @@ interface Props {
   canRandom: boolean;
   sidebarCollapsed: boolean;
   onToggleSidebar: () => void;
+  chips: SelectedFacetChip[];
+  onRemoveChip: (groupId: string, nodeId: string) => void;
+  onClearAllChips: () => void;
 }
 
 /**
@@ -30,12 +34,16 @@ export default function Topbar({
   canRandom,
   sidebarCollapsed,
   onToggleSidebar,
+  chips,
+  onRemoveChip,
+  onClearAllChips,
 }: Props) {
   return (
     <header
       dir="ltr"
-      class="sticky top-0 z-20 flex items-center gap-2.5 border-b border-border bg-canvas/90 px-4 py-2.5 backdrop-blur"
+      class="sticky top-0 z-20 flex flex-col gap-2 border-b border-border bg-canvas/90 px-4 py-2.5 backdrop-blur"
     >
+      <div class="flex items-center gap-2.5">
       <button
         type="button"
         class={`icon-btn ${sidebarCollapsed ? 'inline-flex' : 'inline-flex md:hidden'}`}
@@ -118,6 +126,14 @@ export default function Topbar({
 
         <ThemeToggle />
       </div>
+      </div>
+
+      {/* Selected facets and quick filters stay visible in the sticky top bar. */}
+      {chips.length > 0 && (
+        <div dir="rtl" class="min-w-0">
+          <ActiveFilters chips={chips} onRemove={onRemoveChip} onClearAll={onClearAllChips} />
+        </div>
+      )}
     </header>
   );
 }
