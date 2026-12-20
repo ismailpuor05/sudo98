@@ -9,6 +9,7 @@ This file is a short human-readable summary.
 | Doing | Phase 1 web catalog (RTL workspace, search, facets, project pages) | Yes |
 | Doing | Optional GitHub stats sync into `src/data/stats.json` | No |
 | Doing | Adding more verified Iranian projects | Yes |
+| Next | Sidebar v2: curated collections, pinnable tags with update dots, recents, `/tags` | Yes |
 | Next | Comments, voting and the Rust (Axum) API behind `src/lib/data-provider.ts` | No |
 
 Status values are `done`, `doing` and `next`. Items can set `help_wanted: true`

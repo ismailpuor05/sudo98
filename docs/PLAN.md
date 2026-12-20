@@ -125,6 +125,26 @@ Rust API.
   (zero-count visible), URL-synced state, sorting, grid/list toggle
   (`V`), random project (`Alt+R`), search focus (`Ctrl+K`), active chips/reset,
   and keyboard shortcuts (`e.code`).
+  - Keep the sidebar split into small section components (for example
+    `SidebarCollections`, `SidebarFacets`, `SidebarPinned`, `SidebarRecents`)
+    so Phase 2 Sidebar v2 sections can be added without rewriting the shell.
+
+## Phase 2 Backlog (do NOT build now)
+
+Existing Phase 2 scope remains: settings modal, theme-preset UI, shortcuts
+modal, sidebar resize + dock left/right, and font/density options.
+
+- **Sidebar v2** — approved backlog item, no code or data files yet:
+  1. **Curated collections at the top**, defined in
+     `src/data/collections.yml`. A collection is either a list of project slugs
+     or a saved filter, and is separate from taxonomy tags. Examples: top
+     Iranian/Persian, games, university projects, blog, hot.
+  2. **Pinnable tags** stored in `localStorage`, with an "updated since last
+     visit" dot. Compare each tag's last-seen timestamp with the relevant
+     `stats.json` dates.
+  3. **Recents** plus a "view all" page at `/tags`.
+  4. When nothing is pinned, fall back to recents first, then the
+     most-populated tags. **Never random.**
 
 ## Progress Log
 

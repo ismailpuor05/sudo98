@@ -23,6 +23,14 @@ items:
     description: بررسی و افزودن پروژه‌های ایرانی بیشتری از فهرست کاندیداها با دادهٔ قابل‌راستی‌آزمایی.
     help_wanted: true
 
+  - title: سایدبار نسخهٔ ۲ (Sidebar v2)
+    status: next
+    description: >-
+      بخش «مجموعه‌ها» بر پایهٔ src/data/collections.yml، تگ‌های سنجاق‌شده با
+      نشان «از آخرین بازدید به‌روز شده»، اخیرها و صفحهٔ /tags، و انتخاب
+      هوشمند محتوای سایدبار بدون تصادفی.
+    help_wanted: true
+
   - title: نظرات، رأی‌دهی و API راست
     status: next
     description: جایگزینی تدریجی JSON ایستا با یک API راست (Axum) بدون تغییر کامپوننت‌های رابط کاربری.
