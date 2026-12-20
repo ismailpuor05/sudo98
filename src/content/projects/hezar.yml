@@ -1,0 +1,17 @@
+name: Hezar
+summary: کتابخانهٔ جامع هوش مصنوعی فارسی برای متن، گفتار، تصویر و مدل‌های آماده.
+repo: https://github.com/hezarai/hezar
+homepage: https://hezarai.github.io/hezar/
+license: Apache-2.0
+platforms: [linux, windows, macos]
+interfaces: [library]
+installs:
+  - manager: pip
+    command: pip install hezar
+    primary: true
+topics: [ai, nlp, persian]
+alternative_to: []
+persian_support: full
+works_in_iran: unknown
+iran_link: iranian_made
+needs_support: false

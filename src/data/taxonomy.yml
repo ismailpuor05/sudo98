@@ -1,0 +1,148 @@
+groups:
+  - id: package-managers
+    label: پکیج‌منیجر و استور
+    param: pkg
+    kind: tree
+    nodes:
+      - id: npm
+        label: npm
+        match: { package_managers: [npm] }
+      - id: pip
+        label: pip
+        match: { package_managers: [pip] }
+      - id: nuget
+        label: NuGet
+        match: { package_managers: [nuget] }
+      - id: script
+        label: اسکریپت نصب
+        match: { package_managers: [script] }
+      - id: cargo
+        label: cargo
+        match: { package_managers: [cargo] }
+      - id: go
+        label: go
+        match: { package_managers: [go] }
+      - id: winget
+        label: winget
+        match: { package_managers: [winget] }
+      - id: pacman
+        label: pacman
+        match: { package_managers: [pacman] }
+      - id: apt
+        label: apt
+        match: { package_managers: [apt] }
+      - id: f-droid
+        label: F-Droid
+        match: { package_managers: [f-droid] }
+
+  - id: platform
+    label: پلتفرم و محیط
+    param: platform
+    kind: tree
+    nodes:
+      - id: linux
+        label: لینوکس
+        match: { platforms: [linux] }
+        children:
+          - id: linux.cli
+            label: CLI
+            match: { platforms: [linux], interfaces: [cli] }
+          - id: linux.tui
+            label: TUI
+            match: { platforms: [linux], interfaces: [tui] }
+      - id: windows
+        label: ویندوز
+        match: { platforms: [windows] }
+      - id: macos
+        label: مک
+        match: { platforms: [macos] }
+      - id: android
+        label: اندروید
+        match: { platforms: [android] }
+      - id: ios
+        label: iOS
+        match: { platforms: [ios] }
+      - id: web
+        label: وب
+        match: { platforms: [web] }
+
+  - id: topics
+    label: موضوع
+    param: topic
+    kind: dynamic
+    source: topics
+    labels:
+      ai: هوش مصنوعی
+      calendar: تقویم
+      cli: خط فرمان
+      dotnet: دات‌نت
+      fonts: فونت
+      iran: ایران
+      javascript: جاوااسکریپت
+      networking: شبکه
+      nlp: پردازش زبان طبیعی
+      ocr: تشخیص متن
+      payments: پرداخت
+      persian: فارسی
+      privacy: حریم خصوصی
+      react: ری‌اکت
+
+  - id: persian-support
+    label: پشتیبانی فارسی
+    param: persian
+    kind: tree
+    nodes:
+      - id: full
+        label: کامل
+        match: { persian_support: [full] }
+      - id: partial
+        label: نسبی
+        match: { persian_support: [partial] }
+      - id: none
+        label: ندارد
+        match: { persian_support: [none] }
+      - id: unknown
+        label: نامشخص
+        match: { persian_support: [unknown] }
+
+  - id: works-in-iran
+    label: کارکرد در ایران
+    param: iran
+    kind: tree
+    nodes:
+      - id: 'yes'
+        label: بله
+        match: { works_in_iran: ['yes'] }
+      - id: 'no'
+        label: خیر
+        match: { works_in_iran: ['no'] }
+      - id: unknown
+        label: نامشخص
+        match: { works_in_iran: [unknown] }
+
+  - id: iran-link
+    label: ارتباط با ایران
+    param: iran_link
+    kind: tree
+    nodes:
+      - id: iranian_made
+        label: ساخته‌شده در ایران
+        match: { iran_link: [iranian_made] }
+      - id: iranian_contributors
+        label: مشارکت‌کنندگان ایرانی
+        match: { iran_link: [iranian_contributors] }
+      - id: serves_iranians
+        label: برای کاربران ایرانی
+        match: { iran_link: [serves_iranians] }
+      - id: general
+        label: عمومی
+        match: { iran_link: [general] }
+      - id: unknown
+        label: نامشخص
+        match: { iran_link: [unknown] }
+
+  - id: alternatives
+    label: جایگزین برای
+    param: alt
+    kind: dynamic
+    source: alternative_to

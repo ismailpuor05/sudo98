@@ -1,0 +1,66 @@
+# AGENTS.md — sudo98 Project Rules
+
+## Stack (do not change without asking)
+- Framework: Astro (static SSG output for SEO pages) + Preact (`@astrojs/preact`) for interactive UI islands + TypeScript strict
+- Validation: Content Collections + Zod (`src/content.config.ts`)
+- Styling: Tailwind CSS v4 (`@tailwindcss/vite`) with `src/styles/global.css` as the single source of truth
+- Search: MiniSearch (client-side instant search)
+- Package Manager: `pnpm`
+- Hosting & CI: GitHub Pages (`site` and `base` configurable via env) + GitHub Actions
+
+## Future-Proof Architecture (Static MVP -> Rust Backend later)
+1. Keep project content in `src/content/projects/<slug>.yml` (human-edited via PR/Issue).
+2. Auto-fetched GitHub metadata (stars, latest_version, released_at, pushed_at) MUST live separately in `src/data/stats.json`. Sync scripts must NEVER modify YAML files.
+3. Keep hierarchical taxonomy centrally in `src/data/taxonomy.yml` (parent-child tags such as Package Managers -> winget/pacman/apt/f-droid, Linux -> cli/tui).
+4. Route all client-side project data access through a thin abstraction (`src/lib/data-provider.ts`) returning typed JSON so a future Rust (Axum) `/api/*` backend can replace static JSON without rewriting UI components.
+5. Respect `import.meta.env.BASE_URL` for all internal links and assets.
+6. Read `PUBLIC_REPO_URL`, `PUBLIC_SITE_URL` and base from env; when a value is unset, hide the links that depend on it instead of using a fake fallback.
+
+## Data & Search Contract (Phase 1)
+- `persian_support`, `works_in_iran` and `iran_link` are multi-state enums with an explicit `unknown`; never coerce unknown values to booleans or guesses.
+- `iran_link` values: `iranian_made | iranian_contributors | serves_iranians | general | unknown`. Its taxonomy group is «ارتباط با ایران» with URL param `iran_link`.
+- Taxonomy groups are centrally defined in `src/data/taxonomy.yml`; zero-count facets stay visible in the sidebar.
+- Search scope has a segmented control «همه | پروژه‌ها | تگ‌ها» synced to URL param `scope`. Projects scope searches name/summary/description/alternative_to; tags scope filters sidebar tags and highlights/applies them; all does both. A query also searches inside the selected facets.
+- Seed policy is Iranian-first: only verified Iranian-made, Iranian-contributor or Iranian-purpose projects. Unverifiable candidates go in `docs/seed-candidates.md`; never invent stars, versions, licenses or install commands.
+
+## Design System & UI Architecture (Strict)
+`src/styles/global.css` is the ONLY source of design tokens. Never edit tokens without asking me.
+- **Layout style (Claude-inspired minimal workspace):**
+  - NO heavy top navbar/hero banner. Main workspace uses a collapsible, drag-resizable, dockable (left/right) **Sidebar** + a whisper-quiet sticky top search/toolbar + main project grid/list.
+  - When the sidebar is collapsed, the reopen button MUST appear on the same physical edge (`left` or `right`) where the sidebar collapsed.
+  - Top of sidebar (`sudo98` brand + collapse button) stays `dir="ltr"` so the English brand `sudo98` is never awkwardly mirrored.
+  - Bottom of sidebar has a Claude-style popover menu with `Roadmap`, `Sponsors`, `GitHub` (only when `PUBLIC_REPO_URL` is set), `Contributing guide` + accent `+ ثبت` CTA. Do NOT show Settings or Keyboard shortcuts in Phase 1 and never show "coming soon" placeholders for them.
+  - Multi-theme support works strictly via `data-theme-preset` (`claude`, `catppuccin`, `onedark`, `github`, `vscode`) + `.dark` class on `<html>` (all defined in `global.css`). NEVER put hex colors in `.astro` or `.tsx` files.
+- **Colors & Tokens:**
+  - ONLY use semantic tokens (`bg-canvas`, `bg-sidebar`, `bg-surface`, `bg-surface-2`, `bg-surface-hover`, `text-fg`, `text-fg-muted`, `border-border`, `border-border-strong`, `bg-accent`, `text-on-accent`, `text-accent-text`, `bg-accent-soft`, status colors).
+  - NEVER raw hex/rgb values, NEVER default Tailwind palette (`slate-*`, `amber-*`), NEVER `dark:` prefix.
+- **Typography, Radius & Spacing:**
+  - Font sizes ONLY: `text-xs`, `text-sm`, `text-base`, `text-lg`, `text-xl`. Weights ONLY: `font-normal`, `font-light`, `font-bold`. No arbitrary `[13px]` values.
+  - `font-light` is ONLY allowed together with `text-lg` or `text-xl` and must always use `text-fg`; never combine it with `text-xs`, `text-sm` or `text-base`. Use it for page/section titles, big stats, empty states and 404. `scripts/check-design.sh` enforces this.
+  - Radius ONLY: `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-full`.
+  - Use `dir="auto"` on project names/summaries so mixed Persian/English text renders cleanly; use `dir="ltr"` + `font-mono` (`.code-block`) for install commands, versions, slugs, and `<kbd>` chips.
+- **RTL & Interactions:**
+  - Use logical utilities (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`) inside RTL containers. Never `ml-/mr-/pl-/pr-/text-left/text-right`.
+  - Card links (project title & GitHub icon) MUST be real `<a>` tags so middle-click (scroll wheel) natively opens in a new tab.
+  - Keyboard shortcuts MUST match `e.code` (not `e.key`) so they work even on Persian keyboard layouts: `Ctrl+K` (search), `Ctrl+B` (toggle sidebar), `Ctrl+/` (shortcuts modal), `Ctrl+Shift+,` (settings modal), `Ctrl+Shift+L` (light/dark), `V` (single key, grid/list — do NOT use `Ctrl+Shift+V`), `Alt+R` (random), `Esc` (close).
+- **Verification:**
+  - Always run `pnpm check:design && pnpm astro check && pnpm build` before finishing any step.
+
+## Workflow
+Small steps. Start in Plan mode, show file tree and step list, ask at most 5 questions, and wait for approval. Never invent project data (stars, versions, install commands): unknown stays unknown. Keep code simple and well-commented.
+
+
+
+
+
+
+
+
+
+## Phases (build in this order; never start a later phase without asking)
+**Phase 1 (MVP):** content schema + seed projects, layout shell (fixed sidebar, mobile drawer), search, faceted filters with counts (URL-synced), grid/list, project page /p/<slug>, /needs-support, /sponsors, /submit, one light/dark toggle (Ctrl+Shift+L), stats script + CI.
+**Phase 2:** settings modal, theme presets (CSS already exists), shortcuts modal, sidebar resize + dock left/right, font/density options. Physical left/right is allowed ONLY in src/styles/dock.css; exclude that file in scripts/check-design.sh.
+**Phase 3:** Giscus comments, voting, Rust (Axum) API behind src/lib/data-provider.ts.
+
+## Fonts
+Self-host Vazirmatn (300/400/700) and JetBrains Mono (400/700) from the existing WOFF2 files in `public/fonts` via `@font-face` in `src/styles/fonts.css`. Do not install font packages and never load fonts from Google or any CDN. `lucide-preact` is the only icon package; use named imports at stroke width ~1.75 with `currentColor`, and inline SVG only for brand icons it lacks.

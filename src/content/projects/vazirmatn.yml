@@ -1,0 +1,17 @@
+name: Vazirmatn
+summary: فونت آزاد فارسی و عربی با خانوادهٔ کامل وزن‌ها و طراحی بهینه برای رابط کاربری.
+repo: https://github.com/rastikerdar/vazirmatn
+homepage: https://rastikerdar.github.io/vazirmatn/
+license: OFL-1.1
+platforms: [linux, windows, macos, android, ios, web]
+interfaces: [library]
+installs:
+  - manager: npm
+    command: npm install vazirmatn
+    primary: true
+topics: [fonts, persian]
+alternative_to: [IRANSans]
+persian_support: full
+works_in_iran: "yes"
+iran_link: iranian_made
+needs_support: false

@@ -1,0 +1,17 @@
+name: Hazm
+summary: جعبه‌ابزار پردازش زبان طبیعی فارسی با نرمال‌سازی، توکن‌سازی، ریشه‌یابی و برچسب‌گذاری اجزای سخن.
+repo: https://github.com/roshan-research/hazm
+homepage: https://www.roshan-ai.ir/hazm/
+license: MIT
+platforms: [linux, windows, macos]
+interfaces: [library]
+installs:
+  - manager: pip
+    command: pip install hazm
+    primary: true
+topics: [nlp, persian]
+alternative_to: []
+persian_support: full
+works_in_iran: "yes"
+iran_link: iranian_made
+needs_support: false

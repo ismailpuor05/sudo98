@@ -1,0 +1,23 @@
+/// <reference types="astro/client" />
+
+// Minimal Node env typing so astro.config.mjs can read build-time env without
+// adding @types/node just for one global.
+declare const process: {
+  env: Record<string, string | undefined>;
+};
+
+interface ImportMetaEnv {
+  readonly PUBLIC_REPO_URL?: string;
+  readonly PUBLIC_SITE_URL?: string;
+  readonly PUBLIC_BASE_PATH?: string;
+  readonly BASE_PATH?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
+declare module '*.yml?raw' {
+  const content: string;
+  export default content;
+}

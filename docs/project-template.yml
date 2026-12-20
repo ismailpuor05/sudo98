@@ -1,0 +1,28 @@
+# sudo98 project template
+# Copy this file to src/content/projects/<slug>.yml and remove the leading "# ".
+# The file name (without .yml) is the project slug and must be lowercase kebab-case.
+# Only include facts you can verify from the upstream repository or docs.
+
+# name: Project name
+# summary: One or two factual sentences in Persian.
+# description: Optional longer description in Persian.
+# repo: https://github.com/owner/repo
+# homepage: https://example.com            # optional
+# license: MIT                             # SPDX identifier from the repo
+# platforms: [linux, windows, macos, android, ios, web]
+# interfaces: [cli, tui, gui, web, library]
+# installs:
+#   - manager: npm                         # npm | pip | nuget | script | cargo | go | winget | pacman | apt | f-droid
+#     command: npm install example
+#     primary: true                        # at most one primary command
+#   - manager: pip
+#     command: pip install example
+#     primary: false
+# topics: [persian, nlp]                   # topic ids; add labels in src/data/taxonomy.yml
+# alternative_to: []                       # e.g. [Evernote, Notion]
+# persian_support: unknown                 # full | partial | none | unknown
+# works_in_iran: unknown                   # "yes" | "no" | unknown  (quote yes/no)
+# iran_link: unknown                       # iranian_made | iranian_contributors | serves_iranians | general | unknown
+# needs_support: false
+# support_note: Only when needs_support is true: what kind of help is needed?
+# support_url: https://github.com/owner/repo/issues/123   # optional

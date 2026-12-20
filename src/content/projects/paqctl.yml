@@ -1,0 +1,17 @@
+name: Paqctl
+summary: ابزار مدیریت پروکسی برای عبور از فیلترینگ با پشتیبانی از Paqet و GFW-Knocker.
+repo: https://github.com/SamNet-dev/paqctl
+homepage: https://www.samnet.dev/
+license: AGPL-3.0
+platforms: [linux, windows, macos]
+interfaces: [cli]
+installs:
+  - manager: script
+    command: 'curl -fsSL https://raw.githubusercontent.com/SamNet-dev/paqctl/main/paqctl.sh | sudo bash'
+    primary: true
+topics: [networking, cli, iran]
+alternative_to: []
+persian_support: none
+works_in_iran: "yes"
+iran_link: serves_iranians
+needs_support: false

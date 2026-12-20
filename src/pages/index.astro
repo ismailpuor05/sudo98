@@ -1,0 +1,35 @@
+---
+import '../styles/fonts.css';
+import '../styles/global.css';
+import { withBase } from '../lib/url';
+---
+
+<html lang="fa" dir="rtl">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
+		<link rel="icon" href={withBase('favicon.ico')} />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<link
+			rel="preload"
+			href={withBase('fonts/Vazirmatn-UI-Regular.woff2')}
+			as="font"
+			type="font/woff2"
+			crossorigin
+		/>
+		<link
+			rel="preload"
+			href={withBase('fonts/JetBrainsMono-Regular.woff2')}
+			as="font"
+			type="font/woff2"
+			crossorigin
+		/>
+		<title>sudo98</title>
+	</head>
+	<body>
+		<main class="p-4">
+			<h1 class="text-xl font-bold text-fg">sudo98</h1>
+		</main>
+	</body>
+</html>

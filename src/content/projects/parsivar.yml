@@ -1,0 +1,16 @@
+name: Parsivar
+summary: ابزار پردازش زبان فارسی شامل نرمال‌سازی، توکن‌سازی، ریشه‌یابی و تشخیص نویسه‌های فارسی.
+repo: https://github.com/ICTRC/Parsivar
+license: MIT
+platforms: [linux, windows, macos]
+interfaces: [library]
+installs:
+  - manager: pip
+    command: pip install parsivar
+    primary: true
+topics: [nlp, persian]
+alternative_to: []
+persian_support: full
+works_in_iran: "yes"
+iran_link: iranian_made
+needs_support: false

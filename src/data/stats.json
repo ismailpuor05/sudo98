@@ -1,0 +1,95 @@
+{
+  "generated_at": "2026-12-20T07:19:27.322Z",
+  "projects": {
+    "hazm": {
+      "repo": "roshan-research/hazm",
+      "stars": 1444,
+      "latest_version": "v0.12.1",
+      "released_at": "2026-04-01T18:46:52Z",
+      "pushed_at": "2026-04-01T18:55:05Z",
+      "archived": false,
+      "fetched_at": "2026-12-20T07:19:27.322Z"
+    },
+    "hezar": {
+      "repo": "hezarai/hezar",
+      "stars": 1022,
+      "latest_version": "1.0.0",
+      "released_at": "2026-03-09T12:50:15Z",
+      "pushed_at": "2026-03-09T12:52:24Z",
+      "archived": false,
+      "fetched_at": "2026-12-20T07:19:27.322Z"
+    },
+    "jalali-datepicker": {
+      "repo": "majidh1/JalaliDatePicker",
+      "stars": 669,
+      "latest_version": null,
+      "released_at": null,
+      "pushed_at": "2026-10-18T06:24:33Z",
+      "archived": false,
+      "fetched_at": "2026-12-20T07:19:27.322Z"
+    },
+    "ketab-ocr": {
+      "repo": "iw4p/ketab-ocr",
+      "stars": 296,
+      "latest_version": "v1.8.1",
+      "released_at": "2026-12-12T22:06:28Z",
+      "pushed_at": "2026-12-12T22:12:23Z",
+      "archived": false,
+      "fetched_at": "2026-12-20T07:19:27.322Z"
+    },
+    "paqctl": {
+      "repo": "SamNet-dev/paqctl",
+      "stars": 913,
+      "latest_version": "v1.1.0",
+      "released_at": "2026-07-11T19:28:29Z",
+      "pushed_at": "2026-07-17T04:06:02Z",
+      "archived": false,
+      "fetched_at": "2026-12-20T07:19:27.322Z"
+    },
+    "parbad": {
+      "repo": "Sina-Soltani/Parbad",
+      "stars": 417,
+      "latest_version": "v4.0.1",
+      "released_at": "2026-12-03T23:26:50Z",
+      "pushed_at": "2026-12-04T00:06:43Z",
+      "archived": false,
+      "fetched_at": "2026-12-20T07:19:27.322Z"
+    },
+    "parsivar": {
+      "repo": "ICTRC/Parsivar",
+      "stars": 249,
+      "latest_version": null,
+      "released_at": null,
+      "pushed_at": "2024-01-02T16:22:43Z",
+      "archived": false,
+      "fetched_at": "2026-12-20T07:19:27.322Z"
+    },
+    "react-multi-date-picker": {
+      "repo": "shahabyazdi/react-multi-date-picker",
+      "stars": 996,
+      "latest_version": "4.5.1",
+      "released_at": "2024-05-18T13:23:13Z",
+      "pushed_at": "2024-09-03T09:40:56Z",
+      "archived": false,
+      "fetched_at": "2026-12-20T07:19:27.322Z"
+    },
+    "thefeed": {
+      "repo": "sartoopjj/thefeed",
+      "stars": 1765,
+      "latest_version": "v0.45.0",
+      "released_at": "2026-11-15T13:53:39Z",
+      "pushed_at": "2026-12-18T17:49:58Z",
+      "archived": false,
+      "fetched_at": "2026-12-20T07:19:27.322Z"
+    },
+    "vazirmatn": {
+      "repo": "rastikerdar/vazirmatn",
+      "stars": 3392,
+      "latest_version": "v33.003",
+      "released_at": "2022-06-22T15:52:46Z",
+      "pushed_at": "2023-06-14T13:12:01Z",
+      "archived": false,
+      "fetched_at": "2026-12-20T07:19:27.322Z"
+    }
+  }
+}

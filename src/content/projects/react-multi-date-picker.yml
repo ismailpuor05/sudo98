@@ -1,0 +1,17 @@
+name: React Multi Date Picker
+summary: کامپوننت انتخاب تاریخ ری‌اکت با پشتیبانی از تقویم شمسی، میلادی، قمری و هندی.
+repo: https://github.com/shahabyazdi/react-multi-date-picker
+homepage: https://shahabyazdi.github.io/react-multi-date-picker/
+license: MIT
+platforms: [web]
+interfaces: [library]
+installs:
+  - manager: npm
+    command: npm install react-multi-date-picker
+    primary: true
+topics: [react, javascript, calendar, persian]
+alternative_to: [react-datepicker]
+persian_support: full
+works_in_iran: "yes"
+iran_link: iranian_made
+needs_support: false

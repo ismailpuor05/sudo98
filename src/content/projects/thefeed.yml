@@ -1,0 +1,17 @@
+name: TheFeed
+summary: خوانندهٔ فید و پیام‌رسان مبتنی بر DNS برای شبکه‌هایی که فقط DNS از آن‌ها عبور می‌کند.
+repo: https://github.com/sartoopjj/thefeed
+homepage: https://sartoopjj.github.io/thefeed/
+license: MIT
+platforms: [linux, windows, macos, android, ios]
+interfaces: [gui, cli]
+installs:
+  - manager: script
+    command: 'sudo bash -c "$(curl -Ls https://raw.githubusercontent.com/sartoopjj/thefeed/main/scripts/install.sh)"'
+    primary: true
+topics: [networking, privacy, iran]
+alternative_to: []
+persian_support: unknown
+works_in_iran: "yes"
+iran_link: serves_iranians
+needs_support: false

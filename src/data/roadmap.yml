@@ -1,0 +1,29 @@
+# Public roadmap shown on /roadmap. Keep this list short and honest.
+# status: done | doing | next
+# help_wanted: optional true when contributions are welcome
+# issue: optional full URL to a GitHub issue for this item
+items:
+  - title: محتوای اولیه و قرارداد داده‌ها
+    status: done
+    description: طرح محتوا، دسته‌بندی سلسله‌مراتبی، پروژه‌های اولیه و لایهٔ دادهٔ ایستا.
+    help_wanted: false
+
+  - title: کاتالوگ وب (فاز ۱)
+    status: doing
+    description: رابط کاربری RTL، جست‌وجوی فوری، فیلترهای چندهزینه‌ای با شمارنده، صفحهٔ پروژه و صفحات فرعی.
+    help_wanted: true
+
+  - title: همگام‌سازی آمار گیت‌هاب
+    status: doing
+    description: اسکریپت دوره‌ای برای به‌روزرسانی stars و آخرین نسخه در stats.json بدون دست‌زدن به فایل‌های پروژه.
+    help_wanted: false
+
+  - title: افزودن پروژه‌های تأییدشدهٔ بیشتر
+    status: doing
+    description: بررسی و افزودن پروژه‌های ایرانی بیشتری از فهرست کاندیداها با دادهٔ قابل‌راستی‌آزمایی.
+    help_wanted: true
+
+  - title: نظرات، رأی‌دهی و API راست
+    status: next
+    description: جایگزینی تدریجی JSON ایستا با یک API راست (Axum) بدون تغییر کامپوننت‌های رابط کاربری.
+    help_wanted: false

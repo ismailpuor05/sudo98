@@ -1,0 +1,16 @@
+name: Ketab OCR
+summary: ابزار تشخیص متن فارسی برای خطوط چاپی کتاب با تمرکز بر دقت و سرعت.
+repo: https://github.com/iw4p/ketab-ocr
+license: Apache-2.0
+platforms: [linux, windows, macos]
+interfaces: [library]
+installs:
+  - manager: pip
+    command: pip install ketab-ocr
+    primary: true
+topics: [ocr, ai, persian]
+alternative_to: []
+persian_support: full
+works_in_iran: unknown
+iran_link: iranian_made
+needs_support: false
