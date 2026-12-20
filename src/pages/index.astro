@@ -1,35 +1,73 @@
 ---
-import '../styles/fonts.css';
-import '../styles/global.css';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Sidebar from '../components/Sidebar';
+import Topbar from '../components/Topbar.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import SponsorStrip from '../components/SponsorStrip.astro';
+import { getCatalog } from '../lib/data-provider';
+import { buildFacetGroups, taxonomyGroupLabels } from '../lib/facets';
+import { repoLink, repoUrl } from '../lib/config';
 import { withBase } from '../lib/url';
+import { formatNumber } from '../lib/format';
+
+const catalog = await getCatalog();
+const groups = buildFacetGroups(catalog.taxonomy, catalog.projects);
+
+const topicLabels = taxonomyGroupLabels(catalog.taxonomy, 'topics');
+const iranLinkLabels = taxonomyGroupLabels(catalog.taxonomy, 'iran-link');
+const persianSupportLabels = taxonomyGroupLabels(catalog.taxonomy, 'persian-support');
+
+// Env-dependent links stay null when PUBLIC_REPO_URL is unset so the sidebar
+// hides them instead of pointing at a fake repository.
+const footerProps = {
+  homeHref: withBase(''),
+  roadmapHref: withBase('roadmap'),
+  sponsorsHref: withBase('sponsors'),
+  submitHref: withBase('submit'),
+  repoHref: repoUrl,
+  contributingHref: repoLink('blob/HEAD/CONTRIBUTING.md'),
+};
+
+const title = 'sudo98 — کاتالوگ پروژه‌های ایرانی';
+const description =
+  'کاتالوگ پروژه‌های متن‌باز ایرانی و فارسی: جست‌وجو، فیلتر و دستور نصب واقعی.';
 ---
 
-<html lang="fa" dir="rtl">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
-		<link rel="icon" href={withBase('favicon.ico')} />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<link
-			rel="preload"
-			href={withBase('fonts/Vazirmatn-UI-Regular.woff2')}
-			as="font"
-			type="font/woff2"
-			crossorigin
-		/>
-		<link
-			rel="preload"
-			href={withBase('fonts/JetBrainsMono-Regular.woff2')}
-			as="font"
-			type="font/woff2"
-			crossorigin
-		/>
-		<title>sudo98</title>
-	</head>
-	<body>
-		<main class="p-4">
-			<h1 class="text-xl font-bold text-fg">sudo98</h1>
-		</main>
-	</body>
-</html>
+<BaseLayout title={title} description={description}>
+  <div id="app-shell" dir="ltr" class="flex min-h-screen bg-canvas">
+    <Sidebar client:load groups={groups} totalProjects={catalog.projects.length} {...footerProps} />
+
+    <main dir="rtl" class="min-h-screen min-w-0 flex-1 bg-canvas">
+      <Topbar />
+
+      <div class="mx-auto flex w-full max-w-6xl flex-col gap-3.5 px-4 py-4 md:px-5 md:py-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-fg-muted">
+            کلیک وسط روی عنوان یا آیکون گیت‌هاب، آن را در تب جدید باز می‌کند.
+          </p>
+          <span class="font-mono text-xs text-fg-muted" dir="rtl">
+            {formatNumber(catalog.projects.length)} پروژه
+          </span>
+        </div>
+
+        <section
+          class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          aria-label="فهرست پروژه‌ها"
+        >
+          {
+            catalog.projects.map((project) => (
+              <ProjectCard
+                project={project}
+                topicLabels={topicLabels}
+                iranLinkLabels={iranLinkLabels}
+                persianSupportLabels={persianSupportLabels}
+              />
+            ))
+          }
+        </section>
+
+        <SponsorStrip sponsors={catalog.sponsors} />
+      </div>
+    </main>
+  </div>
+</BaseLayout>
