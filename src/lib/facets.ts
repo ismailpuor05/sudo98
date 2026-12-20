@@ -1,22 +1,7 @@
 import type { FacetMatch, Project, Taxonomy, TaxonomyNode } from './types';
 
 // Pure helpers for facet matching and counts. They take plain catalog data so
-// the same logic can be reused by the Step 2b client-side filtering island.
-
-export interface FacetNodeWithCounts {
-  id: string;
-  label: string;
-  count: number;
-  children: FacetNodeWithCounts[];
-}
-
-export interface FacetGroupWithCounts {
-  id: string;
-  label: string;
-  param: string;
-  kind: 'tree' | 'dynamic';
-  nodes: FacetNodeWithCounts[];
-}
+// the same logic can be reused by the client-side filtering island.
 
 function valuesFor(project: Project, key: keyof FacetMatch): string[] {
   const raw = (project as unknown as Record<string, unknown>)[key];
@@ -43,24 +28,10 @@ export function countProjectsForMatch(projects: Project[], match: FacetMatch): n
   );
 }
 
-/** Build sidebar facet groups with direct-match counts for every node. */
-export function buildFacetGroups(taxonomy: Taxonomy, projects: Project[]): FacetGroupWithCounts[] {
-  function mapNode(node: TaxonomyNode): FacetNodeWithCounts {
-    return {
-      id: node.id,
-      label: node.label,
-      count: countProjectsForMatch(projects, node.match),
-      children: (node.children ?? []).map((child) => mapNode(child)),
-    };
-  }
-
-  return taxonomy.groups.map((group) => ({
-    id: group.id,
-    label: group.label,
-    param: group.param,
-    kind: group.kind,
-    nodes: group.nodes.map((node) => mapNode(node)),
-  }));
+/** Selecting a parent includes projects that match any of its descendants. */
+export function projectMatchesNode(project: Project, node: TaxonomyNode): boolean {
+  if (projectMatchesFacet(project, node.match)) return true;
+  return (node.children ?? []).some((child) => projectMatchesNode(project, child));
 }
 
 /**

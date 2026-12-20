@@ -1,0 +1,212 @@
+import { projectMatchesNode } from './facets';
+import type { Project, Taxonomy, TaxonomyGroup, TaxonomyNode } from './types';
+
+export type SortKey = 'updated' | 'stars' | 'name';
+
+/** groupId -> selected node ids (OR within a group, AND across groups). */
+export type SelectedFacets = Record<string, string[]>;
+
+export interface SelectedFacetChip {
+  groupId: string;
+  groupLabel: string;
+  nodeId: string;
+  nodeLabel: string;
+}
+
+function flattenNodes(nodes: TaxonomyNode[]): TaxonomyNode[] {
+  return nodes.flatMap((node) => [node, ...flattenNodes(node.children ?? [])]);
+}
+
+function findNode(nodes: TaxonomyNode[], id: string): TaxonomyNode | null {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const child = findNode(node.children ?? [], id);
+    if (child) return child;
+  }
+  return null;
+}
+
+function projectMatchesGroup(
+  project: Project,
+  group: TaxonomyGroup,
+  selectedIds: string[],
+): boolean {
+  if (selectedIds.length === 0) return true;
+
+  return selectedIds.some((id) => {
+    const node = findNode(group.nodes, id);
+    return node ? projectMatchesNode(project, node) : false;
+  });
+}
+
+/**
+ * Apply the project search set (already intersected by the caller) and every
+ * selected facet group. `selected` is OR within each group and AND across
+ * groups.
+ */
+export function filterProjects(
+  projects: Project[],
+  taxonomy: Taxonomy,
+  selected: SelectedFacets,
+  searchIds: Set<string> | null = null,
+): Project[] {
+  return projects.filter(
+    (project) =>
+      (!searchIds || searchIds.has(project.slug)) &&
+      taxonomy.groups.every((group) =>
+        projectMatchesGroup(project, group, selected[group.id] ?? []),
+      ),
+  );
+}
+
+/**
+ * Counts use project search + every selected group except the facet's own
+ * group. Parent counts include descendant matches.
+ */
+export function computeFacetCounts(
+  projects: Project[],
+  taxonomy: Taxonomy,
+  selected: SelectedFacets,
+  searchIds: Set<string> | null = null,
+): Record<string, Record<string, number>> {
+  const counts: Record<string, Record<string, number>> = {};
+
+  for (const group of taxonomy.groups) {
+    const withoutOwnGroup: SelectedFacets = { ...selected, [group.id]: [] };
+    const base = filterProjects(projects, taxonomy, withoutOwnGroup, searchIds);
+    const groupCounts: Record<string, number> = {};
+
+    for (const node of flattenNodes(group.nodes)) {
+      groupCounts[node.id] = base.reduce(
+        (count, project) => count + (projectMatchesNode(project, node) ? 1 : 0),
+        0,
+      );
+    }
+
+    counts[group.id] = groupCounts;
+  }
+
+  return counts;
+}
+
+/** Chips for the active filter bar, in taxonomy order. */
+export function selectedFacetChips(
+  taxonomy: Taxonomy,
+  selected: SelectedFacets,
+): SelectedFacetChip[] {
+  const chips: SelectedFacetChip[] = [];
+
+  for (const group of taxonomy.groups) {
+    for (const node of flattenNodes(group.nodes)) {
+      if ((selected[group.id] ?? []).includes(node.id)) {
+        chips.push({
+          groupId: group.id,
+          groupLabel: group.label,
+          nodeId: node.id,
+          nodeLabel: node.label,
+        });
+      }
+    }
+  }
+
+  return chips;
+}
+
+/**
+ * Filter sidebar labels for tags/all search. When a parent label matches, its
+ * children stay visible so the parent remains selectable.
+ */
+export function filterNodesByLabel(nodes: TaxonomyNode[], query: string): TaxonomyNode[] {
+  const normalized = query.trim().toLocaleLowerCase('fa');
+  if (!normalized) return nodes;
+
+  const result: TaxonomyNode[] = [];
+
+  for (const node of nodes) {
+    const labelMatches = node.label.toLocaleLowerCase('fa').includes(normalized);
+    const matchingChildren = filterNodesByLabel(node.children ?? [], query);
+
+    if (!labelMatches && matchingChildren.length === 0) continue;
+
+    result.push({
+      ...node,
+      children: labelMatches ? node.children : matchingChildren,
+    });
+  }
+
+  return result;
+}
+
+export interface FacetNodeView {
+  node: TaxonomyNode;
+  count: number;
+  children: FacetNodeView[];
+}
+
+export interface FacetGroupView {
+  group: TaxonomyGroup;
+  nodes: FacetNodeView[];
+}
+
+/**
+ * Combine taxonomy, computed counts and an optional label query into the view
+ * model rendered by the sidebar. Groups with no matching labels disappear only
+ * while a tag label query is active; zero-count nodes stay visible.
+ */
+export function buildFacetView(
+  taxonomy: Taxonomy,
+  counts: Record<string, Record<string, number>>,
+  labelQuery = '',
+): FacetGroupView[] {
+  const filteringLabels = labelQuery.trim().length > 0;
+
+  return taxonomy.groups.flatMap((group) => {
+    const sourceNodes = filteringLabels
+      ? filterNodesByLabel(group.nodes, labelQuery)
+      : group.nodes;
+
+    if (filteringLabels && sourceNodes.length === 0) return [];
+
+    function mapNode(node: TaxonomyNode): FacetNodeView {
+      return {
+        node,
+        count: counts[group.id]?.[node.id] ?? 0,
+        children: (node.children ?? []).map((child) => mapNode(child)),
+      };
+    }
+
+    return [{ group, nodes: sourceNodes.map((node) => mapNode(node)) }];
+  });
+}
+
+function statValue(project: Project, sort: SortKey): number | string | null {
+  if (sort === 'stars') return project.stats?.stars ?? null;
+  if (sort === 'updated') return project.stats?.pushed_at ?? null;
+  return project.stats ? 0 : null;
+}
+
+/**
+ * Updated (default), stars, or name. Projects with unknown stats always sort
+ * last; name is the stable tie-breaker.
+ */
+export function sortProjects(projects: Project[], sort: SortKey): Project[] {
+  return [...projects].sort((a, b) => {
+    const nameOrder = a.name.localeCompare(b.name, 'fa');
+    const aValue = statValue(a, sort);
+    const bValue = statValue(b, sort);
+
+    if (aValue === null && bValue === null) return nameOrder;
+    if (aValue === null) return 1;
+    if (bValue === null) return -1;
+
+    if (sort === 'name') return nameOrder;
+
+    if (sort === 'stars') {
+      return (bValue as number) - (aValue as number) || nameOrder;
+    }
+
+    return (
+      new Date(bValue as string).getTime() - new Date(aValue as string).getTime() || nameOrder
+    );
+  });
+}

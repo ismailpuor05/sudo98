@@ -120,14 +120,30 @@ Rust API.
     an honest sponsorship note and link to `/sponsors` (no fake sponsor).
   - Footer menu renders all agreed links in SSR; GitHub repo and Contributing
     guide are omitted when `PUBLIC_REPO_URL` is unset.
-- [ ] **Step 2b — Interactive catalog:** MiniSearch instant search, scope
-  segmented control (`scope` URL param), faceted filters with live counts
-  (zero-count visible), URL-synced state, sorting, grid/list toggle
-  (`V`), random project (`Alt+R`), search focus (`Ctrl+K`), active chips/reset,
-  and keyboard shortcuts (`e.code`).
-  - Keep the sidebar split into small section components (for example
-    `SidebarCollections`, `SidebarFacets`, `SidebarPinned`, `SidebarRecents`)
-    so Phase 2 Sidebar v2 sections can be added without rewriting the shell.
+- [x] **Step 2b — Interactive catalog (done):** MiniSearch instant search with
+  the «همه | پروژه‌ها | تگ‌ها» scope control, clickable sidebar facets (AND
+  across groups, OR within a group, parent includes descendants, zero-count
+  rows visible but disabled) with live counts (search + all filters except the
+  facet's own group), active filter chips with remove/clear-all, sort
+  (`updated | stars | name`, unknown stats always last), grid/list switch
+  persisted in `localStorage` (`sudo98-view`), random button that scrolls to and
+  briefly highlights a random visible card (no `/p/<slug>` navigation yet),
+  and a `font-light`/`text-lg` empty state.
+  - Filtering, counting, search, sorting, view-model and highlight helpers live
+    in `src/lib/filters.ts`, `src/lib/search.ts` and `src/lib/highlight.ts`;
+    `src/lib/facets.ts` keeps the pure matching helpers.
+  - The home page is one hydrated Preact island (`src/components/explorer/`)
+    so sidebar counts, search, facets, chips and cards share one state.
+  - Sidebar is composed from small section components:
+    `sidebar/SidebarHeader.tsx`, `sidebar/SidebarAllProjects.tsx`,
+    `sidebar/SidebarFacets.tsx` (with `FacetGroup.tsx` / `FacetNode.tsx`),
+    `sidebar/SidebarFooter.tsx`, wrapped by `Explorer.tsx` → `Sidebar.tsx`.
+    Phase 2 Sidebar v2 sections (`SidebarCollections`, `SidebarPinned`,
+    `SidebarRecents`) can be inserted between the all-projects row and
+    `SidebarFacets` without rewriting the shell.
+  - URL sync (`scope` and facet params) and new keyboard shortcuts
+    (`V`, `Alt+R`, `Ctrl+K`, `Ctrl+/`) were intentionally deferred to Step 3;
+    only the existing `Ctrl+B` (sidebar) and `Ctrl+Shift+L` (theme) remain.
 
 ## Phase 2 Backlog (do NOT build now)
 
@@ -157,4 +173,14 @@ modal, sidebar resize + dock left/right, and font/density options.
   strip, and real-data project cards with copyable primary install command and
   real anchors. Verified `pnpm check:design && pnpm astro check && pnpm build`;
   also checked a `/sudo98` base-path build with `PUBLIC_REPO_URL` set (links and
-  fonts rewritten correctly) and rebuilt the default output. Next: Step 2b.
+  fonts rewritten correctly) and rebuilt the default output.
+- **Step 2b — done.** Home explorer wired: MiniSearch search + scope control,
+  clickable hierarchical facets with live counts and chips, sorting with
+  unknown-stats-last, persisted grid/list view, random-card highlight, empty
+  state. Refactored the Step 2a shell into the `src/components/explorer/` island
+  with small sidebar sections (old `SidebarOpenButton`, `shell-client`,
+  `Topbar.astro`, `ProjectCard.astro`, `SponsorStrip.astro` were replaced).
+  Pure logic verified with a temporary Node test (facet OR/AND, parent
+  descendants, counts excluding own group, label filter/highlight, sort order,
+  empty state), then removed. `pnpm check:design && pnpm astro check &&
+  pnpm build` pass (0 errors). Next: Step 3 (URL sync + shortcuts).
