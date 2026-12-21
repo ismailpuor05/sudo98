@@ -220,7 +220,7 @@ Rust API.
     `astro check` minimal typings for `node:test` / `node:assert/strict`).
   - Sidebar v2 backlog items (curated `collections.yml`, pinnable tags,
     update dots) remain unbuilt in the Phase 2 backlog.
-- **Step 3c — Claude charcoal palette, plain brand, fixed toggle, single-badge cards (done):**
+- [x] **Step 3c — Claude charcoal palette, plain brand, fixed toggle, single-badge cards (done):**
   - `src/styles/global.css` default light accent/focus tokens and the default
     `.dark` palette move to the Claude charcoal + terracotta set; user theme
     presets (`catppuccin`, `onedark`, `github`, `vscode`) and `.badge-*` classes
@@ -264,7 +264,7 @@ Rust API.
   shows an always-visible Ctrl+K badge and uses logical `ps-9 pe-8` padding.
   «+ ثبت» and «جستجوی دسته‌ها» are unchanged.
 
-- **Step 3d — 2-section sidebar + Command Palette (done):**
+- [x] **Step 3d — 2-section sidebar + Command Palette (done):**
   - Removed the always-visible topbar search input and the `ScopeControl`
     bar. The sticky topbar now keeps the collapse toggle/brand, end-aligned
     sort/view/random/theme controls, and the active chips — including a clear
@@ -301,7 +301,7 @@ Rust API.
   - Verified `pnpm check:design && pnpm astro check && pnpm test && pnpm build`
     (30 tests pass).
 
-- **Step 3e — sidebar polish: theme menu, left alignment, resize, pins + `...` (done):**
+- [x] **Step 3e — sidebar polish: theme menu, left alignment, resize, pins + `...` (done):**
   - `ThemeToggle` left the topbar and now lives as a `role="menuitem"` row in
     the quiet راهنما footer popover (`variant="menu"`), still handling
     `Ctrl+Shift+L`; the compact icon variant stays on `/tags`.
@@ -328,6 +328,34 @@ Rust API.
     pin/unpin/remove/partition transitions.
   - Verified `pnpm check:design && pnpm astro check && pnpm test && pnpm build`
     (34 tests pass).
+
+- [x] **Step 4 — static project detail pages `/p/<slug>` (done):**
+  - `src/pages/p/[slug].astro` builds one static page per project from
+    `getCatalog()`: slim top strip (`sudo98`, `بازگشت به کاتالوگ`, theme toggle),
+    calm Claude-style hero with one primary badge, real GitHub/homepage links
+    and copy-link button, full description, all install commands with manager
+    labels + copy buttons, clickable topic/platform/alternative chips via
+    `buildTagHref()`, deterministic related projects and a metadata card with
+    real stats, taxonomy labels, license, needs-support state and an
+    env-gated outdated-entry report link. No links to unbuilt Step 5 routes.
+  - `src/lib/project-detail.ts` holds shared badge selection, install ordering,
+    tag-link validation and deterministic related-project scoring;
+    `ProjectCard` reuses the shared badge helper.
+  - `src/lib/json-ld.ts` builds safe `SoftwareSourceCode` JSON-LD (optional
+    `license`/`keywords`/`inLanguage`/`url`, `url` only when
+    `PUBLIC_SITE_URL` is set) and escapes `<` for inline script injection.
+    `BaseLayout` accepts an optional `jsonLd` prop; tests added in
+    `tests/json-ld.test.ts` and `tests/project-detail.test.ts`.
+  - Command Palette project rows are real `<a href>` anchors under `withBase`,
+    and Enter navigates to `/p/<slug>` from `Explorer`; card links were already
+    wired. Verified default and `PUBLIC_BASE_PATH=/sudo98` builds.
+
+- [ ] **Step 5 — remaining static pages + shell polish (planned):**
+  `/needs-support`, `/sponsors`, `/submit`, `/roadmap`, Claude `Plugins`
+  redesign for `/tags`, and a compact `/` topbar. Do not start without asking.
+
+- [ ] **Step 7 — CI + public repository (planned):** GitHub Actions workflow,
+  README and public repository setup.
 
 ## Phase 2 Backlog (do NOT build now)
 
@@ -412,3 +440,8 @@ modal, sidebar resize + dock left/right, and font/density options.
   left-aligned (`dir="ltr"`), desktop-resizable (234–500px, persisted via
   `--sidebar-width`), with collapsible پین‌شده‌ها/اخیرها sections and portal
   `...` menus for pin/copy-link/delete. 34 tests pass.
+- **Step 4 — done.** Static `/p/<slug>` detail pages with calm layout, real
+  install commands, taxonomy chips, deterministic related projects, metadata
+  rail, JSON-LD + safe serialization, and Command Palette navigation via real
+  anchors. Tests added for JSON-LD and project-detail helpers; default and
+  `/sudo98` base builds verified.

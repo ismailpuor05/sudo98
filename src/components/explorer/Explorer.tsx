@@ -38,6 +38,7 @@ import {
   togglePinnedTag,
 } from '../../lib/pinned-tags';
 import { buildCatalogHref, parseCatalogUrl } from '../../lib/url-state';
+import { withBase } from '../../lib/url';
 import {
   readStoredSidebarCollapsed,
   readStoredView,
@@ -545,14 +546,10 @@ export default function Explorer({
     const project = projects.find((item) => item.slug === slug);
     if (!project) return;
 
-    // Step 4 will link directly to /p/<slug>; for now reveal + highlight the card.
-    setSelected({});
-    setQuickFilters([]);
-    setQuery(project.name);
-    setScope('all');
+    // Keyboard Enter in the palette opens the static project detail page.
     setPaletteOpen(false);
     setDrawerOpen(false);
-    window.setTimeout(() => revealProject(slug), 0);
+    window.location.assign(withBase(`p/${project.slug}`));
   };
 
   const selectPaletteTag = (groupId: string, nodeId: string) => {

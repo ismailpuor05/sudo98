@@ -3,16 +3,20 @@ import '../styles/fonts.css';
 import '../styles/global.css';
 import { withBase } from '../lib/url';
 import { siteUrl } from '../lib/config';
+import { serializeJsonLd } from '../lib/json-ld';
 
 interface Props {
   title: string;
   description: string;
   /** Route path relative to base (without a leading slash), used for canonical URL. */
   canonicalPath?: string;
+  /** Optional schema.org object injected as escaped application/ld+json. */
+  jsonLd?: object | null;
 }
 
-const { title, description, canonicalPath = '' } = Astro.props;
+const { title, description, canonicalPath = '', jsonLd = null } = Astro.props;
 const canonical = siteUrl ? new URL(withBase(canonicalPath), `${siteUrl}/`).href : null;
+const jsonLdText = jsonLd ? serializeJsonLd(jsonLd) : null;
 ---
 
 <!doctype html>
@@ -28,6 +32,15 @@ const canonical = siteUrl ? new URL(withBase(canonicalPath), `${siteUrl}/`).href
     <meta property="og:description" content={description} />
     <meta property="og:locale" content="fa_IR" />
     <meta property="og:type" content="website" />
+    {
+      jsonLdText && (
+        <script
+          is:inline
+          type="application/ld+json"
+          set:html={jsonLdText}
+        />
+      )
+    }
 
     <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
     <link rel="icon" href={withBase('favicon.ico')} />

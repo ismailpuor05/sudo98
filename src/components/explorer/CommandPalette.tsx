@@ -13,6 +13,7 @@ import {
 import { searchProjectResults, type createProjectSearch } from '../../lib/search';
 import { sortProjects } from '../../lib/filters';
 import { formatNumber } from '../../lib/format';
+import { withBase } from '../../lib/url';
 import type { FacetGroupView } from '../../lib/filters';
 import type { Project } from '../../lib/types';
 
@@ -351,9 +352,11 @@ export default function CommandPalette({
             ))
           ) : (
             projectResults.map((project, index) => (
-              <button
+              // Real anchor so middle-click / Ctrl-click opens the project page
+              // in a new tab; keyboard Enter selects via selectActive().
+              <a
                 key={project.slug}
-                type="button"
+                href={withBase(`p/${project.slug}`)}
                 role="option"
                 aria-selected={index === activeResult}
                 data-palette-index={index}
@@ -363,7 +366,7 @@ export default function CommandPalette({
                     : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
                 }`}
                 onMouseEnter={() => setActiveIndex(index)}
-                onClick={() => onSelectProject(project.slug)}
+                onClick={onClose}
               >
                 <span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface-2 text-fg-muted">
                   <Package size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -376,7 +379,7 @@ export default function CommandPalette({
                     <Highlight text={project.summary} query={query} />
                   </span>
                 </span>
-              </button>
+              </a>
             ))
           )}
         </div>

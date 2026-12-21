@@ -3,6 +3,7 @@ import CopyCommandButton from '../CopyCommandButton';
 import GithubMark from '../icons/GithubMark';
 import { withBase } from '../../lib/url';
 import { formatNumber } from '../../lib/format';
+import { pickPrimaryBadge } from '../../lib/project-detail';
 import type { Project } from '../../lib/types';
 
 interface Props {
@@ -11,50 +12,6 @@ interface Props {
   iranLinkLabels: Record<string, string>;
   persianSupportLabels: Record<string, string>;
   highlighted?: boolean;
-}
-
-type PrimaryBadge = {
-  text: string;
-  help: boolean;
-};
-
-/**
- * Cards show at most one calm badge. Priority: needs support, then the
- * Iranian link, then Persian support. Unknown values never become badges.
- */
-function pickPrimaryBadge(
-  project: Project,
-  iranLinkLabels: Record<string, string>,
-  persianSupportLabels: Record<string, string>,
-): PrimaryBadge | null {
-  if (project.needs_support) {
-    return { text: 'نیاز به حمایت', help: true };
-  }
-
-  if (project.iran_link === 'iranian_made') {
-    return { text: iranLinkLabels.iranian_made ?? 'ساخته‌شده در ایران', help: false };
-  }
-
-  if (project.iran_link === 'serves_iranians') {
-    return { text: iranLinkLabels.serves_iranians ?? 'برای کاربران ایرانی', help: false };
-  }
-
-  if (project.iran_link === 'iranian_contributors') {
-    return {
-      text: iranLinkLabels.iranian_contributors ?? 'مشارکت‌کنندگان ایرانی',
-      help: false,
-    };
-  }
-
-  if (project.persian_support === 'full') {
-    return { text: 'فارسی کامل', help: false };
-  }
-
-  if (project.persian_support === 'partial') {
-    return { text: persianSupportLabels.partial ?? 'فارسی نسبی', help: false };
-  }
-
-  return null;
 }
 
 export default function ProjectCard({
