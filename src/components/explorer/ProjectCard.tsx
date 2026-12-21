@@ -13,44 +13,48 @@ interface Props {
   highlighted?: boolean;
 }
 
-type BadgeTone = 'featured' | 'new' | 'updated' | 'help';
-
-const badgeToneClass: Record<BadgeTone, string> = {
-  featured: 'badge-featured',
-  new: 'badge-new',
-  updated: 'badge-updated',
-  help: 'badge-help',
+type PrimaryBadge = {
+  text: string;
+  help: boolean;
 };
 
-function buildBadges(
+/**
+ * Cards show at most one calm badge. Priority: needs support, then the
+ * Iranian link, then Persian support. Unknown values never become badges.
+ */
+function pickPrimaryBadge(
   project: Project,
   iranLinkLabels: Record<string, string>,
   persianSupportLabels: Record<string, string>,
-): Array<{ text: string; tone: BadgeTone }> {
-  const badges: Array<{ text: string; tone: BadgeTone }> = [];
+): PrimaryBadge | null {
+  if (project.needs_support) {
+    return { text: 'نیاز به حمایت', help: true };
+  }
 
   if (project.iran_link === 'iranian_made') {
-    badges.push({ text: iranLinkLabels.iranian_made ?? 'ساخته‌شده در ایران', tone: 'featured' });
-  } else if (project.iran_link === 'iranian_contributors') {
-    badges.push({
+    return { text: iranLinkLabels.iranian_made ?? 'ساخته‌شده در ایران', help: false };
+  }
+
+  if (project.iran_link === 'serves_iranians') {
+    return { text: iranLinkLabels.serves_iranians ?? 'برای کاربران ایرانی', help: false };
+  }
+
+  if (project.iran_link === 'iranian_contributors') {
+    return {
       text: iranLinkLabels.iranian_contributors ?? 'مشارکت‌کنندگان ایرانی',
-      tone: 'updated',
-    });
-  } else if (project.iran_link === 'serves_iranians') {
-    badges.push({ text: iranLinkLabels.serves_iranians ?? 'برای کاربران ایرانی', tone: 'featured' });
+      help: false,
+    };
   }
 
   if (project.persian_support === 'full') {
-    badges.push({ text: 'فارسی کامل', tone: 'new' });
-  } else if (project.persian_support === 'partial') {
-    badges.push({ text: persianSupportLabels.partial ?? 'فارسی نسبی', tone: 'updated' });
+    return { text: 'فارسی کامل', help: false };
   }
 
-  if (project.needs_support) {
-    badges.push({ text: 'نیاز به حمایت', tone: 'help' });
+  if (project.persian_support === 'partial') {
+    return { text: persianSupportLabels.partial ?? 'فارسی نسبی', help: false };
   }
 
-  return badges;
+  return null;
 }
 
 export default function ProjectCard({
@@ -60,14 +64,14 @@ export default function ProjectCard({
   persianSupportLabels,
   highlighted = false,
 }: Props) {
-  const badges = buildBadges(project, iranLinkLabels, persianSupportLabels);
+  const badge = pickPrimaryBadge(project, iranLinkLabels, persianSupportLabels);
   const install = project.primary_install;
   const stats = project.stats;
 
   return (
     <article
       class={`card flex flex-col gap-3 ${
-        highlighted ? 'border-accent ring-2 ring-accent' : ''
+        highlighted ? 'border-focus ring-2 ring-focus' : ''
       }`}
       data-project={project.slug}
     >
@@ -77,18 +81,23 @@ export default function ProjectCard({
           <a
             href={withBase(`p/${project.slug}`)}
             dir="auto"
-            class="min-w-0 text-lg font-bold text-fg transition-colors hover:text-accent-text"
+            class="min-w-0 text-lg font-bold text-fg transition-colors hover:underline"
           >
             {project.name}
           </a>
 
-          {badges.length > 0 && (
-            <div class="flex shrink-0 flex-wrap justify-end gap-1">
-              {badges.map((badge) => (
-                <span class={`badge ${badgeToneClass[badge.tone]}`} dir="auto">
-                  {badge.text}
-                </span>
-              ))}
+          {badge && (
+            <div class="flex shrink-0 justify-end">
+              <span
+                class={
+                  badge.help
+                    ? 'badge badge-help'
+                    : 'badge border border-border bg-surface-2 text-fg-muted'
+                }
+                dir="auto"
+              >
+                {badge.text}
+              </span>
             </div>
           )}
         </div>

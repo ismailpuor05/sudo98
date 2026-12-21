@@ -14,14 +14,14 @@ export default function SponsorStrip({ sponsors }: Props) {
     >
       {sponsors.length > 0 ? (
         <div class="flex flex-wrap items-center gap-2">
-          <HeartHandshake size={15} strokeWidth={1.75} class="text-accent-text" aria-hidden="true" />
+          <HeartHandshake size={15} strokeWidth={1.75} class="text-fg-muted" aria-hidden="true" />
           <span>حامیان sudo98:</span>
           {sponsors.map((sponsor) => (
             <a
               href={sponsor.url}
               target="_blank"
               rel="noopener noreferrer"
-              class="font-bold text-accent-text hover:underline"
+              class="font-bold text-fg hover:underline"
               title={sponsor.note ?? sponsor.name}
             >
               {sponsor.name}
@@ -30,11 +30,11 @@ export default function SponsorStrip({ sponsors }: Props) {
         </div>
       ) : (
         <span class="flex items-center gap-2">
-          <HeartHandshake size={15} strokeWidth={1.75} class="text-accent-text" aria-hidden="true" />
+          <HeartHandshake size={15} strokeWidth={1.75} class="text-fg-muted" aria-hidden="true" />
           <span>حمایت مالی هیچ تأثیری در ترتیب یا امتیاز پروژه‌ها ندارد.</span>
         </span>
       )}
-      <a href={withBase('sponsors')} class="font-bold text-accent-text hover:underline">
+      <a href={withBase('sponsors')} class="font-bold text-fg hover:underline">
         حمایت از sudo98
       </a>
     </aside>

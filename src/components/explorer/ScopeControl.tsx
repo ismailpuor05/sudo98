@@ -28,7 +28,7 @@ export default function ScopeControl({ scope, onScopeChange }: Props) {
             aria-pressed={active}
             class={`rounded-sm px-2.5 py-1 text-xs transition-colors ${
               active
-                ? 'bg-accent-soft font-bold text-accent-text'
+                ? 'bg-surface-hover text-fg'
                 : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
             }`}
             onClick={() => onScopeChange(option.value)}

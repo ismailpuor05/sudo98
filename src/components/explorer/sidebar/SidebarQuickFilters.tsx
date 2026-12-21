@@ -64,7 +64,7 @@ export default function SidebarQuickFilters({
                 type="button"
                 class={`flex items-center justify-between gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors ${
                   active
-                    ? 'bg-accent-soft font-bold text-accent-text'
+                    ? 'bg-surface-hover font-bold text-fg'
                     : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
                 } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
                 disabled={disabled}

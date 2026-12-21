@@ -220,6 +220,31 @@ Rust API.
     `astro check` minimal typings for `node:test` / `node:assert/strict`).
   - Sidebar v2 backlog items (curated `collections.yml`, pinnable tags,
     update dots) remain unbuilt in the Phase 2 backlog.
+- **Step 3c — Claude charcoal palette, plain brand, fixed toggle, single-badge cards (done):**
+  - `src/styles/global.css` default light accent/focus tokens and the default
+    `.dark` palette move to the Claude charcoal + terracotta set; user theme
+    presets (`catppuccin`, `onedark`, `github`, `vscode`) and `.badge-*` classes
+    are unchanged.
+  - Accent discipline: `accent`/`accent-text` only on `.btn-accent` (`+ ثبت`),
+    the `Star` icon and focus/highlight rings (`ring-focus` / `border-focus`).
+    Scope pills, view toggles, active quick filters/tag-search rows, all-tags
+    link, card-title hover, search highlight marks and sponsor links use
+    neutral `surface`/`surface-hover`/`surface-2`/`fg`/`fg-muted` tokens.
+  - Brand is plain `sudo98` text (no boxed `$_` badge) on the home sidebar,
+    collapsed topbar and `/tags` rail/header.
+  - `SidebarHeader` puts the toggle first and matches Topbar's `px-4 py-2.5`
+    outer padding, `h-9` row and `h-8 w-8` button box; when collapsed on
+    desktop, Topbar shows `PanelLeftOpen` at the same `x/y` followed by the
+    compact plain `sudo98` link (`Menu` icon remains on mobile).
+  - `SidebarSearchRow` is now `dir="rtl"` so the icon + «جستجو» align on the
+    right like the other sidebar rows; the hover/focus-only `Ctrl+K` hint stays
+    pinned at the far end via `ms-auto`.
+  - `ProjectCard` renders at most one badge via `pickPrimaryBadge()` with
+    priority `needs_support` → `iranian_made` → `serves_iranians` →
+    `iranian_contributors` → `persian_support=full` → `partial`. Normal badges
+    are muted neutral pills (`border-border bg-surface-2 text-fg-muted`);
+    only needed-support uses `.badge-help`. Card summary/topics/install/stats
+    remain intact, and highlighted cards use `border-focus ring-2 ring-focus`.
 - [x] **Search relevance + Persian normalization (done):** `src/lib/search.ts`
   now indexes `name`, `tags`, `alternative_to`, `summary`, `description` with
   boosts `name: 4`, `tags: 2`, `alternative_to: 2`, `summary: 1`,
@@ -255,6 +280,8 @@ modal, sidebar resize + dock left/right, and font/density options.
   3. **Recents** plus a "view all" page at `/tags`.
   4. When nothing is pinned, fall back to recents first, then the
      most-populated tags. **Never random.**
+- **Deferred UI overlays (Phase 2, not built):** Command Palette modal,
+  `...` context menus, filter popovers and hover previews.
 
 ## Progress Log
 
@@ -304,4 +331,10 @@ modal, sidebar resize + dock left/right, and font/density options.
 - **Sidebar search row — done.** `SidebarSearchRow.tsx` at the top of the
   sidebar (LTR, icon + «جستجو» + hover/focus-only Ctrl+K `kbd-key` hint on the
   far right); topbar badge removed and logical padding `ps-9 pe-8` applied;
-  «+ ثبت» and «جستجوی دسته‌ها» unchanged. Checks pass.
+  «+ ثبت» and «جستجوی دسته‌ها» unchanged.
+- **Step 3c — done.** Claude charcoal dark palette + terracotta accents in
+  `global.css`; strict accent discipline applied across the explorer; plain
+  `sudo98` brand, toggle-first `SidebarHeader` aligned with collapsed
+  `Topbar` `PanelLeftOpen`; RTL `SidebarSearchRow`; single neutral badge per
+  card with `.badge-help` reserved for `needs_support`; `/tags` rail/header
+  updated to the plain brand. Checks pass.

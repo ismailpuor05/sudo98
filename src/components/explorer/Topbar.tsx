@@ -4,6 +4,7 @@ import ActiveFilters from './ActiveFilters';
 import type { SelectedFacetChip, SortKey } from '../../lib/filters';
 
 interface Props {
+  homeHref: string;
   query: string;
   onQueryChange: (value: string) => void;
   sort: SortKey;
@@ -26,6 +27,7 @@ interface Props {
  * for its start icon and the native clear control.
  */
 export default function Topbar({
+  homeHref,
   query,
   onQueryChange,
   sort,
@@ -56,6 +58,17 @@ export default function Topbar({
         <Menu size={17} strokeWidth={1.75} class="md:hidden" aria-hidden="true" />
         <PanelLeftOpen size={17} strokeWidth={1.75} class="hidden md:block" aria-hidden="true" />
       </button>
+
+      {/* When the sidebar is collapsed on desktop, surface the plain brand here. */}
+      {sidebarCollapsed && (
+        <a
+          href={homeHref}
+          dir="ltr"
+          class="hidden font-mono text-base font-bold text-fg md:inline-flex"
+        >
+          sudo98
+        </a>
+      )}
 
       <div dir="rtl" class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         <div class="relative flex min-w-0 flex-1 basis-56 items-center">
@@ -94,7 +107,7 @@ export default function Topbar({
           <button
             id="view-grid"
             type="button"
-            class={`icon-btn h-8 w-8 ${view === 'grid' ? 'bg-surface-hover text-accent-text' : ''}`}
+            class={`icon-btn h-8 w-8 ${view === 'grid' ? 'bg-surface-hover text-fg' : ''}`}
             title="گرید"
             aria-label="گرید"
             aria-pressed={view === 'grid'}
@@ -105,7 +118,7 @@ export default function Topbar({
           <button
             id="view-list"
             type="button"
-            class={`icon-btn h-8 w-8 ${view === 'list' ? 'bg-surface-hover text-accent-text' : ''}`}
+            class={`icon-btn h-8 w-8 ${view === 'list' ? 'bg-surface-hover text-fg' : ''}`}
             title="لیست"
             aria-label="لیست"
             aria-pressed={view === 'list'}

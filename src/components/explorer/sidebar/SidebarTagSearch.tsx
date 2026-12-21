@@ -70,7 +70,7 @@ export default function SidebarTagSearch({
                     type="button"
                     class={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-start text-sm transition-colors ${
                       isSelected
-                        ? 'bg-accent-soft font-bold text-accent-text'
+                        ? 'bg-surface-hover font-bold text-fg'
                         : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
                     }`}
                     aria-pressed={isSelected}

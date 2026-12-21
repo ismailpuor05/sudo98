@@ -15,7 +15,7 @@ export default function HighlightedLabel({ text, query }: Props) {
         part.match ? (
           <mark
             key={index}
-            class="rounded-sm bg-accent-soft px-0.5 text-accent-text"
+            class="rounded-sm bg-surface-2 px-0.5 font-bold text-fg"
           >
             {part.text}
           </mark>

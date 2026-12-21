@@ -23,23 +23,22 @@ const description = 'همهٔ دسته‌ها و تگ‌های کاتالوگ su
       class="hidden w-64 shrink-0 flex-col border-s border-border bg-sidebar text-fg md:sticky md:top-0 md:flex md:h-screen md:self-start"
       aria-label="دسترسی‌ها"
     >
-      <div dir="ltr" class="flex items-center justify-between gap-2 px-3 pb-2 pt-3">
-        <a
-          href={withBase('')}
-          dir="ltr"
-          class="inline-flex items-center gap-2 font-mono text-base font-bold text-fg"
-        >
-          <span class="inline-flex items-center justify-center rounded-md bg-accent px-1.5 py-0.5 font-mono text-xs font-bold text-on-accent">
-            $_
-          </span>
-          <span>sudo98</span>
-        </a>
+      <div dir="ltr" class="px-4 py-2.5">
+        <div class="flex h-9 items-center gap-2.5">
+          <a
+            href={withBase('')}
+            dir="ltr"
+            class="font-mono text-base font-bold text-fg"
+          >
+            sudo98
+          </a>
+        </div>
       </div>
 
       <div class="flex flex-1 flex-col gap-1 px-3 pb-4 pt-1">
         <a
           href={withBase('')}
-          class="flex items-center justify-between gap-2 rounded-md bg-accent-soft px-2.5 py-2 text-sm font-bold text-fg transition-colors hover:bg-surface-hover"
+          class="flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-sm font-bold text-fg transition-colors hover:bg-surface-hover"
         >
           <span>بازگشت به کاتالوگ</span>
         </a>
@@ -65,12 +64,9 @@ const description = 'همهٔ دسته‌ها و تگ‌های کاتالوگ su
           <a
             href={withBase('')}
             dir="ltr"
-            class="inline-flex items-center gap-2 font-mono text-sm font-bold text-fg md:hidden"
+            class="inline-flex items-center font-mono text-sm font-bold text-fg md:hidden"
           >
-            <span class="inline-flex items-center justify-center rounded-md bg-accent px-1.5 py-0.5 font-mono text-xs font-bold text-on-accent">
-              $_
-            </span>
-            <span>sudo98</span>
+            sudo98
           </a>
           <ThemeToggle client:load />
         </div>

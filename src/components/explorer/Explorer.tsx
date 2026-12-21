@@ -564,6 +564,7 @@ export default function Explorer({
 
       <main dir="rtl" class="min-h-screen min-w-0 flex-1 bg-canvas">
         <Topbar
+          homeHref={homeHref}
           query={query}
           onQueryChange={setQuery}
           sort={sort}
