@@ -301,6 +301,34 @@ Rust API.
   - Verified `pnpm check:design && pnpm astro check && pnpm test && pnpm build`
     (30 tests pass).
 
+- **Step 3e — sidebar polish: theme menu, left alignment, resize, pins + `...` (done):**
+  - `ThemeToggle` left the topbar and now lives as a `role="menuitem"` row in
+    the quiet راهنما footer popover (`variant="menu"`), still handling
+    `Ctrl+Shift+L`; the compact icon variant stays on `/tags`.
+  - All sidebar rows/headings are `dir="ltr"` and left-aligned next to the
+    left-edge toggle/brand; mixed Persian/English labels keep `dir="auto"`.
+  - Resizable sidebar: `prefs.ts` clamps width to `234–500` (`default 256`,
+    invalid → 256), persists it in `localStorage`, and applies it through the
+    `--sidebar-width` custom property on the aside. A desktop (`md:`) separator
+    on the inner/main-content edge resizes with pointer events (body
+    selection disabled only while dragging), keyboard `ArrowLeft`/`ArrowRight`
+    (`e.code`, ±16px), and double-click reset; the left-edge toggle never
+    moves.
+  - `پین‌شده‌ها` (only rendered with ≥1 pinned tag) and `اخیرها` are
+    collapsible via heading chevrons persisted in `prefs.ts`. Every tag row
+    has a hover/focus/open `...` menu (`پین کردن`/`برداشتن پین`, `کپی لینک`
+    with brief check feedback, divider, calm `text-danger` `حذف`). Pinned and
+    recent lists never duplicate a tag (`pinned-tags.ts`); Copy link builds
+    the absolute filtered URL with `buildCatalogHref` + `window.location.origin`.
+  - The `...` popover uses `createPortal` to `document.body` with fixed
+    viewport coordinates from the trigger rect (viewport-clamped, flips above
+    when needed), so the sidebar scroll container cannot clip it; it closes on
+    Escape, outside pointerdown, scroll, resize, or action selection.
+  - Tests added in `tests/prefs.test.ts` for width clamp/parse and
+    pin/unpin/remove/partition transitions.
+  - Verified `pnpm check:design && pnpm astro check && pnpm test && pnpm build`
+    (34 tests pass).
+
 ## Phase 2 Backlog (do NOT build now)
 
 Existing Phase 2 scope remains: settings modal, theme-preset UI, shortcuts
@@ -317,9 +345,9 @@ modal, sidebar resize + dock left/right, and font/density options.
   3. **Recents** plus a "view all" page at `/tags`.
   4. When nothing is pinned, fall back to recents first, then the
      most-populated tags. **Never random.**
-- **Deferred UI overlays (Phase 2, not built):** `...` context menus, filter
-  popovers and hover previews. (The Command Palette modal was built early in
-  Step 3d.)
+- **Deferred UI overlays (Phase 2, not built):** filter popovers and hover
+  previews. (The Command Palette was built in Step 3d and the sidebar tag
+  `...` menu in Step 3e.)
 
 ## Progress Log
 
@@ -380,3 +408,7 @@ modal, sidebar resize + dock left/right, and font/density options.
   topbar search/scope removed, active-query chip, and the Ctrl+K Command
   Palette with four scoped tabs and full keyboard navigation. Obsolete
   sidebar/scope components and group-open prefs removed; 30 tests pass.
+- **Step 3e — done.** Theme switched inside the footer راهنما menu; sidebar
+  left-aligned (`dir="ltr"`), desktop-resizable (234–500px, persisted via
+  `--sidebar-width`), with collapsible پین‌شده‌ها/اخیرها sections and portal
+  `...` menus for pin/copy-link/delete. 34 tests pass.

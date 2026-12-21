@@ -9,7 +9,13 @@ function applyTheme(isDark: boolean): void {
   document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
 }
 
-export default function ThemeToggle() {
+interface Props {
+  /** `icon` is the compact standalone button; `menu` is a footer menu row. */
+  variant?: 'icon' | 'menu';
+  onAction?: () => void;
+}
+
+export default function ThemeToggle({ variant = 'icon', onAction }: Props) {
   const [isDark, setIsDark] = useState(false);
 
   const toggleTheme = () => {
@@ -40,6 +46,30 @@ export default function ThemeToggle() {
   const label = isDark
     ? 'تغییر به تم روشن (Ctrl+Shift+L)'
     : 'تغییر به تم تیره (Ctrl+Shift+L)';
+
+  if (variant === 'menu') {
+    return (
+      <button
+        type="button"
+        role="menuitem"
+        class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-start text-sm text-fg transition-colors hover:bg-surface-hover"
+        onClick={() => {
+          toggleTheme();
+          onAction?.();
+        }}
+        title={label}
+        aria-label={label}
+        aria-pressed={isDark}
+      >
+        {isDark ? (
+          <Sun size={15} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
+        ) : (
+          <Moon size={15} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
+        )}
+        <span dir="auto">{isDark ? 'تم روشن' : 'تم تیره'}</span>
+      </button>
+    );
+  }
 
   return (
     <button

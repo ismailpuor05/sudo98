@@ -1,10 +1,25 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
 import SidebarHeader from './sidebar/SidebarHeader';
 import SidebarPrimaryNav, { type PrimaryNavId } from './sidebar/SidebarPrimaryNav';
+import SidebarPinned from './sidebar/SidebarPinned';
 import SidebarRecents from './sidebar/SidebarRecents';
 import SidebarFooter from './sidebar/SidebarFooter';
 import type { FacetTagRef } from '../../lib/filters';
+import {
+  SIDEBAR_WIDTH_DEFAULT,
+  SIDEBAR_WIDTH_MAX,
+  SIDEBAR_WIDTH_MIN,
+  SIDEBAR_WIDTH_STEP,
+  clampSidebarWidth,
+  readStoredSectionOpen,
+  readStoredSidebarWidth,
+  saveStoredSectionOpen,
+  saveStoredSidebarWidth,
+  type SidebarSectionId,
+} from '../../lib/prefs';
 
 interface Props {
+  pinnedItems: FacetTagRef[];
   recentItems: FacetTagRef[];
   activePreset: PrimaryNavId | null;
   collapsed: boolean;
@@ -16,7 +31,9 @@ interface Props {
   onSelectHot: () => void;
   onSelectSupport: () => void;
   onApplyTag: (groupId: string, nodeId: string) => void;
-  onRemoveRecent: (groupId: string, nodeId: string) => void;
+  onTogglePin: (groupId: string, nodeId: string) => void;
+  onRemoveTag: (groupId: string, nodeId: string) => void;
+  getTagHref: (groupId: string, nodeId: string) => string;
   onClose: () => void;
   homeHref: string;
   roadmapHref: string;
@@ -27,10 +44,13 @@ interface Props {
 }
 
 /**
- * Sidebar shell with exactly two flat sections: primary navigation and
- * visited/recents. No accordions and no auto-generated fallback rows.
+ * Left-docked sidebar: flat primary navigation plus collapsible پین‌شده‌ها /
+ * اخیرها sections, a quiet footer menu and a desktop resize handle on the
+ * inner (main-content) edge. Width is exposed as the `--sidebar-width` custom
+ * property so the left edge header/toggle never moves while resizing.
  */
 export default function Sidebar({
+  pinnedItems,
   recentItems,
   activePreset,
   collapsed,
@@ -42,7 +62,9 @@ export default function Sidebar({
   onSelectHot,
   onSelectSupport,
   onApplyTag,
-  onRemoveRecent,
+  onTogglePin,
+  onRemoveTag,
+  getTagHref,
   onClose,
   homeHref,
   roadmapHref,
@@ -51,19 +73,108 @@ export default function Sidebar({
   repoHref,
   contributingHref,
 }: Props) {
+  const [width, setWidth] = useState(SIDEBAR_WIDTH_DEFAULT);
+  const [dragging, setDragging] = useState(false);
+  const [openSections, setOpenSections] = useState<Record<SidebarSectionId, boolean>>({
+    pinned: true,
+    recents: true,
+  });
+  const widthRef = useRef(SIDEBAR_WIDTH_DEFAULT);
+  const stopDragRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    const storedWidth = readStoredSidebarWidth();
+    widthRef.current = storedWidth;
+    setWidth(storedWidth);
+    setOpenSections({
+      pinned: readStoredSectionOpen('pinned') ?? true,
+      recents: readStoredSectionOpen('recents') ?? true,
+    });
+
+    return () => stopDragRef.current?.();
+  }, []);
+
+  const applyWidth = (next: number) => {
+    const clamped = clampSidebarWidth(next);
+    widthRef.current = clamped;
+    setWidth(clamped);
+    saveStoredSidebarWidth(clamped);
+  };
+
+  const toggleSection = (section: SidebarSectionId) => {
+    setOpenSections((previous) => {
+      const open = !previous[section];
+      saveStoredSectionOpen(section, open);
+      return { ...previous, [section]: open };
+    });
+  };
+
+  const startResize = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    stopDragRef.current?.();
+
+    const startX = event.clientX;
+    const startWidth = widthRef.current;
+    setDragging(true);
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'col-resize';
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const next = clampSidebarWidth(startWidth + (moveEvent.clientX - startX));
+      widthRef.current = next;
+      setWidth(next);
+    };
+
+    const finish = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', finish);
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
+      saveStoredSidebarWidth(widthRef.current);
+      setDragging(false);
+      stopDragRef.current = null;
+    };
+
+    stopDragRef.current = finish;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+  };
+
+  const onHandleKeyDown = (event: KeyboardEvent) => {
+    if (event.code === 'ArrowLeft') {
+      event.preventDefault();
+      applyWidth(widthRef.current - SIDEBAR_WIDTH_STEP);
+    } else if (event.code === 'ArrowRight') {
+      event.preventDefault();
+      applyWidth(widthRef.current + SIDEBAR_WIDTH_STEP);
+    }
+  };
+
   const asideClass = [
-    'w-64 shrink-0 flex-col border-border bg-sidebar text-fg',
-    drawerOpen ? 'fixed inset-y-0 end-0 z-40 flex border-s' : 'hidden',
-    collapsed ? '' : 'md:sticky md:top-0 md:flex md:h-screen md:self-start md:border-s',
+    'relative flex-col border-border bg-sidebar text-fg',
+    'w-64 max-w-[85vw]',
+    drawerOpen ? 'fixed inset-y-0 start-0 z-40 flex border-e' : 'hidden',
+    collapsed
+      ? ''
+      : 'md:sticky md:top-0 md:flex md:h-screen md:w-[var(--sidebar-width)] md:max-w-none md:self-start md:border-e',
   ]
     .filter(Boolean)
     .join(' ');
 
   return (
-    <aside id="app-sidebar" dir="rtl" class={asideClass} aria-label="دسترسی‌ها و اخیرها">
+    <aside
+      id="app-sidebar"
+      dir="ltr"
+      class={asideClass}
+      style={`--sidebar-width:${width}px`}
+      aria-label="دسترسی‌ها و اخیرها"
+    >
       <SidebarHeader homeHref={homeHref} onClose={onClose} />
 
-      <div class="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-4 pt-1">
+      <div dir="ltr" class="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-4 pt-1">
         <SidebarPrimaryNav
           activePreset={activePreset}
           submitHref={submitHref}
@@ -73,12 +184,33 @@ export default function Sidebar({
           onSelectHot={onSelectHot}
           onSelectSupport={onSelectSupport}
         />
-        <SidebarRecents
-          recentItems={recentItems}
-          onApplyTag={onApplyTag}
-          onRemoveRecent={onRemoveRecent}
-          onOpenAllTags={onOpenAllTags}
-        />
+
+        {pinnedItems.length > 0 && (
+          <div class="border-t border-border pt-3">
+            <SidebarPinned
+              open={openSections.pinned}
+              onToggleOpen={() => toggleSection('pinned')}
+              items={pinnedItems}
+              onApplyTag={onApplyTag}
+              onTogglePin={onTogglePin}
+              onRemoveTag={onRemoveTag}
+              getTagHref={getTagHref}
+            />
+          </div>
+        )}
+
+        <div class="border-t border-border pt-3">
+          <SidebarRecents
+            open={openSections.recents}
+            onToggleOpen={() => toggleSection('recents')}
+            items={recentItems}
+            onApplyTag={onApplyTag}
+            onTogglePin={onTogglePin}
+            onRemoveTag={onRemoveTag}
+            getTagHref={getTagHref}
+            onOpenAllTags={onOpenAllTags}
+          />
+        </div>
       </div>
 
       <SidebarFooter
@@ -87,6 +219,25 @@ export default function Sidebar({
         repoHref={repoHref}
         contributingHref={contributingHref}
       />
+
+      {!collapsed && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="تغییر اندازه سایدبار"
+          aria-valuemin={SIDEBAR_WIDTH_MIN}
+          aria-valuemax={SIDEBAR_WIDTH_MAX}
+          aria-valuenow={Math.round(width)}
+          tabIndex={0}
+          title="تغییر اندازه سایدبار (دوبار کلیک: بازنشانی)"
+          class={`absolute inset-y-0 end-0 z-10 hidden w-1.5 cursor-col-resize transition-colors hover:bg-border-strong focus-visible:bg-border-strong md:block ${
+            dragging ? 'bg-border-strong' : ''
+          }`}
+          onPointerDown={startResize}
+          onKeyDown={onHandleKeyDown}
+          onDblClick={() => applyWidth(SIDEBAR_WIDTH_DEFAULT)}
+        />
+      )}
     </aside>
   );
 }

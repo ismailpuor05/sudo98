@@ -30,6 +30,13 @@ import {
   saveRecentTags,
   type RecentTag,
 } from '../../lib/recent-tags';
+import {
+  loadPinnedTags,
+  partitionPinnedTags,
+  removePinnedTag,
+  savePinnedTags,
+  togglePinnedTag,
+} from '../../lib/pinned-tags';
 import { buildCatalogHref, parseCatalogUrl } from '../../lib/url-state';
 import {
   readStoredSidebarCollapsed,
@@ -104,6 +111,7 @@ export default function Explorer({
   const [selected, setSelected] = useState<SelectedFacets>({});
   const [quickFilters, setQuickFilters] = useState<ActiveQuickFilterId[]>([]);
   const [recentTags, setRecentTags] = useState<RecentTag[]>([]);
+  const [pinnedTags, setPinnedTags] = useState<RecentTag[]>([]);
   const [sort, setSort] = useState<SortKey>('updated');
   const [view, setView] = useState<ViewMode>('grid');
   const [collapsed, setCollapsed] = useState(false);
@@ -194,13 +202,17 @@ export default function Explorer({
     return map;
   }, [facetGroups]);
 
-  const recentItems = useMemo(
-    () =>
-      recentTags
+  const visibleTagItems = useMemo(() => {
+    const { pinned, recents } = partitionPinnedTags(pinnedTags, recentTags);
+    const resolve = (tags: RecentTag[]): FacetTagRef[] =>
+      tags
         .map((tag) => tagLookup.get(`${tag.groupId}:${tag.nodeId}`))
-        .filter((item): item is FacetTagRef => Boolean(item)),
-    [recentTags, tagLookup],
-  );
+        .filter((item): item is FacetTagRef => Boolean(item));
+    return { pinned: resolve(pinned), recents: resolve(recents) };
+  }, [pinnedTags, recentTags, tagLookup]);
+
+  const pinnedItems = visibleTagItems.pinned;
+  const recentItems = visibleTagItems.recents;
 
   const chips = useMemo<SelectedFacetChip[]>(() => {
     const list: SelectedFacetChip[] = [];
@@ -284,6 +296,7 @@ export default function Explorer({
     const recents = mergeRecentFacets(loadRecentTags(), parsed.facets);
     if (Object.keys(parsed.facets).length > 0) saveRecentTags(recents);
     setRecentTags(recents);
+    setPinnedTags(loadPinnedTags());
 
     setUrlReady(true);
   }, [taxonomy]);
@@ -437,12 +450,56 @@ export default function Explorer({
     }
   };
 
-  const removeRecent = (groupId: string, nodeId: string) => {
+  const togglePin = (groupId: string, nodeId: string) => {
+    const tag = { groupId, nodeId };
+    const wasPinned = pinnedTags.some(
+      (item) => item.groupId === groupId && item.nodeId === nodeId,
+    );
+
+    setPinnedTags((previous) => {
+      const next = togglePinnedTag(previous, tag);
+      savePinnedTags(next);
+      return next;
+    });
+
+    // Restore an unpinned tag to recents even if it had been evicted there.
+    if (wasPinned) {
+      setRecentTags((previous) => {
+        const next = addRecentTag(previous, tag);
+        saveRecentTags(next);
+        return next;
+      });
+    }
+  };
+
+  /** Menu delete: remove the tag from recents and/or unpin it. */
+  const removeTag = (groupId: string, nodeId: string) => {
     setRecentTags((previous) => {
       const next = removeRecentTag(previous, groupId, nodeId);
       saveRecentTags(next);
       return next;
     });
+    setPinnedTags((previous) => {
+      const next = removePinnedTag(previous, groupId, nodeId);
+      savePinnedTags(next);
+      return next;
+    });
+  };
+
+  /** Absolute link for a single tag/category, used by the کپی لینک action. */
+  const getTagHref = (groupId: string, nodeId: string): string => {
+    const href = buildCatalogHref(
+      {
+        q: '',
+        scope: 'all',
+        sort: 'updated',
+        view: 'grid',
+        facets: { [groupId]: [nodeId] },
+        quickFilters: [],
+      },
+      taxonomy.groups,
+    );
+    return `${window.location.origin}${href}`;
   };
 
   const showTopPersian = () => {
@@ -596,6 +653,7 @@ export default function Explorer({
       )}
 
       <Sidebar
+        pinnedItems={pinnedItems}
         recentItems={recentItems}
         activePreset={activePreset}
         collapsed={collapsed}
@@ -622,7 +680,9 @@ export default function Explorer({
           applyTag(groupId, nodeId);
           setDrawerOpen(false);
         }}
-        onRemoveRecent={removeRecent}
+        onTogglePin={togglePin}
+        onRemoveTag={removeTag}
+        getTagHref={getTagHref}
         onClose={closeSidebar}
         homeHref={homeHref}
         roadmapHref={roadmapHref}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BookOpen, ChevronDown, Ellipsis, HeartHandshake, Milestone } from 'lucide-preact';
 import GithubMark from '../../icons/GithubMark';
+import ThemeToggle from '../../ThemeToggle';
 
 interface Props {
   roadmapHref: string;
@@ -51,8 +52,9 @@ export default function SidebarFooter({
   }, [menuOpen]);
 
   return (
-    <div ref={menuRef} class="relative border-t border-border px-3 py-2.5">
+    <div ref={menuRef} dir="ltr" class="relative border-t border-border px-3 py-2.5">
       <div
+        dir="ltr"
         role="menu"
         aria-label="راهنما و لینک‌ها"
         class={`absolute bottom-full end-3 start-3 z-50 mb-2 flex-col gap-0.5 rounded-lg border border-border-strong bg-surface p-1.5 shadow-panel ${
@@ -62,7 +64,7 @@ export default function SidebarFooter({
         <a role="menuitem" href={roadmapHref} class={menuRowClass}>
           <span class="flex items-center gap-2">
             <Milestone size={15} strokeWidth={1.75} class="text-fg-muted" aria-hidden="true" />
-            <span>نقشه راه</span>
+            <span dir="auto">نقشه راه</span>
           </span>
         </a>
         <a role="menuitem" href={sponsorsHref} class={menuRowClass}>
@@ -73,7 +75,7 @@ export default function SidebarFooter({
               class="text-fg-muted"
               aria-hidden="true"
             />
-            <span>حامیان</span>
+            <span dir="auto">حامیان</span>
           </span>
         </a>
         {repoHref && (
@@ -86,7 +88,7 @@ export default function SidebarFooter({
           >
             <span class="flex items-center gap-2">
               <GithubMark size={15} class="text-fg-muted" />
-              <span>مخزن GitHub</span>
+              <span dir="auto">مخزن GitHub</span>
             </span>
             <span class="font-mono text-xs text-fg-muted" dir="ltr">
               ↗
@@ -103,25 +105,30 @@ export default function SidebarFooter({
           >
             <span class="flex items-center gap-2">
               <BookOpen size={15} strokeWidth={1.75} class="text-fg-muted" aria-hidden="true" />
-              <span>راهنمای مشارکت</span>
+              <span dir="auto">راهنمای مشارکت</span>
             </span>
             <span class="font-mono text-xs text-fg-muted" dir="ltr">
               ↗
             </span>
           </a>
         )}
+
+        <div role="separator" class="my-0.5 border-t border-border" />
+
+        <ThemeToggle variant="menu" onAction={() => setMenuOpen(false)} />
       </div>
 
       <button
         type="button"
-        class="flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+        dir="ltr"
+        class="flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-start text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((value) => !value)}
       >
         <span class="flex items-center gap-2">
           <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
-          <span>راهنما</span>
+          <span dir="auto">راهنما</span>
         </span>
         <ChevronDown
           size={14}

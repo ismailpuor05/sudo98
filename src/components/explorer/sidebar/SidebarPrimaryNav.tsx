@@ -27,7 +27,7 @@ export default function SidebarPrimaryNav({
   onSelectSupport,
 }: Props) {
   return (
-    <nav aria-label="دسترسی سریع" class="flex flex-col gap-0.5">
+    <nav dir="ltr" aria-label="دسترسی سریع" class="flex flex-col gap-0.5">
       <button
         type="button"
         class={`${rowBase} ${idleRow}`}
@@ -37,9 +37,10 @@ export default function SidebarPrimaryNav({
         onClick={onOpenSearch}
       >
         <Search size={16} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-        <span>جستجو</span>
+        <span dir="auto">جستجو</span>
         <kbd
           class="kbd-key ms-auto opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          dir="ltr"
           aria-hidden="true"
         >
           Ctrl+K
@@ -48,7 +49,7 @@ export default function SidebarPrimaryNav({
 
       <a href={submitHref} class={`${rowBase} ${idleRow}`}>
         <Plus size={16} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-        <span>ثبت پروژه</span>
+        <span dir="auto">ثبت پروژه</span>
       </a>
 
       <button
@@ -58,7 +59,7 @@ export default function SidebarPrimaryNav({
         onClick={onSelectAll}
       >
         <LayoutGrid size={16} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-        <span>همه پروژه‌ها</span>
+        <span dir="auto">همه پروژه‌ها</span>
       </button>
 
       <button
@@ -68,7 +69,7 @@ export default function SidebarPrimaryNav({
         onClick={onSelectPersian}
       >
         <Sparkles size={16} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-        <span>برترین‌های فارسی</span>
+        <span dir="auto">برترین‌های فارسی</span>
       </button>
 
       <button
@@ -78,7 +79,7 @@ export default function SidebarPrimaryNav({
         onClick={onSelectHot}
       >
         <Flame size={16} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-        <span>داغ‌های امروز</span>
+        <span dir="auto">داغ‌های امروز</span>
       </button>
 
       <button
@@ -88,7 +89,7 @@ export default function SidebarPrimaryNav({
         onClick={onSelectSupport}
       >
         <HeartHandshake size={16} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-        <span>نیاز به حمایت</span>
+        <span dir="auto">نیاز به حمایت</span>
       </button>
     </nav>
   );

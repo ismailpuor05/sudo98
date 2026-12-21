@@ -1,5 +1,4 @@
 import { LayoutGrid, List, Menu, PanelLeftOpen, Shuffle } from 'lucide-preact';
-import ThemeToggle from '../ThemeToggle';
 import ActiveFilters from './ActiveFilters';
 import type { SelectedFacetChip, SortKey } from '../../lib/filters';
 
@@ -120,7 +119,6 @@ export default function Topbar({
             <Shuffle size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
 
-          <ThemeToggle />
         </div>
       </div>
 
