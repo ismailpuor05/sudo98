@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  filterPaletteTags,
+  flattenPaletteTags,
+  matchAlternativeProjects,
+  matchProjectNames,
+  type PaletteTag,
+} from '../src/lib/palette.ts';
+import type { FacetGroupView } from '../src/lib/filters.ts';
+import type { Project } from '../src/lib/types.ts';
+
+function makeProject(partial: Partial<Project> & { slug: string }): Project {
+  return {
+    name: '',
+    summary: '',
+    description: '',
+    repo: '',
+    license: '',
+    platforms: [],
+    interfaces: [],
+    installs: [],
+    topics: [],
+    alternative_to: [],
+    persian_support: 'unknown',
+    works_in_iran: 'unknown',
+    iran_link: 'unknown',
+    needs_support: false,
+    package_managers: [],
+    primary_install: null,
+    stats: null,
+    ...partial,
+  };
+}
+
+const tags: PaletteTag[] = [
+  {
+    groupId: 'topics',
+    groupLabel: 'موضوع',
+    nodeId: 'persian',
+    label: 'فارسی',
+    count: 4,
+  },
+  {
+    groupId: 'persian-support',
+    groupLabel: 'پشتیبانی فارسی',
+    nodeId: 'full',
+    label: 'کامل',
+    count: 2,
+  },
+  {
+    groupId: 'platform',
+    groupLabel: 'پلتفرم و محیط',
+    nodeId: 'linux',
+    label: 'لینوکس',
+    count: 5,
+  },
+];
+
+test('flattenPaletteTags keeps group labels and flatten children in order', () => {
+  const groups = [
+    {
+      group: { id: 'platform', label: 'پلتفرم و محیط' },
+      nodes: [
+        {
+          node: { id: 'linux', label: 'لینوکس' },
+          count: 5,
+          children: [
+            { node: { id: 'linux.cli', label: 'CLI' }, count: 3, children: [] },
+          ],
+        },
+      ],
+    },
+  ] as unknown as FacetGroupView[];
+
+  assert.deepEqual(flattenPaletteTags(groups), [
+    {
+      groupId: 'platform',
+      groupLabel: 'پلتفرم و محیط',
+      nodeId: 'linux',
+      label: 'لینوکس',
+      count: 5,
+    },
+    {
+      groupId: 'platform',
+      groupLabel: 'پلتفرم و محیط',
+      nodeId: 'linux.cli',
+      label: 'CLI',
+      count: 3,
+    },
+  ]);
+});
+
+test('filterPaletteTags matches Persian labels and the English ids', () => {
+  // Group label «پشتیبانی فارسی» is searchable too, so "full" matches as well.
+  assert.deepEqual(
+    filterPaletteTags(tags, 'فارسي').map((tag) => tag.nodeId),
+    ['persian', 'full'],
+  );
+  assert.deepEqual(
+    filterPaletteTags(tags, 'linux').map((tag) => tag.nodeId),
+    ['linux'],
+  );
+  assert.deepEqual(
+    filterPaletteTags(tags, 'کامل').map((tag) => tag.nodeId),
+    ['full'],
+  );
+  assert.deepEqual(
+    filterPaletteTags(tags, '   ').map((tag) => tag.nodeId),
+    ['persian', 'full', 'linux'],
+  );
+  assert.deepEqual(filterPaletteTags(tags, 'not-found'), []);
+});
+
+test('matchProjectNames ranks exact then prefix then substring matches', () => {
+  const projects = [
+    makeProject({ slug: 'includes', name: 'My Persian Suite' }),
+    makeProject({ slug: 'prefix', name: 'Persian Suite' }),
+    makeProject({ slug: 'exact', name: 'Persian' }),
+    makeProject({ slug: 'other', name: 'Suite' }),
+  ];
+
+  assert.deepEqual(
+    matchProjectNames(projects, 'persian').map((project) => project.slug),
+    ['exact', 'prefix', 'includes'],
+  );
+  // Arabic/Persian yeh variant and empty query.
+  assert.deepEqual(
+    matchProjectNames([makeProject({ slug: 'fa', name: 'فارسی' })], 'فارسي').map(
+      (project) => project.slug,
+    ),
+    ['fa'],
+  );
+  assert.deepEqual(matchProjectNames(projects, '  '), []);
+});
+
+test('matchAlternativeProjects searches alternative_to values only', () => {
+  const projects = [
+    makeProject({ slug: 'notion-alt', name: 'دفترچه', alternative_to: ['Notion'] }),
+    makeProject({ slug: 'tag', name: 'Notion Clone', alternative_to: ['Obsidian'] }),
+    makeProject({ slug: 'summary', name: 'Other', summary: 'notion notes' }),
+  ];
+
+  assert.deepEqual(
+    matchAlternativeProjects(projects, 'notion').map((project) => project.slug),
+    ['notion-alt'],
+  );
+  assert.deepEqual(
+    matchAlternativeProjects(projects, 'notion clone').map((project) => project.slug),
+    [],
+  );
+  assert.deepEqual(matchAlternativeProjects(projects, ''), []);
+});

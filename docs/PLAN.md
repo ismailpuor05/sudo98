@@ -264,6 +264,43 @@ Rust API.
   shows an always-visible Ctrl+K badge and uses logical `ps-9 pe-8` padding.
   «+ ثبت» and «جستجوی دسته‌ها» are unchanged.
 
+- **Step 3d — 2-section sidebar + Command Palette (done):**
+  - Removed the always-visible topbar search input and the `ScopeControl`
+    bar. The sticky topbar now keeps the collapse toggle/brand, end-aligned
+    sort/view/random/theme controls, and the active chips — including a clear
+    chip for an active `q` query. URL state (`q`, `scope`, facets, quick
+    filters, sort, view) still loads and syncs as before.
+  - `Sidebar.tsx` rebuilt into exactly two flat sections with no accordions:
+    `SidebarPrimaryNav` (6 uniform `h-9` rows with `lucide-preact` icons and
+    neutral active pills): جستجو (opens palette on `پروژه‌ها`, hover/focus
+    `Ctrl+K` hint), ثبت پروژه (same submit target as before), همه پروژه‌ها
+    (reset), برترین‌های فارسی (`persian_support: full` + stars), داغ‌های امروز
+    (`recent` quick filter + updated), نیاز به حمایت (`needs-support`).
+    `SidebarRecents` («اخیرها») is a flat list of only visited/applied tags
+    from `recent-tags.ts` with hover/focus `X` remove and the quiet empty line
+    «هنوز دسته‌ای بازدید نکرده‌ای»; its bottom «همه دسته‌ها» row opens the
+    palette directly on `دسته‌ها`. Removed `SidebarTagSearch`,
+    `SidebarQuickFilters`, `SidebarRecents` fallback («پرپروژه‌ترین‌ها»),
+    `SidebarAllTagsLink`, `SidebarSearchRow`, and the duplicate footer
+    `.btn-accent` `+ ثبت` CTA/group-open prefs. `SidebarFooter` keeps only the
+    quiet راهنما popover.
+  - New `CommandPalette.tsx` modal (`Ctrl+K`, `/`, sidebar جستجو, همه دسته‌ها):
+    backdrop + centered `bg-surface` panel with input auto-focus, clear and
+    close buttons, and four tabs — `پروژه‌ها` (name matches first via the
+    shared MiniSearch index), `دسته‌ها` (all taxonomy tags grouped with parent
+    labels and baseline counts), `جایگزین‌ها` (`alternative_to` values +
+    matching projects), and `همه` (full search over name/tags/alternative/
+    summary/description). Rows highlight matches via `highlightParts`;
+    choosing a category applies the facet, records it in recent tags and
+    closes modal/drawer; choosing a project filters/reveals + highlights its
+    card. Keyboard: `↑↓` move, `Enter` select, `Esc` close/restore focus,
+    `Tab` cycles tabs while focus stays inside; `e.code` based and scoped so
+    global shortcuts stay idle while open. Mid-open shortcuts and hover
+    previews/context menus are intentionally absent. Pure helpers live in
+    `src/lib/palette.ts` with `tests/palette.test.ts`.
+  - Verified `pnpm check:design && pnpm astro check && pnpm test && pnpm build`
+    (30 tests pass).
+
 ## Phase 2 Backlog (do NOT build now)
 
 Existing Phase 2 scope remains: settings modal, theme-preset UI, shortcuts
@@ -280,8 +317,9 @@ modal, sidebar resize + dock left/right, and font/density options.
   3. **Recents** plus a "view all" page at `/tags`.
   4. When nothing is pinned, fall back to recents first, then the
      most-populated tags. **Never random.**
-- **Deferred UI overlays (Phase 2, not built):** Command Palette modal,
-  `...` context menus, filter popovers and hover previews.
+- **Deferred UI overlays (Phase 2, not built):** `...` context menus, filter
+  popovers and hover previews. (The Command Palette modal was built early in
+  Step 3d.)
 
 ## Progress Log
 
@@ -338,3 +376,7 @@ modal, sidebar resize + dock left/right, and font/density options.
   `Topbar` `PanelLeftOpen`; RTL `SidebarSearchRow`; single neutral badge per
   card with `.badge-help` reserved for `needs_support`; `/tags` rail/header
   updated to the plain brand. Checks pass.
+- **Step 3d — done.** 2-section flat sidebar (primary nav + visited recents),
+  topbar search/scope removed, active-query chip, and the Ctrl+K Command
+  Palette with four scoped tabs and full keyboard navigation. Obsolete
+  sidebar/scope components and group-open prefs removed; 30 tests pass.

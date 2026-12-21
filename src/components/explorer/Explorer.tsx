@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
-import ScopeControl from './ScopeControl';
+import CommandPalette from './CommandPalette';
 import ProjectCard from './ProjectCard';
 import EmptyState from './EmptyState';
 import SponsorStrip from './SponsorStrip';
@@ -12,7 +12,6 @@ import {
   filterProjects,
   selectedFacetChips,
   sortProjects,
-  topFacetTags,
   type FacetNodeView,
   type FacetTagRef,
   type SelectedFacetChip,
@@ -21,10 +20,8 @@ import {
 } from '../../lib/filters';
 import {
   applyQuickFilters,
-  computeQuickFilterCounts,
   quickFilterById,
   type ActiveQuickFilterId,
-  type QuickFilterId,
 } from '../../lib/quick-filters';
 import {
   addRecentTag,
@@ -35,24 +32,21 @@ import {
 } from '../../lib/recent-tags';
 import { buildCatalogHref, parseCatalogUrl } from '../../lib/url-state';
 import {
-  isGroupOpen,
-  readStoredGroupState,
   readStoredSidebarCollapsed,
   readStoredView,
-  saveStoredGroupOpen,
   saveStoredSidebarCollapsed,
   saveStoredView,
 } from '../../lib/prefs';
 import { taxonomyGroupLabels } from '../../lib/facets';
-import { withBase } from '../../lib/url';
 import { formatNumber } from '../../lib/format';
+import type { PaletteTab } from '../../lib/palette';
+import type { PrimaryNavId } from './sidebar/SidebarPrimaryNav';
 import type { Project, Sponsor, Taxonomy } from '../../lib/types';
 
 interface Props {
   projects: Project[];
   taxonomy: Taxonomy;
   sponsors: Sponsor[];
-  totalProjects: number;
   homeHref: string;
   roadmapHref: string;
   sponsorsHref: string;
@@ -98,7 +92,6 @@ export default function Explorer({
   projects,
   taxonomy,
   sponsors,
-  totalProjects,
   homeHref,
   roadmapHref,
   sponsorsHref,
@@ -115,7 +108,8 @@ export default function Explorer({
   const [view, setView] = useState<ViewMode>('grid');
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({});
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteTab, setPaletteTab] = useState<PaletteTab>('projects');
   const [highlightedSlug, setHighlightedSlug] = useState<string | null>(null);
   // False until the first load has applied URL + saved prefs, so the URL is
   // never rewritten with the empty initial state.
@@ -141,14 +135,12 @@ export default function Explorer({
     [projects, labels.topics],
   );
 
-  // In tags scope the query filters sidebar labels only, so it must not shrink
-  // the project set (or the facet counts).
+  // The sidebar tag search is gone, so a query from the URL always filters
+  // the catalog projects; the modal tabs scope searches inside the palette.
   const searchIds = useMemo(
-    () => (scope === 'tags' ? null : searchProjectSlugs(searchIndex, query)),
-    [scope, query, searchIndex],
+    () => searchProjectSlugs(searchIndex, query),
+    [query, searchIndex],
   );
-
-  const labelQuery = scope === 'projects' ? '' : query;
 
   // Search + facet filters, before quick filters. Used as the base for quick
   // filter counts, sorting and final results.
@@ -176,18 +168,11 @@ export default function Explorer({
 
   const facetGroups = useMemo(() => buildFacetView(taxonomy, counts, ''), [taxonomy, counts]);
 
-  const quickCounts = useMemo<Record<QuickFilterId, number>>(
-    () => computeQuickFilterCounts(baseProjects, quickFilters, now),
-    [baseProjects, quickFilters, now],
-  );
-
-  // Baseline counts (no filters) for the "most-populated tags" fallback.
+  // Baseline counts (no filters) power Command Palette category browsing.
   const baselineGroups = useMemo(() => {
     const baselineCounts = computeFacetCounts(projects, taxonomy, {});
     return buildFacetView(taxonomy, baselineCounts, '');
   }, [projects, taxonomy]);
-
-  const topItems = useMemo(() => topFacetTags(baselineGroups, 5), [baselineGroups]);
 
   // Lookup for resolving stored recent tags to labels/counts.
   const tagLookup = useMemo(() => {
@@ -218,6 +203,17 @@ export default function Explorer({
   );
 
   const chips = useMemo<SelectedFacetChip[]>(() => {
+    const list: SelectedFacetChip[] = [];
+    const trimmedQuery = query.trim();
+    if (trimmedQuery) {
+      list.push({
+        groupId: 'query',
+        groupLabel: 'جست‌وجو',
+        nodeId: 'q',
+        nodeLabel: trimmedQuery,
+      });
+    }
+
     const facetChips = selectedFacetChips(taxonomy, selected);
     const quickChips = quickFilters.flatMap((id): SelectedFacetChip[] => {
       const def = quickFilterById(id);
@@ -225,8 +221,46 @@ export default function Explorer({
         ? [{ groupId: QUICK_GROUP_ID, groupLabel: 'فیلتر سریع', nodeId: id, nodeLabel: def.label }]
         : [];
     });
-    return [...facetChips, ...quickChips];
-  }, [taxonomy, selected, quickFilters]);
+    return [...list, ...facetChips, ...quickChips];
+  }, [query, taxonomy, selected, quickFilters]);
+
+  // Active primary-nav preset, used for the neutral active sidebar pill.
+  const activePreset = useMemo<PrimaryNavId | null>(() => {
+    if (query.trim()) return null;
+
+    const selectedEntries = Object.entries(selected).filter(([, ids]) => ids.length > 0);
+    if (quickFilters.length === 0 && selectedEntries.length === 0) return 'all';
+
+    if (
+      quickFilters.length === 0 &&
+      selectedEntries.length === 1 &&
+      selectedEntries[0][0] === 'persian-support' &&
+      selectedEntries[0][1].length === 1 &&
+      selectedEntries[0][1][0] === 'full' &&
+      sort === 'stars'
+    ) {
+      return 'persian';
+    }
+
+    if (
+      quickFilters.length === 1 &&
+      quickFilters[0] === 'recent' &&
+      selectedEntries.length === 0 &&
+      sort === 'updated'
+    ) {
+      return 'hot';
+    }
+
+    if (
+      quickFilters.length === 1 &&
+      quickFilters[0] === 'needs-support' &&
+      selectedEntries.length === 0
+    ) {
+      return 'support';
+    }
+
+    return null;
+  }, [query, selected, quickFilters, sort]);
 
   // First load: URL wins over saved prefs for view; facets/qf/scope/sort come
   // only from the URL. Recent tags are restored and the deep-linked tags are
@@ -246,8 +280,6 @@ export default function Explorer({
 
     const storedCollapsed = readStoredSidebarCollapsed();
     if (storedCollapsed !== null) setCollapsed(storedCollapsed);
-
-    setGroupOpen(readStoredGroupState());
 
     const recents = mergeRecentFacets(loadRecentTags(), parsed.facets);
     if (Object.keys(parsed.facets).length > 0) saveRecentTags(recents);
@@ -331,26 +363,18 @@ export default function Explorer({
     setView((current) => (current === 'grid' ? 'list' : 'grid'));
   };
 
-  const focusSearch = () => {
-    const input = document.getElementById('search-input');
-    if (input instanceof HTMLInputElement) {
-      input.focus();
-      input.select();
-    }
+  const openPalette = (tab: PaletteTab = 'projects') => {
+    if (paletteOpen) return;
+    setPaletteTab(tab);
+    setPaletteOpen(true);
   };
 
-  /** Esc closes the drawer and clears/blurs the search input. */
+  const closePalette = () => setPaletteOpen(false);
+
+  /** Esc closes the drawer and clears the active search query. */
   const onEscape = () => {
     setDrawerOpen(false);
     setHighlightedSlug(null);
-
-    const input = document.getElementById('search-input');
-    if (input instanceof HTMLInputElement && document.activeElement === input) {
-      setQuery('');
-      input.blur();
-      return;
-    }
-
     if (query) setQuery('');
   };
 
@@ -399,10 +423,14 @@ export default function Explorer({
   const clearFilters = () => {
     setSelected({});
     setQuickFilters([]);
+    setQuery('');
+    setScope('all');
   };
 
   const removeChip = (groupId: string, nodeId: string) => {
-    if (groupId === QUICK_GROUP_ID) {
+    if (groupId === 'query') {
+      setQuery('');
+    } else if (groupId === QUICK_GROUP_ID) {
       toggleQuickFilter(nodeId as ActiveQuickFilterId);
     } else {
       toggleFacet(groupId, nodeId);
@@ -417,31 +445,63 @@ export default function Explorer({
     });
   };
 
-  const toggleGroup = (groupId: string) => {
-    setGroupOpen((previous) => {
-      const next = { ...previous, [groupId]: !isGroupOpen(previous, groupId) };
-      saveStoredGroupOpen(groupId, next[groupId]);
-      return next;
-    });
-  };
-
-  const resetAll = () => {
-    clearFilters();
+  const showTopPersian = () => {
+    setSelected({ 'persian-support': ['full'] });
+    setQuickFilters([]);
     setQuery('');
     setScope('all');
+    setSort('stars');
+  };
+
+  const showHotToday = () => {
+    setSelected({});
+    setQuickFilters(['recent']);
+    setQuery('');
+    setScope('all');
+    setSort('updated');
+  };
+
+  const showNeedsSupport = () => {
+    setSelected({});
+    setQuickFilters(['needs-support']);
+    setQuery('');
+    setScope('all');
+  };
+
+  const revealProject = (slug: string) => {
+    const element = document.querySelector(`[data-project="${slug}"]`);
+    setHighlightedSlug(slug);
+    element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
+    highlightTimer.current = window.setTimeout(() => setHighlightedSlug(null), 1800);
   };
 
   const randomProject = () => {
     if (filtered.length === 0) return;
 
     const pick = filtered[Math.floor(Math.random() * filtered.length)];
-    const element = document.querySelector(`[data-project="${pick.slug}"]`);
+    revealProject(pick.slug);
+  };
 
-    setHighlightedSlug(pick.slug);
-    element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const selectPaletteProject = (slug: string) => {
+    const project = projects.find((item) => item.slug === slug);
+    if (!project) return;
 
-    if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
-    highlightTimer.current = window.setTimeout(() => setHighlightedSlug(null), 1800);
+    // Step 4 will link directly to /p/<slug>; for now reveal + highlight the card.
+    setSelected({});
+    setQuickFilters([]);
+    setQuery(project.name);
+    setScope('all');
+    setPaletteOpen(false);
+    setDrawerOpen(false);
+    window.setTimeout(() => revealProject(slug), 0);
+  };
+
+  const selectPaletteTag = (groupId: string, nodeId: string) => {
+    applyTag(groupId, nodeId);
+    setPaletteOpen(false);
+    setDrawerOpen(false);
   };
 
   // Latest handlers for the mount-once keyboard listener below.
@@ -449,23 +509,27 @@ export default function Explorer({
     random: () => {},
     toggleSidebar: () => {},
     toggleView: () => {},
-    focusSearch: () => {},
+    openPalette: (_tab: PaletteTab = 'projects') => {},
     onEscape: () => {},
+    paletteOpen: false,
   });
   shortcutHandlers.current = {
     random: randomProject,
     toggleSidebar,
     toggleView,
-    focusSearch,
+    openPalette,
     onEscape,
+    paletteOpen,
   };
 
   // Keyboard shortcuts match `event.code` (Persian-layout safe).
-  // Ctrl+K / "/" search, Ctrl+B sidebar, Ctrl+Shift+L theme (ThemeToggle),
-  // Alt+R and R random, V grid/list, Esc clear/blur search + close drawer.
-  // Single-key shortcuts are ignored while typing. No Ctrl+Shift+V.
+  // Ctrl+K / "/" Command Palette, Ctrl+B sidebar, Ctrl+Shift+L theme
+  // (ThemeToggle), Alt+R and R random, V grid/list, Esc clears query + closes
+  // drawer. The palette handles its own keys while open. No Ctrl+Shift+V.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (shortcutHandlers.current.paletteOpen) return;
+
       const ctrl = event.ctrlKey && !event.altKey && !event.metaKey;
       const alt = event.altKey && !event.ctrlKey && !event.metaKey;
       const plain = !event.ctrlKey && !event.altKey && !event.metaKey;
@@ -477,7 +541,7 @@ export default function Explorer({
 
       if (ctrl && !event.shiftKey && event.code === 'KeyK') {
         event.preventDefault();
-        shortcutHandlers.current.focusSearch();
+        shortcutHandlers.current.openPalette('projects');
         return;
       }
 
@@ -497,7 +561,7 @@ export default function Explorer({
 
       if (plain && event.code === 'Slash') {
         event.preventDefault();
-        shortcutHandlers.current.focusSearch();
+        shortcutHandlers.current.openPalette('projects');
         return;
       }
 
@@ -521,8 +585,6 @@ export default function Explorer({
     };
   }, []);
 
-  const allActive = Object.keys(selected).length === 0 && quickFilters.length === 0;
-
   return (
     <div id="app-shell" dir="ltr" class="flex min-h-screen bg-canvas">
       {drawerOpen && (
@@ -534,25 +596,33 @@ export default function Explorer({
       )}
 
       <Sidebar
-        groups={facetGroups}
-        selected={selected}
-        tagQuery={labelQuery}
-        quickCounts={quickCounts}
-        activeQuick={quickFilters}
-        allActive={allActive}
-        totalProjects={totalProjects}
         recentItems={recentItems}
-        topItems={topItems}
+        activePreset={activePreset}
         collapsed={collapsed}
         drawerOpen={drawerOpen}
-        groupOpen={groupOpen}
-        tagsHref={withBase('tags')}
-        onOpenSearch={focusSearch}
-        onApplyTag={applyTag}
+        onOpenSearch={() => openPalette('projects')}
+        onOpenAllTags={() => openPalette('tags')}
+        onSelectAll={() => {
+          clearFilters();
+          setDrawerOpen(false);
+        }}
+        onSelectPersian={() => {
+          showTopPersian();
+          setDrawerOpen(false);
+        }}
+        onSelectHot={() => {
+          showHotToday();
+          setDrawerOpen(false);
+        }}
+        onSelectSupport={() => {
+          showNeedsSupport();
+          setDrawerOpen(false);
+        }}
+        onApplyTag={(groupId, nodeId) => {
+          applyTag(groupId, nodeId);
+          setDrawerOpen(false);
+        }}
         onRemoveRecent={removeRecent}
-        onToggleQuick={toggleQuickFilter}
-        onToggleGroup={toggleGroup}
-        onSelectAll={clearFilters}
         onClose={closeSidebar}
         homeHref={homeHref}
         roadmapHref={roadmapHref}
@@ -565,8 +635,6 @@ export default function Explorer({
       <main dir="rtl" class="min-h-screen min-w-0 flex-1 bg-canvas">
         <Topbar
           homeHref={homeHref}
-          query={query}
-          onQueryChange={setQuery}
           sort={sort}
           onSortChange={setSort}
           view={view}
@@ -581,8 +649,7 @@ export default function Explorer({
         />
 
         <div class="mx-auto flex w-full max-w-6xl flex-col gap-3.5 px-4 py-4 md:px-5 md:py-5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <ScopeControl scope={scope} onScopeChange={setScope} />
+          <div class="flex items-center justify-between gap-2">
             <span class="font-mono text-xs text-fg-muted" dir="rtl">
               {formatNumber(filtered.length)} پروژه
             </span>
@@ -609,12 +676,24 @@ export default function Explorer({
               ))}
             </section>
           ) : (
-            <EmptyState onReset={resetAll} />
+            <EmptyState onReset={clearFilters} />
           )}
 
           <SponsorStrip sponsors={sponsors} />
         </div>
       </main>
+
+      {paletteOpen && (
+        <CommandPalette
+          initialTab={paletteTab}
+          projects={projects}
+          categories={baselineGroups}
+          searchIndex={searchIndex}
+          onSelectProject={selectPaletteProject}
+          onSelectTag={selectPaletteTag}
+          onClose={closePalette}
+        />
+      )}
     </div>
   );
 }

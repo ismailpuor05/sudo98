@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { BookOpen, ChevronDown, Ellipsis, HeartHandshake, Milestone, Plus } from 'lucide-preact';
+import { BookOpen, ChevronDown, Ellipsis, HeartHandshake, Milestone } from 'lucide-preact';
 import GithubMark from '../../icons/GithubMark';
 
 interface Props {
   roadmapHref: string;
   sponsorsHref: string;
-  submitHref: string;
   repoHref: string | null;
   contributingHref: string | null;
 }
@@ -20,7 +19,6 @@ const menuRowClass =
 export default function SidebarFooter({
   roadmapHref,
   sponsorsHref,
-  submitHref,
   repoHref,
   contributingHref,
 }: Props) {
@@ -53,7 +51,7 @@ export default function SidebarFooter({
   }, [menuOpen]);
 
   return (
-    <div ref={menuRef} class="relative flex items-center gap-1.5 border-t border-border px-3 py-2.5">
+    <div ref={menuRef} class="relative border-t border-border px-3 py-2.5">
       <div
         role="menu"
         aria-label="راهنما و لینک‌ها"
@@ -116,27 +114,22 @@ export default function SidebarFooter({
 
       <button
         type="button"
-        class="flex h-9 flex-1 items-center justify-between gap-2 rounded-md px-2 text-sm text-fg transition-colors hover:bg-surface-hover"
+        class="flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((value) => !value)}
       >
         <span class="flex items-center gap-2">
-          <Ellipsis size={16} strokeWidth={1.75} class="text-fg-muted" aria-hidden="true" />
+          <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
           <span>راهنما</span>
         </span>
         <ChevronDown
           size={14}
           strokeWidth={1.75}
-          class={`text-fg-muted transition-transform ${menuOpen ? 'rotate-180' : ''}`}
+          class={`transition-transform ${menuOpen ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
-
-      <a href={submitHref} class="btn-accent h-9 shrink-0 px-3">
-        <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
-        <span>ثبت</span>
-      </a>
     </div>
   );
 }

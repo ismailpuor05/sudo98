@@ -1,34 +1,22 @@
 import SidebarHeader from './sidebar/SidebarHeader';
-import SidebarSearchRow from './sidebar/SidebarSearchRow';
-import SidebarTagSearch from './sidebar/SidebarTagSearch';
-import SidebarQuickFilters from './sidebar/SidebarQuickFilters';
+import SidebarPrimaryNav, { type PrimaryNavId } from './sidebar/SidebarPrimaryNav';
 import SidebarRecents from './sidebar/SidebarRecents';
-import SidebarAllTagsLink from './sidebar/SidebarAllTagsLink';
 import SidebarFooter from './sidebar/SidebarFooter';
-import type { FacetGroupView, FacetTagRef, SelectedFacets } from '../../lib/filters';
-import type { ActiveQuickFilterId, QuickFilterId } from '../../lib/quick-filters';
-import { GROUP_QUICK_FILTERS, GROUP_RECENTS, isGroupOpen } from '../../lib/prefs';
+import type { FacetTagRef } from '../../lib/filters';
 
 interface Props {
-  groups: FacetGroupView[];
-  selected: SelectedFacets;
-  tagQuery: string;
-  quickCounts: Record<QuickFilterId, number>;
-  activeQuick: string[];
-  allActive: boolean;
-  totalProjects: number;
   recentItems: FacetTagRef[];
-  topItems: FacetTagRef[];
+  activePreset: PrimaryNavId | null;
   collapsed: boolean;
   drawerOpen: boolean;
-  groupOpen: Record<string, boolean>;
-  tagsHref: string;
   onOpenSearch: () => void;
+  onOpenAllTags: () => void;
+  onSelectAll: () => void;
+  onSelectPersian: () => void;
+  onSelectHot: () => void;
+  onSelectSupport: () => void;
   onApplyTag: (groupId: string, nodeId: string) => void;
   onRemoveRecent: (groupId: string, nodeId: string) => void;
-  onToggleQuick: (id: ActiveQuickFilterId) => void;
-  onToggleGroup: (groupId: string) => void;
-  onSelectAll: () => void;
   onClose: () => void;
   homeHref: string;
   roadmapHref: string;
@@ -39,30 +27,22 @@ interface Props {
 }
 
 /**
- * Sidebar shell ("Sidebar lite"). Small section components are composed here
- * so Phase 2 Sidebar v2 items (collections, pins, update dots) can be added
- * without rewriting the shell; none of them are built yet.
+ * Sidebar shell with exactly two flat sections: primary navigation and
+ * visited/recents. No accordions and no auto-generated fallback rows.
  */
 export default function Sidebar({
-  groups,
-  selected,
-  tagQuery,
-  quickCounts,
-  activeQuick,
-  allActive,
-  totalProjects,
   recentItems,
-  topItems,
+  activePreset,
   collapsed,
   drawerOpen,
-  groupOpen,
-  tagsHref,
   onOpenSearch,
+  onOpenAllTags,
+  onSelectAll,
+  onSelectPersian,
+  onSelectHot,
+  onSelectSupport,
   onApplyTag,
   onRemoveRecent,
-  onToggleQuick,
-  onToggleGroup,
-  onSelectAll,
   onClose,
   homeHref,
   roadmapHref,
@@ -80,42 +60,30 @@ export default function Sidebar({
     .join(' ');
 
   return (
-    <aside id="app-sidebar" dir="rtl" class={asideClass} aria-label="فیلترها و دسترسی‌ها">
+    <aside id="app-sidebar" dir="rtl" class={asideClass} aria-label="دسترسی‌ها و اخیرها">
       <SidebarHeader homeHref={homeHref} onClose={onClose} />
 
-      <div class="flex flex-1 flex-col gap-3.5 overflow-y-auto px-3 pb-4 pt-1">
-        <SidebarSearchRow onOpenSearch={onOpenSearch} />
-        <SidebarTagSearch
-          groups={groups}
-          selected={selected}
-          externalQuery={tagQuery}
-          onApplyTag={onApplyTag}
-        />
-        <SidebarQuickFilters
-          counts={quickCounts}
-          activeIds={activeQuick}
-          allActive={allActive}
-          totalProjects={totalProjects}
-          open={isGroupOpen(groupOpen, GROUP_QUICK_FILTERS)}
-          onToggleSection={() => onToggleGroup(GROUP_QUICK_FILTERS)}
+      <div class="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-4 pt-1">
+        <SidebarPrimaryNav
+          activePreset={activePreset}
+          submitHref={submitHref}
+          onOpenSearch={onOpenSearch}
           onSelectAll={onSelectAll}
-          onToggle={onToggleQuick}
+          onSelectPersian={onSelectPersian}
+          onSelectHot={onSelectHot}
+          onSelectSupport={onSelectSupport}
         />
         <SidebarRecents
           recentItems={recentItems}
-          topItems={topItems}
-          open={isGroupOpen(groupOpen, GROUP_RECENTS)}
-          onToggleSection={() => onToggleGroup(GROUP_RECENTS)}
           onApplyTag={onApplyTag}
           onRemoveRecent={onRemoveRecent}
+          onOpenAllTags={onOpenAllTags}
         />
-        <SidebarAllTagsLink tagsHref={tagsHref} />
       </div>
 
       <SidebarFooter
         roadmapHref={roadmapHref}
         sponsorsHref={sponsorsHref}
-        submitHref={submitHref}
         repoHref={repoHref}
         contributingHref={contributingHref}
       />

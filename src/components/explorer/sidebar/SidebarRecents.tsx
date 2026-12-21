@@ -1,85 +1,70 @@
-import { ChevronDown, X } from 'lucide-preact';
+import { Hash, X } from 'lucide-preact';
 import type { FacetTagRef } from '../../../lib/filters';
-import { formatNumber } from '../../../lib/format';
 
 interface Props {
   recentItems: FacetTagRef[];
-  topItems: FacetTagRef[];
-  open: boolean;
-  onToggleSection: () => void;
   onApplyTag: (groupId: string, nodeId: string) => void;
   onRemoveRecent: (groupId: string, nodeId: string) => void;
+  onOpenAllTags: () => void;
 }
 
 /**
- * Recently applied tags (up to 5, removable). When there are none it falls
- * back to the most-populated tags by count — never random.
- * The section open/closed state is persisted via src/lib/prefs.ts.
+ * Flat "اخیرها" section: only tags the user actually applied before, never an
+ * auto-generated fallback. The bottom row opens the Command Palette on its
+ * دسته‌ها tab, which doubles as the browse-all view.
  */
 export default function SidebarRecents({
   recentItems,
-  topItems,
-  open,
-  onToggleSection,
   onApplyTag,
   onRemoveRecent,
+  onOpenAllTags,
 }: Props) {
-  const showingRecents = recentItems.length > 0;
-  const items = showingRecents ? recentItems : topItems;
-
-  if (items.length === 0) return null;
-
   return (
-    <section class="flex flex-col gap-1" aria-label={showingRecents ? 'اخیرها' : 'پرپروژه‌ترین‌ها'}>
-      <button
-        type="button"
-        class="flex items-center justify-between gap-2 rounded-md px-2.5 py-1 text-xs font-bold text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-        aria-expanded={open}
-        aria-controls="sidebar-recents"
-        onClick={onToggleSection}
-      >
-        <span>{showingRecents ? 'اخیرها' : 'پرپروژه‌ترین‌ها'}</span>
-        <ChevronDown
-          size={13}
-          strokeWidth={1.75}
-          class={`transition-transform ${open ? '' : '-rotate-90'}`}
-          aria-hidden="true"
-        />
-      </button>
+    <section
+      aria-label="اخیرها"
+      class="flex flex-col gap-1 border-t border-border pt-3"
+    >
+      <h2 class="px-2.5 text-xs text-fg-muted">اخیرها</h2>
 
-      {open && (
-        <div id="sidebar-recents" class="flex flex-col gap-0.5">
-          {items.map((tag) => (
-            <div key={`${tag.groupId}:${tag.nodeId}`} class="flex items-center gap-0.5">
+      {recentItems.length > 0 ? (
+        <div class="flex flex-col gap-0.5">
+          {recentItems.map((item) => (
+            <div key={`${item.groupId}:${item.nodeId}`} class="group flex items-center gap-0.5">
               <button
                 type="button"
-                class="flex min-w-0 flex-1 items-center justify-between gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-                title={tag.label}
-                onClick={() => onApplyTag(tag.groupId, tag.nodeId)}
+                class="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+                title={item.label}
+                onClick={() => onApplyTag(item.groupId, item.nodeId)}
               >
-                <span class="min-w-0 truncate" dir="auto">
-                  {tag.label}
-                </span>
-                <span class="shrink-0 font-mono text-xs text-fg-muted" dir="ltr">
-                  {formatNumber(tag.count)}
+                <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+                <span class="truncate" dir="auto">
+                  {item.label}
                 </span>
               </button>
-
-              {showingRecents && (
-                <button
-                  type="button"
-                  class="icon-btn h-6 w-6"
-                  title={`حذف ${tag.label} از اخیرها`}
-                  aria-label={`حذف ${tag.label} از اخیرها`}
-                  onClick={() => onRemoveRecent(tag.groupId, tag.nodeId)}
-                >
-                  <X size={12} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              )}
+              <button
+                type="button"
+                class="icon-btn h-7 w-7 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+                title={`حذف ${item.label} از اخیرها`}
+                aria-label={`حذف ${item.label} از اخیرها`}
+                onClick={() => onRemoveRecent(item.groupId, item.nodeId)}
+              >
+                <X size={12} strokeWidth={1.75} aria-hidden="true" />
+              </button>
             </div>
           ))}
         </div>
+      ) : (
+        <p class="px-2.5 py-1.5 text-xs text-fg-muted">هنوز دسته‌ای بازدید نکرده‌ای</p>
       )}
+
+      <button
+        type="button"
+        class="flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+        onClick={onOpenAllTags}
+      >
+        <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+        <span>همه دسته‌ها</span>
+      </button>
     </section>
   );
 }
