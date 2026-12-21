@@ -309,6 +309,19 @@ export default function CommandPalette({
           })}
         </div>
 
+        {tab === 'tags' && (
+          <div class="flex shrink-0 justify-end border-b border-border px-4 py-1.5">
+            <a
+              href={withBase('tags')}
+              class="inline-flex items-center gap-1 text-xs text-fg-muted transition-colors hover:text-fg"
+              onClick={onClose}
+            >
+              <span>مشاهده صفحه همه دسته‌ها</span>
+              <span aria-hidden="true">←</span>
+            </a>
+          </div>
+        )}
+
         <div
           ref={resultsRef}
           role="listbox"

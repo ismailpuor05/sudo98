@@ -350,12 +350,36 @@ Rust API.
     and Enter navigates to `/p/<slug>` from `Explorer`; card links were already
     wired. Verified default and `PUBLIC_BASE_PATH=/sudo98` builds.
 
-- [ ] **Step 5 — remaining static pages + shell polish (planned):**
-  `/needs-support`, `/sponsors`, `/submit`, `/roadmap`, Claude `Plugins`
-  redesign for `/tags`, and a compact `/` topbar. Do not start without asking.
+- [x] **Step 5 — secondary pages, `/tags` directory and compact topbar (done):**
+  - Added `PageShell.astro` (slim `sudo98` / `بازگشت به کاتالوگ` strip +
+    compact `ThemeToggle`) used by `/needs-support`, `/sponsors`, `/roadmap`,
+    `/submit` and `/tags`.
+  - `/needs-support` lists real `needs_support` projects with an honest calm
+    empty state and links to `/` and `/submit`; `/sponsors` uses
+    `getSponsors()` from `data-provider.ts`, states sponsorship never affects
+    ranking/sorting/search, shows an honest empty state with zero fake sponsors
+    and env-gates the GitHub inquiry link; `/roadmap` groups `getRoadmap()`
+    items into انجام‌شده / در حال انجام / بعدی with neutral status pills,
+    `.badge-help` for `help_wanted` and optional issue anchors.
+  - `/submit` explains both Decision E paths: `SubmitForm.tsx` builds a
+    copyable Markdown/YAML draft via pure `src/lib/submit.ts` and a prefilled
+    GitHub Issue URL only when `PUBLIC_REPO_URL` is set; the PR path lists
+    steps, env-gated template/CONTRIBUTING links and a copyable
+    `docs/project-template.yml` snippet. Tests live in `tests/submit.test.ts`.
+  - `/tags` redesigned as a calm Claude `Plugins`-style single-column
+    directory with one compact search input, hairline group dividers and
+    count-aligned real tag anchors (zero-count tags dimmed). The Command
+    Palette `دسته‌ها` tab links to `/tags` via `withBase('tags')`.
+  - Home `Topbar` is now a slim single-row sticky bar matching `SidebarHeader`
+    coordinates (`px-4 py-1.5`, `h-9` row, `h-8 w-8` toggle), with compact
+    sort/view/random controls and a chips row rendered only when active.
+  - `/p/<slug>` needs-support badge/note now links to `/needs-support`;
+    sidebar/footer/sponsor links resolve to the new `/roadmap`, `/sponsors`,
+    `/submit` pages. Verified default and `PUBLIC_BASE_PATH=/sudo98` builds.
 
-- [ ] **Step 7 — CI + public repository (planned):** GitHub Actions workflow,
-  README and public repository setup.
+- [ ] **Step 7 — CI + public repository (next):** GitHub Actions workflow,
+  `README.md`, public repository setup and first push. Do not start without
+  asking.
 
 ## Phase 2 Backlog (do NOT build now)
 
@@ -445,3 +469,9 @@ modal, sidebar resize + dock left/right, and font/density options.
   rail, JSON-LD + safe serialization, and Command Palette navigation via real
   anchors. Tests added for JSON-LD and project-detail helpers; default and
   `/sudo98` base builds verified.
+- **Step 5 — done.** Secondary pages (`/needs-support`, `/sponsors`,
+  `/roadmap`, `/submit`) on shared `PageShell`, Plugins-style `/tags`
+  directory, Command Palette link to `/tags`, compact single-row home topbar
+  with active-only chips row, `/p/<slug>` support link to `/needs-support`,
+  and submit helper tests. Default and `/sudo98` base builds verified; Step 7
+  (GitHub Actions + README + public repo + first push) is next.

@@ -41,11 +41,11 @@ function TagNode({
   const latin = isLatinLabel(node.node.label);
 
   return (
-    <div class="flex flex-col gap-0.5">
+    <div class="flex flex-col">
       {/* Real anchor to the home explorer with the matching URL param. */}
       <a
         href={href}
-        class={`flex items-center justify-between gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-surface-hover ${
+        class={`flex items-center justify-between gap-3 rounded-md px-2.5 py-2 text-sm transition-colors hover:bg-surface-hover ${
           dimmed ? 'text-fg-muted opacity-40' : 'text-fg'
         }`}
         title={dimmed ? 'هنوز پروژه‌ای با این دسته نیست' : node.node.label}
@@ -56,13 +56,13 @@ function TagNode({
         >
           <HighlightedLabel text={node.node.label} query={query} />
         </span>
-        <span class="shrink-0 font-mono text-xs text-fg-muted" dir="ltr">
+        <span class="w-10 shrink-0 text-end font-mono text-xs text-fg-muted" dir="ltr">
           {formatNumber(node.count)}
         </span>
       </a>
 
       {node.children.length > 0 && (
-        <div class="ms-3 flex flex-col gap-0.5 border-s border-border ps-3">
+        <div class="ms-4 flex flex-col border-s border-border ps-3">
           {node.children.map((child) => (
             <TagNode key={child.node.id} group={group} node={child} query={query} />
           ))}
@@ -73,9 +73,9 @@ function TagNode({
 }
 
 /**
- * Client island for /tags: filters every group's labels (hierarchy and counts
- * included) using the shared Persian normalization. Tags are plain anchors, so
- * the page works as static HTML without hydration too.
+ * Client island for /tags: Plugins-style single-column directory with one
+ * compact search input, grouped sections and real tag anchors. Filtering uses
+ * the shared Persian normalization; links stay static and BASE_URL-aware.
  */
 export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) {
   const [query, setQuery] = useState('');
@@ -84,13 +84,13 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
 
   return (
     <div class="flex flex-col gap-4">
-      <div class="relative flex items-center">
+      <div class="relative flex max-w-md items-center">
         <span class="pointer-events-none absolute start-3 flex items-center text-fg-muted">
           <Search size={15} strokeWidth={1.75} aria-hidden="true" />
         </span>
         <input
           type="search"
-          class="input h-10 ps-9 pe-9"
+          class="input h-9 ps-9 pe-9"
           placeholder="جست‌وجوی دسته‌ها..."
           aria-label="جست‌وجوی دسته‌ها"
           value={query}
@@ -99,7 +99,7 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
         {query && (
           <button
             type="button"
-            class="icon-btn absolute end-2"
+            class="icon-btn absolute end-1.5 h-7 w-7"
             title="پاک کردن جست‌وجو"
             aria-label="پاک کردن جست‌وجو"
             onClick={() => setQuery('')}
@@ -109,21 +109,24 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
         )}
       </div>
 
-      <div class="flex items-center justify-between gap-2 text-xs text-fg-muted">
+      <div class="flex items-center justify-between gap-2 border-b border-border pb-2 text-xs text-fg-muted">
         <span>{formatNumber(visibleTags)} دسته</span>
         <span>از {formatNumber(totalProjects)} پروژه</span>
       </div>
 
       {groups.length === 0 ? (
-        <p class="rounded-lg border border-dashed border-border-strong bg-surface px-4 py-6 text-center text-sm text-fg-muted">
+        <p class="rounded-lg border border-dashed border-border-strong bg-surface px-4 py-8 text-center text-sm text-fg-muted">
           دسته‌ای با این عبارت پیدا نشد.
         </p>
       ) : (
-        <div class="grid items-start gap-3 md:grid-cols-2">
+        <div class="flex flex-col gap-6">
           {groups.map((group) => (
-            <section key={group.group.id} class="card flex flex-col gap-1.5">
-              <h2 class="text-xs font-bold text-fg-muted">{group.group.label}</h2>
-              <div class="flex flex-col gap-0.5">
+            <section
+              key={group.group.id}
+              class="flex flex-col gap-1.5 border-b border-border pb-6 last:border-b-0 last:pb-0"
+            >
+              <h2 class="px-2.5 pb-1 text-sm font-bold text-fg">{group.group.label}</h2>
+              <div class="flex flex-col">
                 {group.nodes.map((node) => (
                   <TagNode
                     key={node.node.id}

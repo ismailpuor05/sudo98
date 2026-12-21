@@ -1,0 +1,94 @@
+---
+import { ExternalLink } from 'lucide-preact';
+import PageShell from '../components/PageShell.astro';
+import { getRoadmap } from '../lib/data-provider';
+
+const items = getRoadmap();
+
+const groups = [
+  { status: 'done', label: 'انجام‌شده' },
+  { status: 'doing', label: 'در حال انجام' },
+  { status: 'next', label: 'بعدی' },
+] as const;
+
+const visibleGroups = groups
+  .map((group) => ({
+    ...group,
+    items: items.filter((item) => item.status === group.status),
+  }))
+  .filter((group) => group.items.length > 0);
+
+const title = 'نقشهٔ راه — sudo98';
+const description = 'نقشهٔ راه عمومی sudo98: کارهای انجام‌شده، در حال انجام و گام‌های بعدی.';
+---
+
+<PageShell title={title} description={description} canonicalPath="roadmap">
+  <header class="flex flex-col gap-1">
+    <h1 class="text-xl font-light text-fg">نقشهٔ راه</h1>
+    <p class="text-sm text-fg-muted">
+      نمای کوتاه و صادقانه از مسیر sudo98. این صفحه از
+      <span class="font-mono text-xs" dir="ltr">src/data/roadmap.yml</span> خوانده می‌شود.
+    </p>
+  </header>
+
+  {
+    visibleGroups.length === 0 ? (
+      <section class="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border-strong bg-surface px-6 py-10 text-center">
+        <p class="text-lg font-light text-fg">هنوز موردی برای نقشهٔ راه ثبت نشده است</p>
+        <p class="max-w-md text-sm text-fg-muted">
+          به‌محض افزودن موارد واقعی به فایل نقشهٔ راه، همین‌جا نمایش داده می‌شوند.
+        </p>
+      </section>
+    ) : (
+      <div class="flex flex-col gap-7">
+        {visibleGroups.map((group) => (
+          <section class="flex flex-col gap-3">
+            <div class="flex items-baseline justify-between gap-2 border-b border-border pb-2">
+              <h2 class="text-base font-bold text-fg">{group.label}</h2>
+              <span class="font-mono text-xs text-fg-muted" dir="ltr">
+                {group.items.length}
+              </span>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+              {group.items.map((item) => (
+                <article class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <h3 dir="auto" class="min-w-0 text-sm font-bold text-fg">{item.title}</h3>
+                    <div class="flex shrink-0 flex-wrap items-center gap-1.5">
+                      <span
+                        class="badge border border-border bg-surface-2 text-fg-muted"
+                        dir="auto"
+                      >
+                        {group.label}
+                      </span>
+                      {item.help_wanted && (
+                        <span class="badge badge-help" dir="auto">کمک می‌خواهیم</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {item.description && (
+                    <p dir="auto" class="text-sm text-fg-muted">{item.description}</p>
+                  )}
+
+                  {item.issue && (
+                    <a
+                      href={item.issue}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex w-fit items-center gap-1.5 text-xs text-fg-muted transition-colors hover:text-fg"
+                    >
+                      <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+                      <span>مشاهدهٔ Issue در گیت‌هاب</span>
+                    </a>
+                  )}
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    )
+  }
+</PageShell>

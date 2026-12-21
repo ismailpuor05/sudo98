@@ -1,0 +1,120 @@
+---
+import { ExternalLink } from 'lucide-preact';
+import PageShell from '../components/PageShell.astro';
+import SubmitForm from '../components/submit/SubmitForm';
+import CopyTextButton from '../components/CopyTextButton';
+import { repoLink, repoUrl } from '../lib/config';
+import projectTemplateRaw from '../../docs/project-template.yml?raw';
+
+const templateHref = repoLink('blob/HEAD/docs/project-template.yml');
+const contributingHref = repoLink('blob/HEAD/CONTRIBUTING.md');
+
+const title = 'ثبت پروژه — sudo98';
+const description =
+  'دو مسیر برای پیشنهاد پروژه به sudo98: فرم آمادهٔ GitHub Issue یا Pull Request با فایل YAML.';
+---
+
+<PageShell title={title} description={description} canonicalPath="submit">
+  <header class="flex flex-col gap-1">
+    <h1 class="text-xl font-light text-fg">ثبت پروژه</h1>
+    <p class="text-sm text-fg-muted">
+      پروژه‌های ایرانی یا فارسی‌محور را از یکی از دو مسیر زیر پیشنهاد بده. فقط دادهٔ
+      قابل‌راستی‌آزمایی وارد کن؛ مقدار نامشخص را <span class="font-mono text-xs" dir="ltr">unknown</span> بگذار.
+    </p>
+  </header>
+
+  <section class="flex flex-col gap-3 border-b border-border pb-8">
+    <div class="flex flex-col gap-1">
+      <h2 class="text-base font-bold text-fg">مسیر ۱: فرم آمادهٔ GitHub Issue</h2>
+      <p class="text-sm text-fg-muted">
+        فیلدها را پر کن تا یک پیش‌نویس ساخت‌یافته از فیلدهای YAML ساخته شود. پیش‌نویس
+        را کپی کن یا وقتی مخزن عمومی تنظیم شده باشد، مستقیم Issue را در گیت‌هاب باز کن.
+      </p>
+    </div>
+    <SubmitForm client:load repoUrl={repoUrl} />
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <div class="flex flex-col gap-1">
+      <h2 class="text-base font-bold text-fg">مسیر ۲: Pull Request با فایل YAML</h2>
+      <p class="text-sm text-fg-muted">
+        اگر با گیت آشنا هستی، فایل پروژه را مستقیم به مخزن اضافه کن.
+      </p>
+    </div>
+
+    <ol class="flex list-decimal flex-col gap-2.5 ps-5 text-sm text-fg-muted">
+      <li>
+        فایل <code class="font-mono text-xs text-fg" dir="ltr">docs/project-template.yml</code>
+        را کپی کن و در
+        <code class="font-mono text-xs text-fg" dir="ltr">src/content/projects/&lt;slug&gt;.yml</code>
+        بگذار؛ نام فایل با حروف کوچک و خط تیره، اسلاگ پروژه می‌شود.
+      </li>
+      <li>
+        فیلدهایی را که از مخزن اصلی یا مستندات رسمی قابل‌راستی‌آزمایی هستند پر کن و
+        <code class="font-mono text-xs text-fg" dir="ltr">#</code>
+        ابتدای خطوط را بردار. ستاره، نسخه یا دستور نصب حدسی وارد نکن.
+      </li>
+      <li>
+        اگر دستهٔ جدیدی اضافه می‌کنی، برچسب فارسی آن را در
+        <code class="font-mono text-xs text-fg" dir="ltr">src/data/taxonomy.yml</code>
+        ثبت کن.
+      </li>
+      <li>
+        پیش از باز کردن PR این بررسی‌ها را اجرا کن:
+        <code class="font-mono text-xs text-fg" dir="ltr">pnpm check:design &amp;&amp; pnpm astro check &amp;&amp; pnpm build</code>
+      </li>
+    </ol>
+
+    {
+      (templateHref || contributingHref) && (
+        <div class="flex flex-wrap items-center gap-2">
+          {templateHref && (
+            <a
+              href={templateHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-outline"
+            >
+              <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+              <span>مشاهدهٔ قالب YAML در گیت‌هاب</span>
+            </a>
+          )}
+          {contributingHref && (
+            <a
+              href={contributingHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-outline"
+            >
+              <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+              <span>راهنمای مشارکت</span>
+            </a>
+          )}
+        </div>
+      )
+    }
+
+    {
+      !repoUrl && (
+        <p class="text-xs text-fg-muted">
+          لینک‌های مستقیم گیت‌هاب در این ساخت فعال نیستند؛ می‌توانی قالب زیر را کپی کنی و
+          طبق راهنمای مخزن PR بفرستی.
+        </p>
+      )
+    }
+
+    <div class="flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs text-fg-muted">
+          قالب فایل پروژه
+          <code class="ms-1 font-mono text-xs" dir="ltr">docs/project-template.yml</code>
+        </span>
+        <CopyTextButton client:load text={projectTemplateRaw} label="کپی قالب YAML" />
+      </div>
+      <pre
+        dir="ltr"
+        class="max-h-96 overflow-auto rounded-md border border-border bg-canvas p-3 font-mono text-xs text-fg"
+      >{projectTemplateRaw}</pre>
+    </div>
+  </section>
+</PageShell>

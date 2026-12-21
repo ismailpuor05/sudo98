@@ -1,10 +1,8 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import ThemeToggle from '../components/ThemeToggle';
+import PageShell from '../components/PageShell.astro';
 import TagsBrowser from '../components/tags/TagsBrowser';
 import { getCatalog } from '../lib/data-provider';
 import { computeFacetCounts } from '../lib/filters';
-import { withBase } from '../lib/url';
 
 const catalog = await getCatalog();
 // Static baseline counts for every taxonomy node; the island only filters the
@@ -15,78 +13,15 @@ const title = 'همهٔ دسته‌ها — sudo98';
 const description = 'همهٔ دسته‌ها و تگ‌های کاتالوگ sudo98 همراه با شمار پروژه‌های هر دسته.';
 ---
 
-<BaseLayout title={title} description={description} canonicalPath="tags">
-  <div id="app-shell" dir="ltr" class="flex min-h-screen bg-canvas">
-    {/* Same workspace shell look as the home page: brand rail + quiet sticky bar. */}
-    <aside
-      dir="rtl"
-      class="hidden w-64 shrink-0 flex-col border-s border-border bg-sidebar text-fg md:sticky md:top-0 md:flex md:h-screen md:self-start"
-      aria-label="دسترسی‌ها"
-    >
-      <div dir="ltr" class="px-4 py-2.5">
-        <div class="flex h-9 items-center gap-2.5">
-          <a
-            href={withBase('')}
-            dir="ltr"
-            class="font-mono text-base font-bold text-fg"
-          >
-            sudo98
-          </a>
-        </div>
-      </div>
+<PageShell title={title} description={description} canonicalPath="tags">
+  <header class="flex flex-col gap-1">
+    <h1 class="text-xl font-light text-fg">همهٔ دسته‌ها</h1>
+  </header>
 
-      <div class="flex flex-1 flex-col gap-1 px-3 pb-4 pt-1">
-        <a
-          href={withBase('')}
-          class="flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-sm font-bold text-fg transition-colors hover:bg-surface-hover"
-        >
-          <span>بازگشت به کاتالوگ</span>
-        </a>
-        <p class="px-2.5 pt-2 text-xs text-fg-muted">
-          این صفحه همهٔ دسته‌ها و زیردسته‌ها را با شمار پروژه‌ها نشان می‌دهد.
-        </p>
-      </div>
-    </aside>
-
-    <main dir="rtl" class="min-h-screen min-w-0 flex-1 bg-canvas">
-      <header
-        dir="ltr"
-        class="sticky top-0 z-20 flex items-center justify-between gap-2.5 border-b border-border bg-canvas/90 px-4 py-2.5 backdrop-blur"
-      >
-        <a
-          href={withBase('')}
-          dir="rtl"
-          class="text-sm text-fg-muted transition-colors hover:text-fg"
-        >
-          → بازگشت به کاتالوگ
-        </a>
-        <div dir="ltr" class="flex items-center gap-2">
-          <a
-            href={withBase('')}
-            dir="ltr"
-            class="inline-flex items-center font-mono text-sm font-bold text-fg md:hidden"
-          >
-            sudo98
-          </a>
-          <ThemeToggle client:load />
-        </div>
-      </header>
-
-      <div class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 md:px-5">
-        <header class="flex flex-col gap-1">
-          <h1 class="text-xl font-light text-fg">همهٔ دسته‌ها</h1>
-          <p class="text-sm text-fg-muted">
-            هر تگ را انتخاب کن تا کاتالوگ با همان فیلتر باز شود.
-          </p>
-        </header>
-
-        <TagsBrowser
-          client:load
-          taxonomy={catalog.taxonomy}
-          counts={counts}
-          totalProjects={catalog.projects.length}
-        />
-      </div>
-    </main>
-  </div>
-</BaseLayout>
+  <TagsBrowser
+    client:load
+    taxonomy={catalog.taxonomy}
+    counts={counts}
+    totalProjects={catalog.projects.length}
+  />
+</PageShell>

@@ -17,6 +17,7 @@ import type {
   Project,
   ProjectData,
   RoadmapItem,
+  Sponsor,
   Taxonomy,
   TaxonomyGroup,
   TaxonomyNode,
@@ -138,4 +139,10 @@ export async function getCatalog(): Promise<Catalog> {
 export function getRoadmap(): RoadmapItem[] {
   const file = roadmapFileSchema.parse(parseYaml(roadmapRaw, 'src/data/roadmap.yml'));
   return file.items;
+}
+
+/** Sponsors for /sponsors, read from src/data/sponsors.yml. */
+export function getSponsors(): Sponsor[] {
+  const file = sponsorFileSchema.parse(parseYaml(sponsorsRaw, 'src/data/sponsors.yml'));
+  return file.sponsors;
 }

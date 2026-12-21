@@ -6,13 +6,13 @@ interface Props {
 }
 
 /**
- * Brand and toggle. Toggle sits first (same outer padding, row height and
- * button box as the collapsed reopen control in Topbar) so Ctrl+B / click
- * never shifts pixels. The brand stays LTR so `sudo98` is never mirrored.
+ * Brand and toggle. Toggle sits first (same px-4 py-1.5 outer padding, h-9
+ * row and h-8 w-8 button box as the reopen control in Topbar) so Ctrl+B /
+ * click never shifts pixels. The brand stays LTR so `sudo98` is never mirrored.
  */
 export default function SidebarHeader({ homeHref, onClose }: Props) {
   return (
-    <div dir="ltr" class="px-4 py-2.5">
+    <div dir="ltr" class="px-4 py-1.5">
       <div class="flex h-9 items-center gap-2.5">
         <button
           type="button"

@@ -1,0 +1,64 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ThemeToggle from './ThemeToggle';
+import { withBase } from '../lib/url';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  jsonLd?: object | null;
+  /** Use the wider catalog container (currently only /tags). */
+  wide?: boolean;
+}
+
+const {
+  title,
+  description,
+  canonicalPath = '',
+  jsonLd = null,
+  wide = false,
+} = Astro.props;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalPath={canonicalPath}
+  jsonLd={jsonLd}
+>
+  <div dir="rtl" class="min-h-screen bg-canvas">
+    {/* Slim, quiet strip shared by all secondary pages. */}
+    <header class="border-b border-border bg-canvas">
+      <div
+        class="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-2.5 md:px-5"
+      >
+        <div class="flex min-w-0 items-center gap-4">
+          <a
+            href={withBase('')}
+            dir="ltr"
+            class="shrink-0 font-mono text-base font-bold text-fg"
+          >
+            sudo98
+          </a>
+          <a
+            href={withBase('')}
+            class="inline-flex min-w-0 items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg"
+          >
+            <span aria-hidden="true">←</span>
+            <span>بازگشت به کاتالوگ</span>
+          </a>
+        </div>
+        <ThemeToggle client:load />
+      </div>
+    </header>
+
+    <main
+      class={`mx-auto flex w-full ${
+        wide ? 'max-w-5xl' : 'max-w-4xl'
+      } flex-col gap-5 px-4 py-6 md:px-5 md:py-8`}
+    >
+      <slot />
+    </main>
+  </div>
+</BaseLayout>
