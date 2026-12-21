@@ -20,7 +20,7 @@
 - `persian_support`, `works_in_iran` and `iran_link` are multi-state enums with an explicit `unknown`; never coerce unknown values to booleans or guesses.
 - `iran_link` values: `iranian_made | iranian_contributors | serves_iranians | general | unknown`. Its taxonomy group is «ارتباط با ایران» with URL param `iran_link`.
 - Taxonomy groups are centrally defined in `src/data/taxonomy.yml`; zero-count facets stay visible in the sidebar.
-- Search scope has a segmented control «همه | پروژه‌ها | تگ‌ها» synced to URL param `scope`. Projects scope searches name/summary/description/alternative_to; tags scope filters sidebar tags and highlights/applies them; all does both. A query also searches inside the selected facets.
+- Search scope has a segmented control «همه | پروژه‌ها | تگ‌ها» synced to URL param `scope`. Projects scope searches `name` (boost 4), `tags` (raw `topics` ids plus their Persian taxonomy labels, boost 2), `alternative_to` (boost 2), `summary` and `description` (boost 1); tags scope filters sidebar tags and highlights/applies them; all does both. Project search normalizes Persian text for indexing and queries (ي→ی, ك→ک, ZWNJ/zero-width → space, Persian/Arabic digits → ASCII) so «جعبه ابزار» and «جعبه‌ابزار» match each other. A query also searches inside the selected facets.
 - Seed policy is Iranian-first: only verified Iranian-made, Iranian-contributor or Iranian-purpose projects. Unverifiable candidates go in `docs/seed-candidates.md`; never invent stars, versions, licenses or install commands.
 
 ## Design System & UI Architecture (Strict)

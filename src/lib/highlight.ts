@@ -1,4 +1,4 @@
-import { normalizePersianChars, normalizeSearchText } from './url-state';
+import { normalizePersianChars } from './url-state';
 
 export interface HighlightPart {
   text: string;
@@ -7,11 +7,12 @@ export interface HighlightPart {
 
 /**
  * Split a label into matched/unmatched parts for tag search highlighting.
- * Uses the shared normalization (case + Arabic/Persian letter variants) while
- * keeping original characters in the output.
+ * Uses the shared length-preserving normalization (case, Arabic/Persian letter
+ * variants, zero-width → space, Persian digits → ASCII) so match indexes still
+ * line up with the original characters in the output.
  */
 export function highlightParts(text: string, query: string): HighlightPart[] {
-  const needle = normalizeSearchText(query);
+  const needle = normalizePersianChars(query).trim();
   if (!needle) return [{ text, match: false }];
 
   const haystack = normalizePersianChars(text);

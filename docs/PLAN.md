@@ -76,6 +76,22 @@ Rust API.
 - Inline SVG only for brand icons missing from `lucide-preact` (currently the
   GitHub mark). No other icon packages.
 
+### Search relevance + Persian normalization
+
+- Indexed fields in `src/lib/search.ts`: `name`, `tags`, `alternative_to`,
+  `summary`, `description`. `tags` holds both raw `topics` ids and their Persian
+  taxonomy labels (passed from the explorer), so `persian` and «فارسی» both
+  match.
+- Boost weights: `name: 4`, `tags: 2`, `alternative_to: 2`, `summary: 1`,
+  `description: 1` (name highest, tags/alternative_to high, summary lower).
+- The custom MiniSearch tokenizer normalizes indexing and queries with the
+  shared Persian normalization: ي→ی, ك→ک, zero-width/format characters (ZWNJ
+  etc.) → space, Persian/Arabic digits → ASCII, whitespace collapse.
+  `normalizePersianChars` stays length-preserving for highlighting, and
+  `normalizeSearchText` adds whitespace collapse.
+- Tests live in `tests/search.test.ts` (field/boost config, ranking, raw ids +
+  Persian labels, ي/ك, digits, ZWNJ vs space) and `tests/url-state.test.ts`.
+
 ### Other approved rules
 
 - Prototype `docs/sudo98-preview-v5.html` is a visual reference only: do not
@@ -144,11 +160,34 @@ Rust API.
   - URL sync (`scope` and facet params) and new keyboard shortcuts
     (`V`, `Alt+R`, `Ctrl+K`, `Ctrl+/`) were intentionally deferred to Step 3;
     only the existing `Ctrl+B` (sidebar) and `Ctrl+Shift+L` (theme) remain.
-- [ ] **Step 3a — URL sync + shortcuts (not started):** full URL-synced state
-  for search/scope/facets and new keyboard shortcuts (`V`, `Alt+R`, `Ctrl+K`,
-  `Ctrl+/`, matched via `e.code`). Not implemented yet; Step 3b only added the
-  minimal `src/lib/url-state.ts` helper and initial facet-param read needed for
-  `/tags` links to work.
+- [x] **Step 3a — URL sync + shortcuts (done):**
+  - `src/lib/url-state.ts` now has `parseCatalogUrl`, `serializeCatalogUrl` and
+    `buildCatalogHref`. URL params: `q`, `scope` (`all|projects|tags`), `sort`
+    (`updated|stars|name`), `view` (`grid|list`), one param per taxonomy group
+    (`pkg`, `platform`, `topic`, `persian`, `iran`, `iran_link`, `alt`) and
+    `qf` for quick filters. Quick-filter URL values are short aliases
+    (`recent` → `updated`, `needs-support` → `help`, `iranian-made` →
+    `iranian`, `full-persian` → `persian`); both aliases and canonical ids are
+    accepted when parsing. Defaults are omitted; unknown values are ignored
+    safely. `hasView` tells the explorer whether `?view=` must override saved
+    prefs.
+  - Explorer syncs state to the URL with `history.replaceState` while
+    typing/filtering, restores it on `popstate`, and applies deep links on first
+    load. `buildCatalogHref` is BASE_URL-aware.
+  - `src/lib/prefs.ts` stores view (`sudo98-view`), sidebar collapsed
+    (`sudo98-sidebar-collapsed`) and sidebar section open/closed
+    (`sudo98-sidebar-groups`) with try/catch guards. URL params win over saved
+    prefs. Sidebar quick-filter and recents sections are collapsible and persist
+    their state. Deep-linked tags are still recorded in «اخیرها».
+  - Shortcuts (all matched via `e.code`, Persian-layout safe): `Ctrl+K` and `/`
+    focus search, `Ctrl+B` sidebar, `Ctrl+Shift+L` theme (ThemeToggle), `Alt+R`
+    and `R` random, `V` grid/list, `Esc` clears/blurs search and closes the
+    drawer. Single-key shortcuts are ignored while typing. `Ctrl+Shift+V` is
+    gone; `Ctrl+/` is intentionally not added (shortcuts modal is Phase 2).
+    The `Ctrl+K` hint moved to the sidebar search row (see below).
+  - Tests extended in `tests/url-state.test.ts` for catalog parse/serialize
+    round-trips, quick-filter aliases, invalid params, defaults and
+    BASE_URL-aware hrefs.
 - [x] **Step 3b — Sidebar lite + /tags page (done):**
   - Sidebar replaced the full facet tree with a compact layout built from
     small sections: `SidebarTagSearch` («جست‌وجوی دسته‌ها», shared tags-scope
@@ -181,6 +220,24 @@ Rust API.
     `astro check` minimal typings for `node:test` / `node:assert/strict`).
   - Sidebar v2 backlog items (curated `collections.yml`, pinnable tags,
     update dots) remain unbuilt in the Phase 2 backlog.
+- [x] **Search relevance + Persian normalization (done):** `src/lib/search.ts`
+  now indexes `name`, `tags`, `alternative_to`, `summary`, `description` with
+  boosts `name: 4`, `tags: 2`, `alternative_to: 2`, `summary: 1`,
+  `description: 1`. `tags` combines raw `topics` ids with their Persian
+  taxonomy labels (the explorer passes `labels.topics`). A custom tokenizer
+  normalizes indexing and queries (ي/ك, ZWNJ/zero-width → space, Persian/Arabic
+  digits → ASCII) via the shared helpers in `src/lib/url-state.ts`;
+  `normalizePersianChars` stays length-preserving for highlighting. Ordered
+  results are exposed by `searchProjectResults` (used by `searchProjectSlugs`).
+  Tests added in `tests/search.test.ts`; normalization tests extended in
+  `tests/url-state.test.ts`.
+- [x] **Sidebar search row (done):** `SidebarSearchRow.tsx` sits at the top of
+  the sidebar, above «جستجوی دسته‌ها» and the quick filters. `dir="ltr"`, Search
+  icon left, «جستجو» label, Ctrl+K `kbd-key` hint pinned to the physical right
+  (`ms-auto`) that is `opacity-0` until hover or keyboard focus (no layout
+  shift). Clicking calls the explorer's `focusSearch()`; the topbar no longer
+  shows an always-visible Ctrl+K badge and uses logical `ps-9 pe-8` padding.
+  «+ ثبت» and «جستجوی دسته‌ها» are unchanged.
 
 ## Phase 2 Backlog (do NOT build now)
 
@@ -231,3 +288,20 @@ modal, sidebar resize + dock left/right, and font/density options.
   sync and shortcuts remain for Step 3a. Verified `pnpm check:design &&
   pnpm astro check && pnpm test && pnpm build` (11 tests pass) and a `/sudo98`
   base-path build (tag links become `/sudo98/?...`; default output rebuilt).
+- **Step 3a — done.** Full URL sync (`q`, `scope`, `sort`, `view`, facet params,
+  `qf`) with `replaceState`, `popstate` and deep-link first load; `prefs.ts`
+  for view/sidebar/section state with URL-wins precedence; `e.code` shortcuts
+  (`Ctrl+K`, `/`, `Ctrl+B`, `Ctrl+Shift+L`, `Alt+R`, `R`, `V`, `Esc`), no
+  `Ctrl+Shift+V` and no `Ctrl+/`; `Ctrl+K` hint initially in the search box
+  (moved to the sidebar row below); URL tests extended (18 passing). Verified
+  `pnpm check:design && pnpm astro check && pnpm test && pnpm build`.
+- **Search relevance + Persian normalization — done.** `search.ts` indexes
+  `name/tags/alternative_to/summary/description` with boosts 4/2/2/1/1; `tags`
+  merges raw `topics` ids and Persian labels; custom tokenizer applies shared
+  normalization (ي/ك, ZWNJ → space, Persian digits → ASCII). `tests/search.test.ts`
+  added and url-state tests extended (26 passing). `pnpm check:design &&
+  pnpm astro check && pnpm test && pnpm build` pass.
+- **Sidebar search row — done.** `SidebarSearchRow.tsx` at the top of the
+  sidebar (LTR, icon + «جستجو» + hover/focus-only Ctrl+K `kbd-key` hint on the
+  far right); topbar badge removed and logical padding `ps-9 pe-8` applied;
+  «+ ثبت» and «جستجوی دسته‌ها» unchanged. Checks pass.

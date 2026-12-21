@@ -21,7 +21,9 @@ interface Props {
 
 /**
  * Quiet sticky toolbar. Search, sort, view and random are wired in Step 2b;
- * URL sync and the remaining shortcuts are intentionally Step 3.
+ * URL sync and the Ctrl+K shortcut belong to Explorer. The shortcut hint lives
+ * in the sidebar's "جستجو" row, so the search input only keeps logical padding
+ * for its start icon and the native clear control.
  */
 export default function Topbar({
   query,
@@ -63,9 +65,10 @@ export default function Topbar({
           <input
             id="search-input"
             type="search"
-            class="input h-9 ps-9"
+            class="input h-9 ps-9 pe-8"
             placeholder="جست‌وجو در نام، توضیح، جایگزین..."
             aria-label="جست‌وجو"
+            aria-keyshortcuts="Control+K"
             value={query}
             onInput={(event) => onQueryChange((event.target as HTMLInputElement).value)}
           />

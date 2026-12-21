@@ -1,10 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildCatalogHref,
   buildTagHref,
   normalizeSearchText,
   normalizePersianChars,
+  parseCatalogUrl,
   parseFacetParams,
+  serializeCatalogUrl,
+  type CatalogUrlState,
 } from '../src/lib/url-state.ts';
 
 const groups = [
@@ -75,6 +79,139 @@ test('shared Persian normalization is case- and letter-variant-insensitive', () 
   assert.equal(normalizeSearchText('  كتاب  '), 'کتاب');
   assert.equal(normalizeSearchText('فارسي'), 'فارسی');
   assert.equal(normalizeSearchText('ABC'), 'abc');
-  assert.equal(normalizePersianChars('مي‌شود'), 'می‌شود');
   assert.equal(normalizePersianChars('كتاب').length, 'كتاب'.length);
+});
+
+test('normalization maps ZWNJ to a space and preserves string length', () => {
+  assert.equal(normalizePersianChars('مي‌شود'), 'می شود');
+  assert.equal(normalizePersianChars('جعبه‌ابزار').length, 'جعبه‌ابزار'.length);
+  assert.equal(normalizeSearchText('جعبه‌ابزار'), 'جعبه ابزار');
+  assert.equal(normalizeSearchText('جعبه ابزار'), 'جعبه ابزار');
+  assert.equal(normalizeSearchText('  جعبه\u200c  ابزار  '), 'جعبه ابزار');
+  assert.equal(normalizePersianChars('الف‌ب').indexOf(' '), 3);
+});
+
+test('normalization maps Persian and Arabic digits to ASCII', () => {
+  assert.equal(normalizeSearchText('۱۲۳۴۵۶۷۸۹۰'), '1234567890');
+  assert.equal(normalizeSearchText('١٢٣٤٥٦٧٨٩٠'), '1234567890');
+  assert.equal(normalizeSearchText('نسخه ۱۲۳'), 'نسخه 123');
+  assert.equal(normalizePersianChars('۱۲۳').length, '۱۲۳'.length);
+});
+
+const defaultCatalogState: CatalogUrlState = {
+  q: '',
+  scope: 'all',
+  sort: 'updated',
+  view: 'grid',
+  facets: {},
+  quickFilters: [],
+};
+
+test('serializeCatalogUrl omits defaults and keeps base-aware empty href', () => {
+  assert.equal(serializeCatalogUrl(defaultCatalogState, groups), '');
+  assert.equal(buildCatalogHref(defaultCatalogState, groups, '/'), '/');
+  assert.equal(buildCatalogHref(defaultCatalogState, groups, '/sudo98/'), '/sudo98/');
+
+  const parsed = parseCatalogUrl('', groups);
+  assert.equal(parsed.hasView, false);
+  assert.equal(parsed.q, '');
+  assert.equal(parsed.scope, 'all');
+  assert.equal(parsed.sort, 'updated');
+  assert.equal(parsed.view, 'grid');
+  assert.deepEqual(parsed.facets, {});
+  assert.deepEqual(parsed.quickFilters, []);
+});
+
+test('catalog URL round-trips search, scope, sort, view, facets and quick filters', () => {
+  const state: CatalogUrlState = {
+    q: 'تقویم',
+    scope: 'projects',
+    sort: 'stars',
+    view: 'list',
+    facets: {
+      topics: ['persian', 'font'],
+      platform: ['linux.cli'],
+      'iran-link': ['iranian_made'],
+    },
+    quickFilters: ['needs-support', 'recent'],
+  };
+
+  const query = serializeCatalogUrl(state, groups);
+  const params = new URLSearchParams(query);
+  assert.equal(params.get('q'), 'تقویم');
+  assert.equal(params.get('scope'), 'projects');
+  assert.equal(params.get('sort'), 'stars');
+  assert.equal(params.get('view'), 'list');
+  assert.equal(params.get('topic'), 'persian,font');
+  assert.equal(params.get('platform'), 'linux.cli');
+  assert.equal(params.get('iran_link'), 'iranian_made');
+  assert.equal(params.get('qf'), 'help,updated');
+
+  const parsed = parseCatalogUrl(`?${query}`, groups);
+  assert.equal(parsed.hasView, true);
+  assert.equal(parsed.q, state.q);
+  assert.equal(parsed.scope, state.scope);
+  assert.equal(parsed.sort, state.sort);
+  assert.equal(parsed.view, state.view);
+  assert.deepEqual(parsed.facets, state.facets);
+  assert.deepEqual(parsed.quickFilters, state.quickFilters);
+});
+
+test('buildCatalogHref stays BASE_URL-aware with a full state', () => {
+  const state: CatalogUrlState = {
+    ...defaultCatalogState,
+    q: 'font',
+    facets: { topics: ['persian', 'font'] },
+    quickFilters: ['recent', 'needs-support'],
+  };
+  const href = buildCatalogHref(state, groups, '/sudo98/');
+  const url = new URL(href, 'https://example.test');
+  assert.equal(url.pathname, '/sudo98/');
+  assert.equal(url.searchParams.get('q'), 'font');
+  assert.equal(url.searchParams.get('topic'), 'persian,font');
+  assert.equal(url.searchParams.get('qf'), 'updated,help');
+  assert.equal(href.startsWith('/sudo98/?'), true);
+});
+
+test('parseCatalogUrl ignores invalid params and normalizes q', () => {
+  const parsed = parseCatalogUrl(
+    '?q=  font  &scope=bogus&sort=bogus&view=bogus&topic=persian,zzz&platform=linux.missing&qf=bogus,help&nope=1',
+    groups,
+  );
+  assert.equal(parsed.q, 'font');
+  assert.equal(parsed.scope, 'all');
+  assert.equal(parsed.sort, 'updated');
+  assert.equal(parsed.view, 'grid');
+  assert.equal(parsed.hasView, false);
+  assert.deepEqual(parsed.facets, { topics: ['persian'] });
+  assert.deepEqual(parsed.quickFilters, ['needs-support']);
+});
+
+test('quick filter param accepts short aliases and canonical ids', () => {
+  assert.deepEqual(
+    parseCatalogUrl('?qf=updated,help,iranian,persian', groups).quickFilters,
+    ['recent', 'needs-support', 'iranian-made', 'full-persian'],
+  );
+  assert.deepEqual(
+    parseCatalogUrl('?qf=recent,needs-support,recent&qf=full-persian', groups).quickFilters,
+    ['recent', 'needs-support', 'full-persian'],
+  );
+  assert.deepEqual(parseCatalogUrl('?qf=all,unknown', groups).quickFilters, []);
+});
+
+test('serializeCatalogUrl drops unknown facet and quick-filter ids', () => {
+  const dirty = {
+    ...defaultCatalogState,
+    q: 'x',
+    facets: { topics: ['persian', 'missing'], unknown: ['x'] },
+    quickFilters: ['recent', 'nope'],
+  } as unknown as CatalogUrlState;
+
+  assert.equal(serializeCatalogUrl(dirty, groups), 'q=x&topic=persian&qf=updated');
+});
+
+test('parseCatalogUrl works without a leading question mark', () => {
+  const parsed = parseCatalogUrl('topic=font&qf=updated', groups);
+  assert.deepEqual(parsed.facets, { topics: ['font'] });
+  assert.deepEqual(parsed.quickFilters, ['recent']);
 });

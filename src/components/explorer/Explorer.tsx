@@ -33,7 +33,16 @@ import {
   saveRecentTags,
   type RecentTag,
 } from '../../lib/recent-tags';
-import { parseFacetParams } from '../../lib/url-state';
+import { buildCatalogHref, parseCatalogUrl } from '../../lib/url-state';
+import {
+  isGroupOpen,
+  readStoredGroupState,
+  readStoredSidebarCollapsed,
+  readStoredView,
+  saveStoredGroupOpen,
+  saveStoredSidebarCollapsed,
+  saveStoredView,
+} from '../../lib/prefs';
 import { taxonomyGroupLabels } from '../../lib/facets';
 import { withBase } from '../../lib/url';
 import { formatNumber } from '../../lib/format';
@@ -54,23 +63,36 @@ interface Props {
 
 type ViewMode = 'grid' | 'list';
 
-// Keep in sync with the top bar and README notes.
-const VIEW_STORAGE_KEY = 'sudo98-view';
 const QUICK_GROUP_ID = 'quick-filters';
 
-function readStoredView(): ViewMode {
-  try {
-    const stored = localStorage.getItem(VIEW_STORAGE_KEY);
-    if (stored === 'grid' || stored === 'list') return stored;
-  } catch {
-    /* storage may be unavailable */
+/** Add every facet from a URL to "اخیرها" without touching the rest. */
+function mergeRecentFacets(
+  list: readonly RecentTag[],
+  facets: Record<string, string[]>,
+): RecentTag[] {
+  let next = [...list];
+  for (const [groupId, nodeIds] of Object.entries(facets)) {
+    for (const nodeId of nodeIds) next = addRecentTag(next, { groupId, nodeId });
   }
-  return 'grid';
+  return next;
+}
+
+/** Single-key shortcuts must never fire while the user is typing. */
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 }
 
 /**
  * The single hydrated island of the home page. All filtering, counting and
  * sorting comes from src/lib; this component only wires state to the UI.
+ *
+ * Step 3a: q/scope/sort/view, facets and quick filters live in the URL
+ * (replaceState while typing/filtering, popstate to restore history), and the
+ * keyboard shortcuts below all match `event.code` so they work on Persian
+ * keyboard layouts.
  */
 export default function Explorer({
   projects,
@@ -93,9 +115,12 @@ export default function Explorer({
   const [view, setView] = useState<ViewMode>('grid');
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({});
   const [highlightedSlug, setHighlightedSlug] = useState<string | null>(null);
+  // False until the first load has applied URL + saved prefs, so the URL is
+  // never rewritten with the empty initial state.
+  const [urlReady, setUrlReady] = useState(false);
 
-  const viewLoaded = useRef(false);
   const highlightTimer = useRef<number | null>(null);
 
   // One timestamp per mount so every quick-filter count agrees.
@@ -110,7 +135,11 @@ export default function Explorer({
     [taxonomy],
   );
 
-  const searchIndex = useMemo(() => createProjectSearch(projects), [projects]);
+  // Topic labels let search match both raw ids (`persian`) and «فارسی».
+  const searchIndex = useMemo(
+    () => createProjectSearch(projects, labels.topics),
+    [projects, labels.topics],
+  );
 
   // In tags scope the query filters sidebar labels only, so it must not shrink
   // the project set (or the facet counts).
@@ -199,55 +228,87 @@ export default function Explorer({
     return [...facetChips, ...quickChips];
   }, [taxonomy, selected, quickFilters]);
 
+  // First load: URL wins over saved prefs for view; facets/qf/scope/sort come
+  // only from the URL. Recent tags are restored and the deep-linked tags are
+  // recorded, so "اخیرها" keeps working on shared links.
   useEffect(() => {
-    // Minimal URL read for /tags links; full URL sync + new shortcuts are Step 3a.
-    const parsed = parseFacetParams(window.location.search, taxonomy.groups);
-    setSelected(parsed);
+    const parsed = parseCatalogUrl(window.location.search, taxonomy.groups);
+    const nextView = parsed.hasView ? parsed.view : (readStoredView() ?? parsed.view);
 
-    let recents = loadRecentTags();
-    for (const [groupId, nodeIds] of Object.entries(parsed)) {
-      for (const nodeId of nodeIds) {
-        recents = addRecentTag(recents, { groupId, nodeId });
-      }
-    }
-    if (Object.keys(parsed).length > 0) saveRecentTags(recents);
+    setQuery(parsed.q);
+    setScope(parsed.scope);
+    setSort(parsed.sort);
+    setView(nextView);
+    setSelected(parsed.facets);
+    setQuickFilters(parsed.quickFilters);
+
+    if (parsed.hasView) saveStoredView(nextView);
+
+    const storedCollapsed = readStoredSidebarCollapsed();
+    if (storedCollapsed !== null) setCollapsed(storedCollapsed);
+
+    setGroupOpen(readStoredGroupState());
+
+    const recents = mergeRecentFacets(loadRecentTags(), parsed.facets);
+    if (Object.keys(parsed.facets).length > 0) saveRecentTags(recents);
     setRecentTags(recents);
 
-    setView(readStoredView());
-    viewLoaded.current = true;
+    setUrlReady(true);
   }, [taxonomy]);
 
+  // Back/forward navigation restores the URL state without adding history.
   useEffect(() => {
-    if (!viewLoaded.current) return;
-    try {
-      localStorage.setItem(VIEW_STORAGE_KEY, view);
-    } catch {
-      /* storage may be unavailable */
-    }
-  }, [view]);
+    const onPopState = () => {
+      const parsed = parseCatalogUrl(window.location.search, taxonomy.groups);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code === 'KeyB' && event.ctrlKey && !event.altKey && !event.shiftKey) {
-        event.preventDefault();
-        toggleSidebar();
-      } else if (event.code === 'Escape') {
-        setDrawerOpen(false);
+      setQuery(parsed.q);
+      setScope(parsed.scope);
+      setSort(parsed.sort);
+      setView(parsed.hasView ? parsed.view : (readStoredView() ?? parsed.view));
+      setSelected(parsed.facets);
+      setQuickFilters(parsed.quickFilters);
+
+      if (Object.keys(parsed.facets).length > 0) {
+        setRecentTags((previous) => {
+          const next = mergeRecentFacets(previous, parsed.facets);
+          saveRecentTags(next);
+          return next;
+        });
       }
     };
 
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [taxonomy]);
+
+  // Keep the URL in sync while typing/filtering. replaceState keeps a single
+  // history entry; defaults and invalid values are omitted by the serializer.
+  useEffect(() => {
+    if (!urlReady) return;
+
+    const href = buildCatalogHref(
+      { q: query, scope, sort, view, facets: selected, quickFilters },
+      taxonomy.groups,
+    );
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== href) window.history.replaceState(window.history.state, '', href);
+  }, [urlReady, query, scope, sort, view, selected, quickFilters, taxonomy]);
+
+  useEffect(() => {
+    if (urlReady) saveStoredView(view);
+  }, [urlReady, view]);
+
+  useEffect(() => {
+    if (urlReady) saveStoredSidebarCollapsed(collapsed);
+  }, [urlReady, collapsed]);
+
+  useEffect(() => {
     const onResize = () => {
       if (window.matchMedia('(min-width: 768px)').matches) setDrawerOpen(false);
     };
 
-    window.addEventListener('keydown', onKeyDown);
     window.addEventListener('resize', onResize);
-
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('resize', onResize);
-      if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
-    };
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   const toggleSidebar = () => {
@@ -264,6 +325,33 @@ export default function Explorer({
     } else {
       setDrawerOpen(false);
     }
+  };
+
+  const toggleView = () => {
+    setView((current) => (current === 'grid' ? 'list' : 'grid'));
+  };
+
+  const focusSearch = () => {
+    const input = document.getElementById('search-input');
+    if (input instanceof HTMLInputElement) {
+      input.focus();
+      input.select();
+    }
+  };
+
+  /** Esc closes the drawer and clears/blurs the search input. */
+  const onEscape = () => {
+    setDrawerOpen(false);
+    setHighlightedSlug(null);
+
+    const input = document.getElementById('search-input');
+    if (input instanceof HTMLInputElement && document.activeElement === input) {
+      setQuery('');
+      input.blur();
+      return;
+    }
+
+    if (query) setQuery('');
   };
 
   const recordRecent = (groupId: string, nodeId: string) => {
@@ -329,6 +417,14 @@ export default function Explorer({
     });
   };
 
+  const toggleGroup = (groupId: string) => {
+    setGroupOpen((previous) => {
+      const next = { ...previous, [groupId]: !isGroupOpen(previous, groupId) };
+      saveStoredGroupOpen(groupId, next[groupId]);
+      return next;
+    });
+  };
+
   const resetAll = () => {
     clearFilters();
     setQuery('');
@@ -347,6 +443,83 @@ export default function Explorer({
     if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
     highlightTimer.current = window.setTimeout(() => setHighlightedSlug(null), 1800);
   };
+
+  // Latest handlers for the mount-once keyboard listener below.
+  const shortcutHandlers = useRef({
+    random: () => {},
+    toggleSidebar: () => {},
+    toggleView: () => {},
+    focusSearch: () => {},
+    onEscape: () => {},
+  });
+  shortcutHandlers.current = {
+    random: randomProject,
+    toggleSidebar,
+    toggleView,
+    focusSearch,
+    onEscape,
+  };
+
+  // Keyboard shortcuts match `event.code` (Persian-layout safe).
+  // Ctrl+K / "/" search, Ctrl+B sidebar, Ctrl+Shift+L theme (ThemeToggle),
+  // Alt+R and R random, V grid/list, Esc clear/blur search + close drawer.
+  // Single-key shortcuts are ignored while typing. No Ctrl+Shift+V.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const ctrl = event.ctrlKey && !event.altKey && !event.metaKey;
+      const alt = event.altKey && !event.ctrlKey && !event.metaKey;
+      const plain = !event.ctrlKey && !event.altKey && !event.metaKey;
+
+      if (event.code === 'Escape') {
+        shortcutHandlers.current.onEscape();
+        return;
+      }
+
+      if (ctrl && !event.shiftKey && event.code === 'KeyK') {
+        event.preventDefault();
+        shortcutHandlers.current.focusSearch();
+        return;
+      }
+
+      if (ctrl && !event.shiftKey && event.code === 'KeyB') {
+        event.preventDefault();
+        shortcutHandlers.current.toggleSidebar();
+        return;
+      }
+
+      if (alt && event.code === 'KeyR') {
+        event.preventDefault();
+        shortcutHandlers.current.random();
+        return;
+      }
+
+      if (isTypingTarget(event.target)) return;
+
+      if (plain && event.code === 'Slash') {
+        event.preventDefault();
+        shortcutHandlers.current.focusSearch();
+        return;
+      }
+
+      if (plain && event.code === 'KeyV') {
+        event.preventDefault();
+        shortcutHandlers.current.toggleView();
+        return;
+      }
+
+      if (plain && event.code === 'KeyR') {
+        event.preventDefault();
+        shortcutHandlers.current.random();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
+    };
+  }, []);
 
   const allActive = Object.keys(selected).length === 0 && quickFilters.length === 0;
 
@@ -372,10 +545,13 @@ export default function Explorer({
         topItems={topItems}
         collapsed={collapsed}
         drawerOpen={drawerOpen}
+        groupOpen={groupOpen}
         tagsHref={withBase('tags')}
+        onOpenSearch={focusSearch}
         onApplyTag={applyTag}
         onRemoveRecent={removeRecent}
         onToggleQuick={toggleQuickFilter}
+        onToggleGroup={toggleGroup}
         onSelectAll={clearFilters}
         onClose={closeSidebar}
         homeHref={homeHref}
