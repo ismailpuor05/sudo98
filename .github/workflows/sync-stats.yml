@@ -1,0 +1,68 @@
+name: Sync project stats
+
+on:
+  schedule:
+    # Weekly on Monday at 03:00 UTC.
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-stats
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          # package.json has no packageManager field; pin the local version.
+          version: 12.29.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Fetch GitHub stats
+        run: pnpm sync:stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit stats only when real data changed
+        shell: bash
+        run: |
+          if git diff --quiet -- src/data/stats.json; then
+            echo "stats.json unchanged; nothing to commit."
+            exit 0
+          fi
+
+          # scripts/sync-stats.mjs writes { generated_at, projects }.
+          # If an API/network outage leaves zero projects, keep the previous
+          # stats.json instead of committing an empty file.
+          node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            const stats = JSON.parse(readFileSync('src/data/stats.json', 'utf8'));
+            const count = stats && stats.projects ? Object.keys(stats.projects).length : 0;
+            if (count === 0) process.exit(1);
+          " || {
+            echo "::warning::src/data/stats.json has zero projects; skipping commit to keep previous stats."
+            exit 0
+          }
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/stats.json
+          git commit -m "chore(data): sync GitHub stats"
+          git push

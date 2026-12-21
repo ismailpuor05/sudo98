@@ -377,9 +377,12 @@ Rust API.
     sidebar/footer/sponsor links resolve to the new `/roadmap`, `/sponsors`,
     `/submit` pages. Verified default and `PUBLIC_BASE_PATH=/sudo98` builds.
 
-- [ ] **Step 7 — CI + public repository (next):** GitHub Actions workflow,
-  `README.md`, public repository setup and first push. Do not start without
-  asking.
+- [x] **Step 7 — CI + public repository (done):** GitHub Actions
+  (`deploy.yml` for GitHub Pages on push to `master`/manual dispatch,
+  `sync-stats.yml` weekly/manual that commits only `src/data/stats.json` when
+  real non-empty data changes), `README.md`, `src/pages/404.astro`,
+  `.env*` + `!.env.example` in `.gitignore`, and Phase 1 release readiness.
+  Phase 1 MVP scope is complete; do not start Phase 2/3 without asking.
 
 ## Phase 2 Backlog (do NOT build now)
 
@@ -475,3 +478,9 @@ modal, sidebar resize + dock left/right, and font/density options.
   with active-only chips row, `/p/<slug>` support link to `/needs-support`,
   and submit helper tests. Default and `/sudo98` base builds verified; Step 7
   (GitHub Actions + README + public repo + first push) is next.
+- **Step 7 — done.** Added GitHub Pages deploy workflow (Node 26, pnpm 12.29.0,
+  design/astro/test checks, env from `configure-pages` + `github.repository`),
+  weekly/manual stats sync workflow (commits only non-empty `stats.json`),
+  minimal `404.astro` on `PageShell`, Persian-first `README.md`, and `.env*`
+  gitignore rule with `!.env.example`. Phase 1 MVP is complete; still no
+  commits/pushes made.

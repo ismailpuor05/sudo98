@@ -1,0 +1,17 @@
+---
+import PageShell from '../components/PageShell.astro';
+import { withBase } from '../lib/url';
+
+const title = 'صفحه پیدا نشد — sudo98';
+const description = 'صفحهٔ مورد نظر پیدا نشد؛ می‌توانید به کاتالوگ پروژه‌های sudo98 بازگردید.';
+---
+
+<PageShell title={title} description={description}>
+  <section class="mx-auto flex max-w-md flex-col items-center gap-3 py-10 text-center">
+    <h1 class="text-xl font-light text-fg">صفحه پیدا نشد</h1>
+    <p class="text-sm text-fg-muted">
+      نشانی واردشده وجود ندارد یا جابه‌جا شده است.
+    </p>
+    <a href={withBase('')} class="btn-outline">بازگشت به کاتالوگ</a>
+  </section>
+</PageShell>
