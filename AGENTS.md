@@ -9,8 +9,8 @@
 - Hosting & CI: GitHub Pages (`site` and `base` configurable via env) + GitHub Actions
 
 ## Future-Proof Architecture (Static MVP -> Rust Backend later)
-1. Keep project content in `src/content/projects/<slug>.yml` (human-edited via PR/Issue).
-2. Auto-fetched GitHub metadata (stars, latest_version, released_at, pushed_at) MUST live separately in `src/data/stats.json`. Sync scripts must NEVER modify YAML files.
+1. Keep project content in `src/content/projects/<slug>.yml` (human-edited via PR/Issue). Optional long descriptions are sidecar `src/content/projects/<slug>.md` files with no frontmatter; `data-provider.ts` is the only module that reads/renders them.
+2. Auto-fetched GitHub metadata (stars, latest_version, released_at, pushed_at) MUST live separately in `src/data/stats.json`. Sync scripts must NEVER modify YAML files or sidecar Markdown.
 3. Keep hierarchical taxonomy centrally in `src/data/taxonomy.yml` (parent-child tags such as Package Managers -> winget/pacman/apt/f-droid, Linux -> cli/tui).
 4. Route all client-side project data access through a thin abstraction (`src/lib/data-provider.ts`) returning typed JSON so a future Rust (Axum) `/api/*` backend can replace static JSON without rewriting UI components.
 5. Respect `import.meta.env.BASE_URL` for all internal links and assets.
@@ -22,6 +22,9 @@
 - Taxonomy groups are centrally defined in `src/data/taxonomy.yml`; zero-count facets stay visible in the sidebar.
 - Search scope has a segmented control «همه | پروژه‌ها | تگ‌ها» synced to URL param `scope`. Projects scope searches `name` (boost 4), `tags` (raw `topics` ids plus their Persian taxonomy labels, boost 2), `alternative_to` (boost 2), `summary` and `description` (boost 1); tags scope filters sidebar tags and highlights/applies them; all does both. Project search normalizes Persian text for indexing and queries (ي→ی, ك→ک, ZWNJ/zero-width → space, Persian/Arabic digits → ASCII) so «جعبه ابزار» and «جعبه‌ابزار» match each other. A query also searches inside the selected facets.
 - Seed policy is Iranian-first: only verified Iranian-made, Iranian-contributor or Iranian-purpose projects. Unverifiable candidates go in `docs/seed-candidates.md`; never invent stars, versions, licenses or install commands.
+- Contributor Markdown is untrusted: raw HTML/scripts and images are dropped, links are protocol-allowlisted (`http`/`https`/`mailto`), and rendered HTML passes an allowlist sanitizer. Sidecar Markdown is pure content (no frontmatter) and must be paired with `<slug>.yml`; plain text feeds search `description` and JSON-LD, while optional external links live in `links`.
+- Optional `links` types are `website | docs | telegram | donate` (at most one each; Telegram must be `https://t.me/...`). Optional `videos` accepts canonical Aparat/YouTube watch URLs only; embed URLs are generated in trusted code and loaded click-to-load with a plain watch link fallback.
+- Project detail pages have no sidebar or theme toggle (saved theme still applies), put the `sudo98` brand on the physical left, show categories and tags separately, and hide only `unknown`/empty info rows (known warnings like `works_in_iran: "no"` and `persian_support: "none"` stay visible; `needs_support` shows only when true). Search indexes sidecar Markdown plain text in the existing `description` field at boost 1.
 
 ## Design System & UI Architecture (Strict)
 `src/styles/global.css` is the ONLY source of design tokens. Never edit tokens without asking me.

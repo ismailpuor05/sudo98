@@ -59,6 +59,15 @@ export function pickPrimaryBadge(
   return null;
 }
 
+/**
+ * Info rows hide only unknown or empty values. Known negative values such as
+ * works_in_iran "no" and persian_support "none" stay visible as useful warnings.
+ */
+export function hasKnownInfoValue(value: string | null | undefined): boolean {
+  const trimmed = value?.trim();
+  return Boolean(trimmed) && trimmed !== 'unknown';
+}
+
 function collectNodeIds(nodes: TaxonomyNode[], into: Set<string>): void {
   for (const node of nodes) {
     into.add(node.id);

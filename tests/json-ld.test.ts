@@ -18,6 +18,9 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
     installs: [],
     topics: [],
     alternative_to: [],
+    links: [],
+    videos: [],
+    long_description: null,
     persian_support: 'unknown',
     works_in_iran: 'unknown',
     iran_link: 'unknown',
@@ -33,7 +36,10 @@ test('builds required SoftwareSourceCode fields', () => {
   const jsonLd = buildProjectJsonLd(
     makeProject({
       slug: 'hazm',
-      description: 'توضیح کامل پروژه',
+      long_description: {
+        html: '<p>توضیح کامل پروژه</p>',
+        text: 'توضیح کامل پروژه',
+      },
       topics: ['nlp', 'persian'],
       persian_support: 'full',
     }),

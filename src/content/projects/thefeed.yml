@@ -1,7 +1,9 @@
 name: TheFeed
 summary: خوانندهٔ فید و پیام‌رسان مبتنی بر DNS برای شبکه‌هایی که فقط DNS از آن‌ها عبور می‌کند.
 repo: https://github.com/sartoopjj/thefeed
-homepage: https://sartoopjj.github.io/thefeed/
+links:
+  - type: website
+    url: https://sartoopjj.github.io/thefeed/
 license: MIT
 platforms: [linux, windows, macos, android, ios]
 interfaces: [gui, cli]

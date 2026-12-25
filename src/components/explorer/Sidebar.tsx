@@ -153,13 +153,15 @@ export default function Sidebar({
     }
   };
 
+  // `relative` and `fixed` must be mutually exclusive: keeping both would let
+  // CSS order decide the drawer's position instead of the drawer state.
   const asideClass = [
-    'relative flex-col border-border bg-sidebar text-fg',
+    'flex-col border-border bg-sidebar text-fg',
     'w-64 max-w-[85vw]',
-    drawerOpen ? 'fixed inset-y-0 start-0 z-40 flex border-e' : 'hidden',
+    drawerOpen ? 'fixed inset-y-0 start-0 z-40 flex border-e' : 'relative hidden',
     collapsed
       ? ''
-      : 'md:sticky md:top-0 md:flex md:h-screen md:w-[var(--sidebar-width)] md:max-w-none md:self-start md:border-e',
+      : 'lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[var(--sidebar-width)] lg:max-w-none lg:self-start lg:border-e',
   ]
     .filter(Boolean)
     .join(' ');
@@ -230,7 +232,7 @@ export default function Sidebar({
           aria-valuenow={Math.round(width)}
           tabIndex={0}
           title="تغییر اندازه سایدبار (دوبار کلیک: بازنشانی)"
-          class={`absolute inset-y-0 end-0 z-10 hidden w-1.5 cursor-col-resize transition-colors hover:bg-border-strong focus-visible:bg-border-strong md:block ${
+          class={`absolute inset-y-0 end-0 z-10 hidden w-1.5 cursor-col-resize transition-colors hover:bg-border-strong focus-visible:bg-border-strong lg:block ${
             dragging ? 'bg-border-strong' : ''
           }`}
           onPointerDown={startResize}

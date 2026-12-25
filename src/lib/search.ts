@@ -68,7 +68,7 @@ function toSearchDoc(project: Project, topicLabels: Record<string, string>): Sea
     name: project.name,
     tags: [...tags].join(' '),
     summary: project.summary,
-    description: project.description ?? '',
+    description: project.long_description?.text ?? '',
     alternative_to: project.alternative_to.join(' '),
   };
 }

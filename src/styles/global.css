@@ -205,4 +205,55 @@
     @apply flex items-center justify-between gap-2 rounded-md border border-border bg-canvas px-3 py-2 font-mono text-xs;
     direction: ltr;
   }
+  /* Auto-fill keeps cards readable at every viewport without fixed breakpoints. */
+  .project-grid {
+    @apply grid gap-3;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
+  }
+  /* Single-line active filter rail: scrolls inside itself, never the page. */
+  .filter-rail {
+    scrollbar-width: none;
+  }
+  .filter-rail::-webkit-scrollbar {
+    display: none;
+  }
+  /* Sanitized long-description Markdown on project pages. */
+  .prose {
+    @apply flex min-w-0 flex-col gap-3 text-base text-fg;
+    overflow-wrap: anywhere;
+  }
+  .prose h3 { @apply text-base font-bold text-fg; }
+  .prose h4 { @apply text-sm font-bold text-fg; }
+  .prose p, .prose li { @apply text-base text-fg; }
+  .prose ul { @apply list-disc ps-5; }
+  .prose ol { @apply list-decimal ps-5; }
+  .prose li + li { @apply mt-1; }
+  .prose a {
+    @apply text-fg underline decoration-border-strong underline-offset-2 transition-colors hover:decoration-fg;
+  }
+  .prose strong { @apply font-bold text-fg; }
+  .prose blockquote { @apply border-s-2 border-border-strong ps-3 text-fg-muted; }
+  .prose hr { @apply border-border; }
+  .prose code {
+    @apply rounded-sm border border-border bg-surface-2 px-1 font-mono text-xs text-fg;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  .prose pre {
+    @apply overflow-x-auto rounded-md border border-border bg-surface-2 p-3 font-mono text-xs text-fg;
+    direction: ltr;
+    text-align: start;
+  }
+  .prose pre code {
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+  .prose table {
+    @apply block w-full overflow-x-auto border-collapse text-sm text-fg;
+  }
+  .prose th, .prose td {
+    @apply border border-border px-2 py-1 text-start align-top;
+  }
+  .prose th { @apply bg-surface-2 font-bold text-fg; }
 }

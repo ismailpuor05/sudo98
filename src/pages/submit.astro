@@ -55,13 +55,18 @@ const description =
         ابتدای خطوط را بردار. ستاره، نسخه یا دستور نصب حدسی وارد نکن.
       </li>
       <li>
+        اگر توضیح بلندتری داری، Markdown امن و بدون frontmatter را در
+        <code class="font-mono text-xs text-fg" dir="ltr">src/content/projects/&lt;slug&gt;.md</code>
+        با همان اسلاگ کنار فایل YAML بگذار.
+      </li>
+      <li>
         اگر دستهٔ جدیدی اضافه می‌کنی، برچسب فارسی آن را در
         <code class="font-mono text-xs text-fg" dir="ltr">src/data/taxonomy.yml</code>
         ثبت کن.
       </li>
       <li>
         پیش از باز کردن PR این بررسی‌ها را اجرا کن:
-        <code class="font-mono text-xs text-fg" dir="ltr">pnpm check:design &amp;&amp; pnpm astro check &amp;&amp; pnpm build</code>
+        <code class="font-mono text-xs text-fg" dir="ltr">pnpm check:design &amp;&amp; pnpm astro check &amp;&amp; pnpm test &amp;&amp; pnpm build</code>
       </li>
     </ol>
 

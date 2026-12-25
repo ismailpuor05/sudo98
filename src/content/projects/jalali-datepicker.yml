@@ -1,7 +1,9 @@
 name: JalaliDatePicker
 summary: انتخاب‌گر تاریخ شمسی سبک و بدون وابستگی برای پروژه‌های جاوااسکریپت.
 repo: https://github.com/majidh1/JalaliDatePicker
-homepage: https://majidh1.github.io/JalaliDatePicker/
+links:
+  - type: website
+    url: https://majidh1.github.io/JalaliDatePicker/
 license: MIT
 platforms: [web]
 interfaces: [library]

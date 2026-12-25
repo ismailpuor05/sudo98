@@ -1,7 +1,9 @@
 name: Parbad
 summary: کتابخانهٔ متن‌باز پرداخت برای اتصال برنامه‌های دات‌نت به درگاه‌های بانکی ایرانی.
 repo: https://github.com/Sina-Soltani/Parbad
-homepage: https://sina-soltani.github.io/Parbad/
+links:
+  - type: website
+    url: https://sina-soltani.github.io/Parbad/
 license: LGPL-3.0
 platforms: [linux, windows, macos]
 interfaces: [library]

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getRelatedProjects,
+  hasKnownInfoValue,
   orderInstalls,
   pickPrimaryBadge,
   resolveTagHref,
@@ -19,6 +20,9 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
     installs: [],
     topics: [],
     alternative_to: [],
+    links: [],
+    videos: [],
+    long_description: null,
     persian_support: 'unknown',
     works_in_iran: 'unknown',
     iran_link: 'unknown',
@@ -137,4 +141,16 @@ test('pickPrimaryBadge keeps needs_support and unknown priority', () => {
     pickPrimaryBadge(makeProject({ slug: 'b', iran_link: 'unknown' }), {}, {}),
     null,
   );
+});
+
+test('info rows hide only empty and unknown values, not negative warnings', () => {
+  assert.equal(hasKnownInfoValue(undefined), false);
+  assert.equal(hasKnownInfoValue(''), false);
+  assert.equal(hasKnownInfoValue('   '), false);
+  assert.equal(hasKnownInfoValue('unknown'), false);
+
+  assert.equal(hasKnownInfoValue('no'), true);
+  assert.equal(hasKnownInfoValue('none'), true);
+  assert.equal(hasKnownInfoValue('yes'), true);
+  assert.equal(hasKnownInfoValue('partial'), true);
 });

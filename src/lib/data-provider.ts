@@ -10,6 +10,8 @@ import {
   statsFileSchema,
   taxonomyFileSchema,
 } from './schemas';
+import { renderProjectDescription } from './markdown';
+import { parseVideoUrl } from './videos';
 import type {
   Catalog,
   FacetMatch,
@@ -24,6 +26,13 @@ import type {
   TaxonomySource,
 } from './types';
 
+/** Optional long descriptions live next to the YAML, keyed by file name. */
+const projectDescriptions = import.meta.glob('../content/projects/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
 function parseYaml(raw: string, fileName: string): unknown {
   try {
     return load(raw);
@@ -36,13 +45,28 @@ function buildProject(
   slug: string,
   data: ProjectData,
   stats: Catalog['projects'][number]['stats'],
+  descriptionSource: string | undefined,
 ): Project {
   const installs: Install[] = data.installs;
   const primaryInstall = installs.find((install) => install.primary) ?? installs[0] ?? null;
 
+  const videos = (data.videos ?? []).map((value) => {
+    const video = parseVideoUrl(value);
+    if (!video) {
+      throw new Error(
+        `Project "${slug}" has an unsupported video URL "${value}". ` +
+          'Use a canonical Aparat or YouTube watch URL.',
+      );
+    }
+    return video;
+  });
+
   return {
     ...data,
     slug,
+    links: data.links ?? [],
+    videos,
+    long_description: renderProjectDescription(descriptionSource),
     package_managers: [...new Set(installs.map((install) => install.manager))],
     primary_install: primaryInstall,
     stats,
@@ -105,9 +129,14 @@ function validateReferences(projects: Project[], taxonomy: Taxonomy): void {
   }
 }
 
+function descriptionSlug(path: string): string {
+  return (path.split('/').pop() ?? '').replace(/\.md$/, '');
+}
+
 /**
- * The only module that reads project YAML, taxonomy, sponsors and stats.
- * Returns typed JSON that can later be served by a Rust API unchanged.
+ * The only module that reads project YAML, sidecar Markdown, taxonomy,
+ * sponsors and stats. Returns typed JSON that can later be served by a Rust
+ * API unchanged.
  */
 export async function getCatalog(): Promise<Catalog> {
   const entries = await getCollection('projects');
@@ -116,10 +145,29 @@ export async function getCatalog(): Promise<Catalog> {
   const sponsorsFile = sponsorFileSchema.parse(parseYaml(sponsorsRaw, 'src/data/sponsors.yml'));
   const stats = statsFileSchema.parse(statsRaw);
 
+  const projectSlugs = new Set(entries.map((entry) => entry.id));
+  const descriptions = new Map<string, string>();
+  for (const [path, source] of Object.entries(projectDescriptions)) {
+    const slug = descriptionSlug(path);
+    if (!projectSlugs.has(slug)) {
+      throw new Error(
+        `Description file "${path}" has no matching project YAML. ` +
+          'Add src/content/projects/<slug>.yml or remove the Markdown file.',
+      );
+    }
+    descriptions.set(slug, source);
+  }
+
   const projects = entries
     .map((entry) => {
       const data = entry.data as ProjectData;
-      return buildProject(entry.id, data, stats.projects[entry.id] ?? null);
+      const descriptionSource = descriptions.get(entry.id);
+      if (descriptionSource && /^\uFEFF?---[ \t]*(\r?\n|$)/.test(descriptionSource)) {
+        throw new Error(
+          `Description file for "${entry.id}" must be plain Markdown without frontmatter.`,
+        );
+      }
+      return buildProject(entry.id, data, stats.projects[entry.id] ?? null, descriptionSource);
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'fa'));
 

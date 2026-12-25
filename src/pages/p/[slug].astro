@@ -1,18 +1,27 @@
 ---
-import { ExternalLink, Star } from 'lucide-preact';
+import {
+  BookOpen,
+  ExternalLink,
+  Globe,
+  HeartHandshake,
+  Send,
+  Star,
+} from 'lucide-preact';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ThemeToggle from '../../components/ThemeToggle';
 import CopyLinkButton from '../../components/CopyLinkButton';
 import CopyCommandButton from '../../components/CopyCommandButton';
 import GithubMark from '../../components/icons/GithubMark';
+import VideoEmbed from '../../components/VideoEmbed';
 import { getCatalog } from '../../lib/data-provider';
 import { repoUrl, siteUrl } from '../../lib/config';
 import { withBase } from '../../lib/url';
 import { formatNumber } from '../../lib/format';
 import { taxonomyGroupLabels } from '../../lib/facets';
 import { buildProjectJsonLd } from '../../lib/json-ld';
+import { projectLinkLabels } from '../../lib/project-links';
 import {
   getRelatedProjects,
+  hasKnownInfoValue,
   interfaceLabels,
   orderInstalls,
   pickPrimaryBadge,
@@ -62,6 +71,32 @@ const platformChips = project.platforms.map((id) => ({
   href: resolveTagHref(catalog.taxonomy, 'platform', id),
 }));
 
+const interfaceChips = project.interfaces.map((id) => ({
+  id,
+  label: interfaceLabels[id] ?? id,
+  href: null,
+}));
+
+const managerChips = project.package_managers.map((id) => ({
+  id,
+  label: managerLabels[id] ?? id,
+  href: resolveTagHref(catalog.taxonomy, 'package-managers', id),
+}));
+
+const categoryGroups = [
+  { id: 'platform', label: 'پلتفرم', chips: platformChips },
+  { id: 'interfaces', label: 'رابط', chips: interfaceChips },
+  { id: 'managers', label: 'مدیر بسته', chips: managerChips },
+  { id: 'alternatives', label: 'جایگزین برای', chips: alternativeChips },
+].filter((group) => group.chips.length > 0);
+
+const linkIcons = {
+  website: Globe,
+  docs: BookOpen,
+  telegram: Send,
+  donate: HeartHandshake,
+} as const;
+
 const iranLinkHref = resolveTagHref(catalog.taxonomy, 'iran-link', project.iran_link);
 const persianSupportHref = resolveTagHref(
   catalog.taxonomy,
@@ -94,6 +129,10 @@ const jsonLd = buildProjectJsonLd(project, {
 
 const title = `${project.name} — sudo98`;
 const description = project.summary;
+const chipClass =
+  'inline-flex items-center rounded-sm border border-border bg-canvas px-2 py-0.5 text-xs text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg';
+const staticChipClass =
+  'inline-flex items-center rounded-sm border border-border bg-canvas px-2 py-0.5 text-xs text-fg-muted';
 ---
 
 <BaseLayout
@@ -103,28 +142,25 @@ const description = project.summary;
   jsonLd={jsonLd}
 >
   <div dir="rtl" class="min-h-screen bg-canvas">
-    {/* Slim, quiet strip: no heavy sticky toolbar on detail pages. */}
+    {/* Slim, quiet strip with the brand on the physical left and no theme toggle/sidebar. */}
     <header class="border-b border-border bg-canvas">
       <div
         class="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-2.5 md:px-5"
       >
-        <div class="flex min-w-0 items-center gap-4">
-          <a
-            href={withBase('')}
-            dir="ltr"
-            class="shrink-0 font-mono text-base font-bold text-fg"
-          >
-            sudo98
-          </a>
-          <a
-            href={withBase('')}
-            class="inline-flex min-w-0 items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg"
-          >
-            <span aria-hidden="true">←</span>
-            <span>بازگشت به کاتالوگ</span>
-          </a>
-        </div>
-        <ThemeToggle client:load />
+        <a
+          href={withBase('')}
+          class="inline-flex min-w-0 items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg"
+        >
+          <span aria-hidden="true">←</span>
+          <span>بازگشت به کاتالوگ</span>
+        </a>
+        <a
+          href={withBase('')}
+          dir="ltr"
+          class="shrink-0 font-mono text-base font-bold text-fg"
+        >
+          sudo98
+        </a>
       </div>
     </header>
 
@@ -155,43 +191,117 @@ const description = project.summary;
 
         <p dir="auto" class="text-base text-fg-muted">{project.summary}</p>
 
-        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+        <div class="flex flex-wrap items-center gap-1 pt-0.5">
           <a
             href={project.repo}
             target="_blank"
             rel="noopener noreferrer"
-            class="btn-accent"
-            dir="ltr"
+            class="icon-btn"
+            title="باز کردن در گیت‌هاب"
+            aria-label={`باز کردن ${project.name} در گیت‌هاب`}
           >
-            <GithubMark size={15} />
-            <span dir="ltr">GitHub</span>
+            <GithubMark size={16} />
           </a>
           {
-            project.homepage && (
-              <a
-                href={project.homepage}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-outline"
-              >
-                <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>وب‌سایت پروژه</span>
-              </a>
-            )
+            project.links.map((link) => {
+              const Icon = linkIcons[link.type];
+              const label = projectLinkLabels[link.type];
+              return (
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="icon-btn"
+                  title={label}
+                  aria-label={`${label}: ${project.name}`}
+                >
+                  <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                </a>
+              );
+            })
           }
           <CopyLinkButton client:load />
+        </div>
+      </section>
+
+      <section
+        class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4"
+        aria-label="دسته‌بندی‌ها و تگ‌ها"
+      >
+        <div class="flex flex-col gap-2.5">
+          <h2 class="text-base font-bold text-fg">دسته‌بندی‌ها</h2>
+          <div class="flex flex-col gap-3">
+            {
+              categoryGroups.map((group) => (
+                <div class="flex flex-col gap-1.5">
+                  <h3 class="text-xs text-fg-muted">{group.label}</h3>
+                  <div class="flex flex-wrap gap-1.5">
+                    {group.chips.map((chip) =>
+                      chip.href ? (
+                        <a href={chip.href} dir="auto" class={chipClass}>
+                          {chip.label}
+                        </a>
+                      ) : (
+                        <span dir="auto" class={staticChipClass}>
+                          {chip.label}
+                        </span>
+                      ),
+                    )}
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5 border-t border-border pt-3">
+          <h2 class="text-base font-bold text-fg">تگ‌ها</h2>
+          <div class="flex flex-wrap gap-1.5">
+            {
+              topicChips.map((chip) =>
+                chip.href ? (
+                  <a href={chip.href} dir="auto" class={chipClass}>
+                    {chip.label}
+                  </a>
+                ) : (
+                  <span dir="auto" class={staticChipClass}>
+                    {chip.label}
+                  </span>
+                ),
+              )
+            }
+          </div>
         </div>
       </section>
 
       <div class="grid items-start gap-5 md:grid-cols-3">
         <div class="flex min-w-0 flex-col gap-6 md:col-span-2">
           {
-            project.description && (
-              <section class="flex flex-col gap-2">
+            project.long_description && (
+              <section class="flex flex-col gap-2.5">
                 <h2 class="text-base font-bold text-fg">دربارهٔ پروژه</h2>
-                <p dir="auto" class="whitespace-pre-line text-base text-fg">
-                  {project.description}
-                </p>
+                <div class="prose" dir="auto" set:html={project.long_description.html}></div>
+              </section>
+            )
+          }
+
+          {
+            project.videos.length > 0 && (
+              <section class="flex flex-col gap-2.5">
+                <h2 class="text-base font-bold text-fg">ویدیوها</h2>
+                <div
+                  class={`grid gap-4 ${
+                    project.videos.length > 1 ? 'sm:grid-cols-2' : ''
+                  }`}
+                >
+                  {project.videos.map((video) => (
+                    <VideoEmbed
+                      client:visible
+                      video={video}
+                      projectName={project.name}
+                    />
+                  ))}
+                </div>
               </section>
             )
           }
@@ -228,85 +338,6 @@ const description = project.summary;
               </section>
             )
           }
-
-          {
-            alternativeChips.length > 0 && (
-              <section class="flex flex-col gap-2.5">
-                <h2 class="text-base font-bold text-fg">جایگزین‌های مشابه</h2>
-                <div class="flex flex-wrap gap-1.5">
-                  {alternativeChips.map((chip) =>
-                    chip.href ? (
-                      <a
-                        href={chip.href}
-                        dir="auto"
-                        class="inline-flex items-center rounded-sm border border-border bg-surface px-2 py-0.5 text-xs text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-                      >
-                        {chip.label}
-                      </a>
-                    ) : (
-                      <span
-                        dir="auto"
-                        class="inline-flex items-center rounded-sm border border-border bg-surface px-2 py-0.5 text-xs text-fg-muted"
-                      >
-                        {chip.label}
-                      </span>
-                    ),
-                  )}
-                </div>
-              </section>
-            )
-          }
-
-          <section class="flex flex-col gap-2.5">
-            <h2 class="text-base font-bold text-fg">دسته‌بندی و موضوعات</h2>
-
-            <div class="flex flex-wrap gap-1.5">
-              {topicChips.map((chip) =>
-                chip.href ? (
-                  <a
-                    href={chip.href}
-                    dir="auto"
-                    class="inline-flex items-center rounded-sm border border-border bg-surface px-2 py-0.5 text-xs text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-                  >
-                    {chip.label}
-                  </a>
-                ) : (
-                  <span
-                    dir="auto"
-                    class="inline-flex items-center rounded-sm border border-border bg-surface px-2 py-0.5 text-xs text-fg-muted"
-                  >
-                    {chip.label}
-                  </span>
-                ),
-              )}
-              {platformChips.map((chip) =>
-                chip.href ? (
-                  <a
-                    href={chip.href}
-                    dir="auto"
-                    class="inline-flex items-center rounded-sm border border-border bg-surface px-2 py-0.5 text-xs text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-                  >
-                    {chip.label}
-                  </a>
-                ) : (
-                  <span
-                    dir="auto"
-                    class="inline-flex items-center rounded-sm border border-border bg-surface px-2 py-0.5 text-xs text-fg-muted"
-                  >
-                    {chip.label}
-                  </span>
-                ),
-              )}
-              {project.interfaces.map((item) => (
-                <span
-                  dir="auto"
-                  class="inline-flex items-center rounded-sm border border-border bg-surface px-2 py-0.5 text-xs text-fg-muted"
-                >
-                  {interfaceLabels[item] ?? item}
-                </span>
-              ))}
-            </div>
-          </section>
 
           {
             related.length > 0 && (
@@ -409,96 +440,98 @@ const description = project.summary;
           }
 
           <dl class="flex flex-col gap-3 border-t border-border pt-3">
-            <div class="flex flex-col gap-0.5">
-              <dt class="text-xs text-fg-muted">ارتباط با ایران</dt>
-              <dd class="text-sm text-fg" dir="auto">
-                {
-                  iranLinkHref ? (
-                    <a href={iranLinkHref} class="transition-colors hover:underline">
-                      {iranLinkLabels[project.iran_link] ?? project.iran_link}
-                    </a>
-                  ) : (
-                    (iranLinkLabels[project.iran_link] ?? project.iran_link)
-                  )
-                }
-              </dd>
-            </div>
+            {
+              hasKnownInfoValue(project.iran_link) && (
+                <div class="flex flex-col gap-0.5">
+                  <dt class="text-xs text-fg-muted">ارتباط با ایران</dt>
+                  <dd class="text-sm text-fg" dir="auto">
+                    {iranLinkHref ? (
+                      <a href={iranLinkHref} class="transition-colors hover:underline">
+                        {iranLinkLabels[project.iran_link] ?? project.iran_link}
+                      </a>
+                    ) : (
+                      iranLinkLabels[project.iran_link] ?? project.iran_link
+                    )}
+                  </dd>
+                </div>
+              )
+            }
 
-            <div class="flex flex-col gap-0.5">
-              <dt class="text-xs text-fg-muted">پشتیبانی فارسی</dt>
-              <dd class="text-sm text-fg" dir="auto">
-                {
-                  persianSupportHref ? (
-                    <a href={persianSupportHref} class="transition-colors hover:underline">
-                      {persianSupportLabels[project.persian_support] ?? project.persian_support}
-                    </a>
-                  ) : (
-                    (persianSupportLabels[project.persian_support] ?? project.persian_support)
-                  )
-                }
-              </dd>
-            </div>
+            {
+              hasKnownInfoValue(project.persian_support) && (
+                <div class="flex flex-col gap-0.5">
+                  <dt class="text-xs text-fg-muted">پشتیبانی فارسی</dt>
+                  <dd class="text-sm text-fg" dir="auto">
+                    {persianSupportHref ? (
+                      <a href={persianSupportHref} class="transition-colors hover:underline">
+                        {persianSupportLabels[project.persian_support] ?? project.persian_support}
+                      </a>
+                    ) : (
+                      persianSupportLabels[project.persian_support] ?? project.persian_support
+                    )}
+                  </dd>
+                </div>
+              )
+            }
 
-            <div class="flex flex-col gap-0.5">
-              <dt class="text-xs text-fg-muted">کارکرد در ایران</dt>
-              <dd class="text-sm text-fg" dir="auto">
-                {
-                  worksInIranHref ? (
-                    <a href={worksInIranHref} class="transition-colors hover:underline">
-                      {worksInIranLabels[project.works_in_iran] ?? project.works_in_iran}
-                    </a>
-                  ) : (
-                    (worksInIranLabels[project.works_in_iran] ?? project.works_in_iran)
-                  )
-                }
-              </dd>
-            </div>
+            {
+              hasKnownInfoValue(project.works_in_iran) && (
+                <div class="flex flex-col gap-0.5">
+                  <dt class="text-xs text-fg-muted">کارکرد در ایران</dt>
+                  <dd class="text-sm text-fg" dir="auto">
+                    {worksInIranHref ? (
+                      <a href={worksInIranHref} class="transition-colors hover:underline">
+                        {worksInIranLabels[project.works_in_iran] ?? project.works_in_iran}
+                      </a>
+                    ) : (
+                      worksInIranLabels[project.works_in_iran] ?? project.works_in_iran
+                    )}
+                  </dd>
+                </div>
+              )
+            }
 
             <div class="flex flex-col gap-0.5">
               <dt class="text-xs text-fg-muted">مجوز</dt>
               <dd class="font-mono text-xs text-fg" dir="ltr">{project.license}</dd>
             </div>
 
-            <div class="flex flex-col gap-1">
-              <dt class="text-xs text-fg-muted">نیاز به حمایت</dt>
-              <dd class="flex flex-col gap-1.5">
-                {
-                  project.needs_support ? (
-                    <>
+            {
+              project.needs_support && (
+                <div class="flex flex-col gap-1">
+                  <dt class="text-xs text-fg-muted">نیاز به حمایت</dt>
+                  <dd class="flex flex-col gap-1.5">
+                    <a
+                      href={withBase('needs-support')}
+                      class="badge badge-help w-fit"
+                      dir="auto"
+                    >
+                      نیاز به حمایت
+                    </a>
+                    {project.support_note && (
                       <a
                         href={withBase('needs-support')}
-                        class="badge badge-help w-fit"
                         dir="auto"
+                        class="text-xs text-fg-muted transition-colors hover:text-fg"
                       >
-                        نیاز به حمایت
+                        {project.support_note}
                       </a>
-                      {project.support_note && (
-                        <a
-                          href={withBase('needs-support')}
-                          dir="auto"
-                          class="text-xs text-fg-muted transition-colors hover:text-fg"
-                        >
-                          {project.support_note}
-                        </a>
-                      )}
-                      {project.support_url && (
-                        <a
-                          href={project.support_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="inline-flex w-fit items-center gap-1 text-xs text-fg-muted transition-colors hover:text-fg"
-                        >
-                          <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
-                          <span>حمایت از پروژه</span>
-                        </a>
-                      )}
-                    </>
-                  ) : (
-                    <span class="text-sm text-fg-muted">خیر</span>
-                  )
-                }
-              </dd>
-            </div>
+                    )}
+                    {project.support_url && (
+                      <a
+                        href={project.support_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex w-fit items-center gap-1 text-xs text-fg-muted transition-colors hover:text-fg"
+                      >
+                        <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+                        <span>حمایت از پروژه</span>
+                      </a>
+                    )}
+                  </dd>
+                </div>
+              )
+            }
           </dl>
 
           {

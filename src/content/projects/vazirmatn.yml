@@ -1,7 +1,9 @@
 name: Vazirmatn
 summary: فونت آزاد فارسی و عربی با خانوادهٔ کامل وزن‌ها و طراحی بهینه برای رابط کاربری.
 repo: https://github.com/rastikerdar/vazirmatn
-homepage: https://rastikerdar.github.io/vazirmatn/
+links:
+  - type: website
+    url: https://rastikerdar.github.io/vazirmatn/
 license: OFL-1.1
 platforms: [linux, windows, macos, android, ios, web]
 interfaces: [library]

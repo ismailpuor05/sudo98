@@ -5,6 +5,7 @@ import CommandPalette from './CommandPalette';
 import ProjectCard from './ProjectCard';
 import EmptyState from './EmptyState';
 import SponsorStrip from './SponsorStrip';
+import { DESKTOP_MEDIA_QUERY } from './layout';
 import { createProjectSearch, searchProjectSlugs, type SearchScope } from '../../lib/search';
 import {
   buildFacetView,
@@ -350,7 +351,7 @@ export default function Explorer({
 
   useEffect(() => {
     const onResize = () => {
-      if (window.matchMedia('(min-width: 768px)').matches) setDrawerOpen(false);
+      if (window.matchMedia(DESKTOP_MEDIA_QUERY).matches) setDrawerOpen(false);
     };
 
     window.addEventListener('resize', onResize);
@@ -358,7 +359,7 @@ export default function Explorer({
   }, []);
 
   const toggleSidebar = () => {
-    if (window.matchMedia('(min-width: 768px)').matches) {
+    if (window.matchMedia(DESKTOP_MEDIA_QUERY).matches) {
       setCollapsed((value) => !value);
     } else {
       setDrawerOpen((value) => !value);
@@ -366,7 +367,7 @@ export default function Explorer({
   };
 
   const closeSidebar = () => {
-    if (window.matchMedia('(min-width: 768px)').matches) {
+    if (window.matchMedia(DESKTOP_MEDIA_QUERY).matches) {
       setCollapsed(true);
     } else {
       setDrawerOpen(false);
@@ -643,7 +644,7 @@ export default function Explorer({
     <div id="app-shell" dir="ltr" class="flex min-h-screen bg-canvas">
       {drawerOpen && (
         <div
-          class="fixed inset-0 z-30 bg-fg/40 md:hidden"
+          class="fixed inset-0 z-30 bg-fg/40 lg:hidden"
           aria-hidden="true"
           onClick={() => setDrawerOpen(false)}
         />
@@ -705,19 +706,13 @@ export default function Explorer({
           onClearAllChips={clearFilters}
         />
 
-        <div class="mx-auto flex w-full max-w-6xl flex-col gap-3.5 px-4 py-4 md:px-5 md:py-5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-mono text-xs text-fg-muted" dir="rtl">
-              {formatNumber(filtered.length)} پروژه
-            </span>
-          </div>
-
+        <div class="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-3.5 px-4 pb-20 pt-4 md:px-5 md:pb-24 md:pt-5">
           {filtered.length > 0 ? (
             <section
               class={
                 view === 'grid'
-                  ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
-                  : 'flex flex-col gap-2.5'
+                  ? 'project-grid min-w-0'
+                  : 'flex min-w-0 flex-col gap-2.5'
               }
               aria-label="فهرست پروژه‌ها"
             >
@@ -737,6 +732,21 @@ export default function Explorer({
           )}
 
           <SponsorStrip sponsors={sponsors} />
+        </div>
+
+        {/* Floating count stays inside the RTL main, so start-4 is physical right. */}
+        <div
+          class="pointer-events-none fixed bottom-4 start-4 z-10"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <span
+            class="inline-flex items-center rounded-full border border-border bg-surface-2 px-2.5 py-1 font-mono text-xs text-fg-muted shadow-card"
+            dir="rtl"
+          >
+            {formatNumber(filtered.length)} پروژه
+          </span>
         </div>
       </main>
 

@@ -384,6 +384,45 @@ Rust API.
   `.env*` + `!.env.example` in `.gitignore`, and Phase 1 release readiness.
   Phase 1 MVP scope is complete; do not start Phase 2/3 without asking.
 
+- [x] **Step 8 — layout + responsive (done):**
+  - Shared explorer header geometry (`layout.ts`): header row moved up 4px via
+    `pt-0.5 pb-2.5`, brand gap reduced to `gap-1.5`, and the same `h-9` /
+    `h-8 w-8` toggle box mirrored in `SidebarHeader` and `Topbar` so the
+    toggle stays at the same viewport coordinates open or collapsed.
+  - Drawer breakpoint moved to `lg` (1024px); below it the sidebar is a
+    full-height fixed drawer with backdrop, at 1024px+ it docks with its
+    resize handle. No horizontal page overflow at 360–1600px.
+  - Active filters are one 24px horizontal rail (chips truncate, rail scrolls
+    internally, clear-all pinned) and render only when a filter is active.
+  - Project count moved into a small floating bottom status pill with
+    `pb-20 md:pb-24` content clearance; cards use an auto-fill 16.5rem grid
+    (1/2/2/3/4 columns at 360/768/1024/1280/1600) with `min-w-0` and truncated
+    install commands.
+
+- [x] **Step 9 — project page: Markdown, media, links and info rail (done):**
+  - Detail header has no sidebar or `ThemeToggle`; saved theme still applies
+    through `BaseLayout`. Ordering in RTL puts `sudo98` (`dir="ltr"`) on the
+    physical left and the back link on the right using logical flow only.
+  - Optional long descriptions are sidecar `src/content/projects/<slug>.md`
+    (no frontmatter), read only through `data-provider.ts`. Raw HTML/scripts
+    and images are dropped; links are protocol-allowlisted; HTML is sanitized
+    again with `sanitize-html`. Markdown headings demote to `h3`/`h4`, and the
+    plain text feeds search (existing `description` boost 1) and JSON-LD.
+    Orphan Markdown files fail the build.
+  - Schema v2: `homepage` migrated to `links` (`website | docs | telegram |
+    donate`, one each, http/https only, Telegram host checked) and optional
+    `videos` accepts canonical Aparat/YouTube watch URLs only. Video embed URLs
+    are generated in trusted code; Aparat uses the verified official
+    `/video/video/embed/videohash/<id>/vt/frame` endpoint. Videos are
+    click-to-load islands (`youtube-nocookie.com` for YouTube) with a plain
+    watch link fallback.
+  - Hero icon row combines GitHub, optional links and copy-link with Persian
+    `title`/`aria-label`; categories and tags are separated; info rows hide
+    only `unknown`/empty values (negative warnings stay visible, needs-support
+    only when true). Markdown prose styles are token-only additions in
+    `global.css`; template, `CONTRIBUTING.md`, example, tests and `AGENTS.md`
+    updated.
+
 ## Phase 2 Backlog (do NOT build now)
 
 Existing Phase 2 scope remains: settings modal, theme-preset UI, shortcuts
@@ -484,3 +523,16 @@ modal, sidebar resize + dock left/right, and font/density options.
   minimal `404.astro` on `PageShell`, Persian-first `README.md`, and `.env*`
   gitignore rule with `!.env.example`. Phase 1 MVP is complete; still no
   commits/pushes made.
+- **Step 8 — done.** Layout + responsive pass: 4px-higher shared header row,
+  tighter `sudo98` gap, fixed toggle geometry, 1024px drawer breakpoint,
+  compact single-line filter rail, floating bottom project count with bottom
+  clearance, auto-fill card grid, and card overflow hardening. Verified
+  360/768/1024/1280/1600 viewports, toggle alignment open/collapsed with the
+  filter rail active, drawer open/close, and bottom status clearance. Checks
+  pass (50 tests).
+- **Step 9 — done.** Project page Markdown sidecars (safe renderer + sanitizer
+  + search/JSON-LD plain text), links/videos schema and normalized media,
+  click-to-load YouTube/Aparat embeds with plain watch fallback, icon-only link
+  row with Persian labels, categories/tags split, filtered info rail, header
+  without toggle/sidebar with brand on physical left. Template, contributing
+  docs, tests and AGENTS updated; default and base-path builds pass.

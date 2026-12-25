@@ -1,7 +1,9 @@
 name: Paqctl
 summary: ابزار مدیریت پروکسی برای عبور از فیلترینگ با پشتیبانی از Paqet و GFW-Knocker.
 repo: https://github.com/SamNet-dev/paqctl
-homepage: https://www.samnet.dev/
+links:
+  - type: website
+    url: https://www.samnet.dev/
 license: AGPL-3.0
 platforms: [linux, windows, macos]
 interfaces: [cli]

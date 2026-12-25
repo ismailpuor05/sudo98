@@ -2,12 +2,25 @@
 # Copy this file to src/content/projects/<slug>.yml and remove the leading "# ".
 # The file name (without .yml) is the project slug and must be lowercase kebab-case.
 # Only include facts you can verify from the upstream repository or docs.
+#
+# Optional long description: add src/content/projects/<slug>.md (same slug, no
+# frontmatter) with sanitized Markdown. See docs/project-description-example.md.
 
 # name: Project name
 # summary: One or two factual sentences in Persian.
-# description: Optional longer description in Persian.
 # repo: https://github.com/owner/repo
-# homepage: https://example.com            # optional
+# links:                                   # optional; at most one per type
+#   - type: website                        # website | docs | telegram | donate
+#     url: https://example.com
+#   - type: docs
+#     url: https://docs.example.com
+#   - type: telegram
+#     url: https://t.me/example            # must be an https://t.me/... URL
+#   - type: donate
+#     url: https://github.com/sponsors/owner
+# videos:                                  # optional; watch URLs only
+#   - https://www.youtube.com/watch?v=XXXXXXXXXXX
+#   - https://www.aparat.com/v/XXXXXXXXX
 # license: MIT                             # SPDX identifier from the repo
 # platforms: [linux, windows, macos, android, ios, web]
 # interfaces: [cli, tui, gui, web, library]

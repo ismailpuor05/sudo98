@@ -19,24 +19,28 @@ export default function CopyLinkButton() {
       if (timer.current !== null) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      /* clipboard may be blocked; leave the label unchanged */
+      /* clipboard may be blocked; leave the icon unchanged */
     }
   };
+
+  const label = copied ? 'لینک کپی شد' : 'کپی لینک این صفحه';
 
   return (
     <button
       type="button"
-      class="btn-outline"
+      class="icon-btn"
       onClick={copy}
-      title={copied ? 'لینک کپی شد' : 'کپی لینک این صفحه'}
-      aria-label={copied ? 'لینک کپی شد' : 'کپی لینک این صفحه'}
+      title={label}
+      aria-label={label}
     >
       {copied ? (
-        <Check size={14} strokeWidth={1.75} class="text-success" aria-hidden="true" />
+        <Check size={16} strokeWidth={1.75} class="text-success" aria-hidden="true" />
       ) : (
-        <Link2 size={14} strokeWidth={1.75} aria-hidden="true" />
+        <Link2 size={16} strokeWidth={1.75} aria-hidden="true" />
       )}
-      <span dir="auto">{copied ? 'کپی شد' : 'کپی لینک'}</span>
+      <span class="sr-only" role="status" aria-live="polite">
+        {copied ? 'لینک کپی شد' : ''}
+      </span>
     </button>
   );
 }

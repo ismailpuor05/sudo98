@@ -1,7 +1,9 @@
 name: Hezar
 summary: کتابخانهٔ جامع هوش مصنوعی فارسی برای متن، گفتار، تصویر و مدل‌های آماده.
 repo: https://github.com/hezarai/hezar
-homepage: https://hezarai.github.io/hezar/
+links:
+  - type: website
+    url: https://hezarai.github.io/hezar/
 license: Apache-2.0
 platforms: [linux, windows, macos]
 interfaces: [library]

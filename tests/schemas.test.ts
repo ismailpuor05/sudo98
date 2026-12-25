@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { projectSchema, videoUrlSchema } from '../src/lib/schemas.ts';
+
+const baseProject = {
+  name: 'Example',
+  summary: 'خلاصهٔ نمونه',
+  repo: 'https://github.com/example/repo',
+  license: 'MIT',
+  platforms: ['linux'],
+  topics: ['cli'],
+  persian_support: 'unknown',
+  works_in_iran: 'unknown',
+  iran_link: 'unknown',
+};
+
+function issueMessages(result: { success: boolean; error?: { issues: { message: string }[] } }) {
+  return result.success ? [] : (result.error?.issues.map((issue) => issue.message) ?? []);
+}
+
+test('accepts links, videos and fills optional defaults', () => {
+  const parsed = projectSchema.parse({
+    ...baseProject,
+    links: [
+      { type: 'website', url: 'https://example.com' },
+      { type: 'docs', url: 'http://example.com/docs' },
+      { type: 'telegram', url: 'https://t.me/example' },
+      { type: 'donate', url: 'https://github.com/sponsors/example' },
+    ],
+    videos: [
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ ',
+      'https://www.aparat.com/v/axylso9',
+    ],
+  });
+
+  assert.equal(parsed.links.length, 4);
+  assert.equal(parsed.videos.length, 2);
+  assert.equal(parsed.videos[0], 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  assert.equal(parsed.needs_support, false);
+
+  const defaults = projectSchema.parse(baseProject);
+  assert.deepEqual(defaults.links, []);
+  assert.deepEqual(defaults.videos, []);
+  assert.deepEqual(defaults.interfaces, []);
+  assert.deepEqual(defaults.installs, []);
+});
+
+test('rejects non-http URLs for repo links and support URLs', () => {
+  for (const key of ['repo', 'support_url'] as const) {
+    const result = projectSchema.safeParse({
+      ...baseProject,
+      [key]: 'javascript:alert(1)',
+    });
+    assert.equal(result.success, false, key);
+  }
+
+  const badLink = projectSchema.safeParse({
+    ...baseProject,
+    links: [{ type: 'website', url: 'data:text/html,<script>alert(1)</script>' }],
+  });
+  assert.equal(badLink.success, false);
+});
+
+test('rejects duplicate link types and invalid Telegram hosts', () => {
+  const duplicate = projectSchema.safeParse({
+    ...baseProject,
+    links: [
+      { type: 'website', url: 'https://example.com' },
+      { type: 'website', url: 'https://example.org' },
+    ],
+  });
+  assert.equal(duplicate.success, false);
+  assert.equal(
+    issueMessages(duplicate).some((message) => message.includes('Only one "website"')),
+    true,
+  );
+
+  const badTelegram = projectSchema.safeParse({
+    ...baseProject,
+    links: [{ type: 'telegram', url: 'https://example.com/telegram' }],
+  });
+  assert.equal(badTelegram.success, false);
+  assert.equal(
+    issueMessages(badTelegram).some((message) => message.includes('Telegram links')),
+    true,
+  );
+});
+
+test('rejects unsupported, non-canonical and duplicate videos', () => {
+  for (const value of [
+    'https://vimeo.com/123',
+    'https://www.youtube.com/embed/dQw4w9WgXcQ',
+    'javascript:alert(1)',
+  ]) {
+    assert.equal(videoUrlSchema.safeParse(value).success, false, value);
+  }
+
+  const duplicate = projectSchema.safeParse({
+    ...baseProject,
+    videos: [
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://youtu.be/dQw4w9WgXcQ',
+    ],
+  });
+  assert.equal(duplicate.success, false);
+  assert.equal(
+    issueMessages(duplicate).some((message) => message.includes('only be listed once')),
+    true,
+  );
+});
+
+test('keeps the existing primary install and support-note rules', () => {
+  const twoPrimaries = projectSchema.safeParse({
+    ...baseProject,
+    installs: [
+      { manager: 'npm', command: 'npm i one', primary: true },
+      { manager: 'pip', command: 'pip install one', primary: true },
+    ],
+  });
+  assert.equal(twoPrimaries.success, false);
+
+  const missingNote = projectSchema.safeParse({ ...baseProject, needs_support: true });
+  assert.equal(missingNote.success, false);
+});

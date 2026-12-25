@@ -66,7 +66,7 @@ export function buildProjectJsonLd(
     '@context': 'https://schema.org',
     '@type': 'SoftwareSourceCode',
     name: project.name,
-    description: project.description ?? project.summary,
+    description: project.long_description?.text ?? project.summary,
     codeRepository: project.repo,
   };
 

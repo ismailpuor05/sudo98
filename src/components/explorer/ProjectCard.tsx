@@ -1,8 +1,9 @@
-import { ExternalLink, Star } from 'lucide-preact';
+import { Globe, Star } from 'lucide-preact';
 import CopyCommandButton from '../CopyCommandButton';
 import GithubMark from '../icons/GithubMark';
 import { withBase } from '../../lib/url';
 import { formatNumber } from '../../lib/format';
+import { findProjectLink, projectLinkLabels } from '../../lib/project-links';
 import { pickPrimaryBadge } from '../../lib/project-detail';
 import type { Project } from '../../lib/types';
 
@@ -24,21 +25,22 @@ export default function ProjectCard({
   const badge = pickPrimaryBadge(project, iranLinkLabels, persianSupportLabels);
   const install = project.primary_install;
   const stats = project.stats;
+  const website = findProjectLink(project.links, 'website');
 
   return (
     <article
-      class={`card flex flex-col gap-3 ${
+      class={`card flex min-w-0 flex-col gap-3 ${
         highlighted ? 'border-focus ring-2 ring-focus' : ''
       }`}
       data-project={project.slug}
     >
-      <div class="flex flex-col gap-2">
+      <div class="flex min-w-0 flex-col gap-2">
         <div class="flex flex-wrap items-start justify-between gap-2">
           {/* Real anchor so middle-click opens the project page in a new tab. */}
           <a
             href={withBase(`p/${project.slug}`)}
             dir="auto"
-            class="min-w-0 text-lg font-bold text-fg transition-colors hover:underline"
+            class="min-w-0 break-words text-lg font-bold text-fg transition-colors hover:underline"
           >
             {project.name}
           </a>
@@ -59,7 +61,7 @@ export default function ProjectCard({
           )}
         </div>
 
-        <p dir="auto" class="text-sm text-fg-muted">
+        <p dir="auto" class="break-words text-sm text-fg-muted">
           {project.summary}
         </p>
 
@@ -82,15 +84,15 @@ export default function ProjectCard({
       </div>
 
       {install && (
-        <div class="code-block">
-          <code class="min-w-0 truncate text-fg" dir="ltr" title={install.command}>
+        <div class="code-block min-w-0 overflow-hidden">
+          <code class="min-w-0 flex-1 truncate text-fg" dir="ltr" title={install.command}>
             {install.command}
           </code>
           <CopyCommandButton command={install.command} manager={install.manager} />
         </div>
       )}
 
-      <div class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+      <div class="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
         <div class="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
           {stats?.stars != null && (
             <span class="inline-flex items-center gap-1" title="ستاره‌های گیت‌هاب">
@@ -113,16 +115,16 @@ export default function ProjectCard({
         </div>
 
         <div class="flex items-center gap-0.5">
-          {project.homepage && (
+          {website && (
             <a
-              href={project.homepage}
+              href={website.url}
               target="_blank"
               rel="noopener noreferrer"
               class="icon-btn"
-              title="وب‌سایت پروژه"
-              aria-label={`وب‌سایت ${project.name}`}
+              title={projectLinkLabels.website}
+              aria-label={`${projectLinkLabels.website} ${project.name}`}
             >
-              <ExternalLink size={15} strokeWidth={1.75} aria-hidden="true" />
+              <Globe size={15} strokeWidth={1.75} aria-hidden="true" />
             </a>
           )}
           {/* Real anchor so middle-click natively opens GitHub in a new tab. */}

@@ -1,16 +1,54 @@
 import { z } from 'zod';
+import { isTelegramUrl } from './project-links.ts';
 import {
   interfaceValues,
   iranLinkValues,
+  linkTypeValues,
   persianSupportValues,
   platformValues,
   roadmapStatusValues,
   worksInIranValues,
   type FacetMatch,
   type TaxonomyNode,
-} from './types';
+} from './types.ts';
+import { parseVideoUrl, videoKey } from './videos.ts';
 
 // ── Projects ────────────────────────────────────────────────────────────────
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+const httpUrlSchema = z
+  .url()
+  .refine(isHttpUrl, { message: 'URL must use http or https.' });
+
+const projectLinkSchema = z
+  .object({
+    type: z.enum(linkTypeValues),
+    url: httpUrlSchema,
+  })
+  .superRefine((link, ctx) => {
+    if (link.type === 'telegram' && !isTelegramUrl(link.url)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['url'],
+        message: 'Telegram links must be https://t.me/... URLs.',
+      });
+    }
+  });
+
+export const videoUrlSchema = z
+  .string()
+  .trim()
+  .refine((value) => parseVideoUrl(value) !== null, {
+    message: 'Video URL must be a canonical Aparat or YouTube watch URL.',
+  });
 
 export const installSchema = z.object({
   manager: z.string().min(1),
@@ -22,21 +60,21 @@ export const projectSchema = z
   .object({
     name: z.string().min(1),
     summary: z.string().min(1),
-    description: z.string().min(1).optional(),
-    repo: z.url(),
-    homepage: z.url().optional(),
+    repo: httpUrlSchema,
     license: z.string().min(1),
     platforms: z.array(z.enum(platformValues)).min(1),
     interfaces: z.array(z.enum(interfaceValues)).default([]),
     installs: z.array(installSchema).default([]),
     topics: z.array(z.string().min(1)).min(1),
     alternative_to: z.array(z.string().min(1)).default([]),
+    links: z.array(projectLinkSchema).default([]),
+    videos: z.array(videoUrlSchema).default([]),
     persian_support: z.enum(persianSupportValues),
     works_in_iran: z.enum(worksInIranValues),
     iran_link: z.enum(iranLinkValues),
     needs_support: z.boolean().default(false),
     support_note: z.string().min(1).optional(),
-    support_url: z.url().optional(),
+    support_url: httpUrlSchema.optional(),
   })
   .superRefine((project, ctx) => {
     const primaries = project.installs.filter((install) => install.primary);
@@ -54,6 +92,33 @@ export const projectSchema = z
         path: ['support_note'],
         message: 'support_note is required when needs_support is true.',
       });
+    }
+
+    const linkTypes = new Set<string>();
+    for (const [index, link] of project.links.entries()) {
+      if (linkTypes.has(link.type)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['links', index, 'type'],
+          message: `Only one "${link.type}" link is allowed per project.`,
+        });
+      }
+      linkTypes.add(link.type);
+    }
+
+    const videoKeys = new Set<string>();
+    for (const [index, value] of project.videos.entries()) {
+      const video = parseVideoUrl(value);
+      if (!video) continue;
+      const key = videoKey(video);
+      if (videoKeys.has(key)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['videos', index],
+          message: 'Each video may only be listed once.',
+        });
+      }
+      videoKeys.add(key);
     }
   });
 

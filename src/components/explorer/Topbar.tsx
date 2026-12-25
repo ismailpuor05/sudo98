@@ -1,5 +1,6 @@
 import { LayoutGrid, List, Menu, PanelLeftOpen, Shuffle } from 'lucide-preact';
 import ActiveFilters from './ActiveFilters';
+import { HEADER_OUTER, HEADER_ROW } from './layout';
 import type { SelectedFacetChip, SortKey } from '../../lib/filters';
 
 interface Props {
@@ -20,9 +21,9 @@ interface Props {
 /**
  * Slim sticky toolbar. Search lives in the Command Palette, so the topbar
  * keeps one compact row by default (collapse toggle/brand at the same x/y as
- * SidebarHeader + sort/view/random on the end side). The active chips row only
- * renders when at least one query/filter chip exists, adding zero height
- * otherwise.
+ * SidebarHeader via shared HEADER_OUTER / HEADER_ROW + sort/view/random on the
+ * end side). The single-line active chips rail only renders when at least one
+ * query/filter chip exists, adding zero height otherwise.
  */
 export default function Topbar({
   homeHref,
@@ -43,20 +44,20 @@ export default function Topbar({
       dir="ltr"
       class="sticky top-0 z-20 flex flex-col border-b border-border bg-canvas/90 backdrop-blur"
     >
-      <div class="px-4 py-1.5">
-        <div class="flex h-9 items-center gap-2.5">
+      <div class={HEADER_OUTER}>
+        <div class={HEADER_ROW}>
           <button
             type="button"
-            class={`icon-btn h-8 w-8 ${sidebarCollapsed ? 'inline-flex' : 'inline-flex md:hidden'}`}
+            class={`icon-btn h-8 w-8 ${sidebarCollapsed ? 'inline-flex' : 'inline-flex lg:hidden'}`}
             onClick={onToggleSidebar}
             title="باز و بسته کردن سایدبار (Ctrl+B)"
             aria-label="باز و بسته کردن سایدبار (Ctrl+B)"
           >
-            <Menu size={17} strokeWidth={1.75} class="md:hidden" aria-hidden="true" />
+            <Menu size={17} strokeWidth={1.75} class="lg:hidden" aria-hidden="true" />
             <PanelLeftOpen
               size={17}
               strokeWidth={1.75}
-              class="hidden md:block"
+              class="hidden lg:block"
               aria-hidden="true"
             />
           </button>
@@ -66,7 +67,7 @@ export default function Topbar({
             <a
               href={homeHref}
               dir="ltr"
-              class="hidden font-mono text-base font-bold text-fg md:inline-flex"
+              class="hidden font-mono text-base font-bold text-fg lg:inline-flex"
             >
               sudo98
             </a>
@@ -76,7 +77,7 @@ export default function Topbar({
           <div dir="rtl" class="flex min-w-0 flex-1 items-center justify-start gap-1.5">
             <select
               id="sort-select"
-              class="h-8 rounded-md border border-border bg-surface px-2 text-xs text-fg"
+              class="h-8 min-w-0 rounded-md border border-border bg-surface px-2 text-xs text-fg"
               aria-label="مرتب‌سازی"
               value={sort}
               onChange={(event) =>
@@ -134,7 +135,7 @@ export default function Topbar({
 
       {/* Only rendered when active; no empty row height when no chips exist. */}
       {chips.length > 0 && (
-        <div dir="rtl" class="min-w-0 border-t border-border px-4 py-1.5">
+        <div dir="rtl" class="min-w-0 border-t border-border px-4 py-1">
           <ActiveFilters chips={chips} onRemove={onRemoveChip} onClearAll={onClearAllChips} />
         </div>
       )}

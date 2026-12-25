@@ -12,8 +12,21 @@ Use the project submission form on `/submit` (once the site is running) to open 
 2. Use a lowercase kebab-case file name; it becomes the project slug.
 3. Fill in every field you can verify from the upstream repository or official docs.
 4. Remove the leading `# ` from the copied template lines and add the file.
-5. If you add a new topic id, add its Persian label under the `topics` group in `src/data/taxonomy.yml`.
-6. Run `pnpm check:design && pnpm astro check && pnpm build`.
+5. Optionally add a longer description in `src/content/projects/<slug>.md` using the **same slug** and **no frontmatter**. See `docs/project-description-example.md`.
+6. If you add a new topic id, add its Persian label under the `topics` group in `src/data/taxonomy.yml`.
+7. Run `pnpm check:design && pnpm astro check && pnpm test && pnpm build`.
+
+## Optional long description (Markdown)
+
+- The sidecar `<slug>.md` file is pure Markdown; do not add frontmatter or duplicate YAML fields there.
+- Supported: headings, paragraphs, emphasis, lists, blockquotes, tables, inline/fenced code, and links.
+- **Untrusted content:** raw HTML, scripts, iframes, images and event handlers are dropped. Links must use `http:`, `https:` or `mailto:` and open in a new tab with `rel="noopener noreferrer nofollow ugc"`.
+- A Markdown file without a matching `<slug>.yml` fails the build.
+
+## Optional links and videos
+
+- `links` accepts at most one entry per type: `website`, `docs`, `telegram`, `donate`. URLs must be `http:`/`https:`; `telegram` must be an `https://t.me/...` URL. The project page shows these as an icon row with Persian accessible labels.
+- `videos` accepts canonical watch URLs only: YouTube (`youtube.com/watch?v=...`, `youtu.be/...`, `youtube.com/shorts/...`) and Aparat (`aparat.com/v/<id>`). No embed code or iframe HTML belongs in project files. Videos are click-to-load with a plain watch link fallback; YouTube uses the privacy-enhanced `youtube-nocookie.com` embed domain.
 
 ## Review rules
 
@@ -36,7 +49,7 @@ Use the project submission form on `/submit` (once the site is running) to open 
 
 ```bash
 pnpm install
-pnpm check:design && pnpm astro check && pnpm build
+pnpm check:design && pnpm astro check && pnpm test && pnpm build
 ```
 
 If you cannot run the checks, say so in the PR description.

@@ -13,7 +13,6 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
   return {
     name: '',
     summary: '',
-    description: '',
     repo: '',
     license: '',
     platforms: [],
@@ -21,6 +20,9 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
     installs: [],
     topics: [],
     alternative_to: [],
+    links: [],
+    videos: [],
+    long_description: null,
     persian_support: 'unknown',
     works_in_iran: 'unknown',
     iran_link: 'unknown',
@@ -118,4 +120,23 @@ test('empty or whitespace query returns no results', () => {
 
   assert.deepEqual(searchProjectResults(index, '   '), []);
   assert.equal(searchProjectSlugs(index, '  '), null);
+});
+
+test('indexes the plain text of Markdown long descriptions at boost 1', () => {
+  const index = createProjectSearch([
+    makeProject({
+      slug: 'long',
+      name: 'Long',
+      summary: 'خلاصه',
+      long_description: {
+        html: '<p>موتور تشخیص گفتار</p>',
+        text: 'موتور تشخیص گفتار فارسی',
+      },
+    }),
+    makeProject({ slug: 'other', name: 'Other', summary: 'چیز دیگر' }),
+  ]);
+
+  assert.deepEqual(searchProjectResults(index, 'گفتار'), ['long']);
+  assert.deepEqual(searchProjectResults(index, 'تشخیص'), ['long']);
+  assert.equal(searchProjectResults(index, 'other').includes('long'), false);
 });
