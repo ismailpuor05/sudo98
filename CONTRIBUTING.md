@@ -28,6 +28,13 @@ Use the project submission form on `/submit` (once the site is running) to open 
 - `links` accepts at most one entry per type: `website`, `docs`, `telegram`, `donate`. URLs must be `http:`/`https:`; `telegram` must be an `https://t.me/...` URL. The project page shows these as an icon row with Persian accessible labels.
 - `videos` accepts canonical watch URLs only: YouTube (`youtube.com/watch?v=...`, `youtu.be/...`, `youtube.com/shorts/...`) and Aparat (`aparat.com/v/<id>`). No embed code or iframe HTML belongs in project files. Videos are click-to-load with a plain watch link fallback; YouTube uses the privacy-enhanced `youtube-nocookie.com` embed domain.
 
+## Licensing
+
+- Code in this repository is licensed under the [MIT License](./LICENSE) (`Copyright (c) 2026 sudo98 contributors`).
+- Project catalog data in `src/content/projects` and data files in `src/data` are licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+- Fonts in `public/fonts` keep their own SIL Open Font License 1.1 terms; see [`public/fonts/README.md`](./public/fonts/README.md).
+- By contributing code or data, you agree that it is provided under the corresponding license above.
+
 ## Review rules
 
 - **Real data only.** Stars, versions, release dates and install commands must come from the upstream repo or package registry. If something is unknown, use `unknown` or omit the optional field — never guess.

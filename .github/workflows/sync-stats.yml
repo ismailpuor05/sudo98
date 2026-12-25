@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: sync-stats
@@ -41,10 +42,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Commit stats only when real data changed
+        id: commit
         shell: bash
         run: |
           if git diff --quiet -- src/data/stats.json; then
             echo "stats.json unchanged; nothing to commit."
+            echo "committed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -58,6 +61,7 @@ jobs:
             if (count === 0) process.exit(1);
           " || {
             echo "::warning::src/data/stats.json has zero projects; skipping commit to keep previous stats."
+            echo "committed=false" >> "$GITHUB_OUTPUT"
             exit 0
           }
 
@@ -66,3 +70,12 @@ jobs:
           git add src/data/stats.json
           git commit -m "chore(data): sync GitHub stats"
           git push
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+
+      # Pushes made with GITHUB_TOKEN do not trigger push workflows, so dispatch
+      # deploy explicitly after a successful stats commit.
+      - name: Trigger deploy workflow
+        if: steps.commit.outputs.committed == 'true'
+        run: gh workflow run deploy.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
