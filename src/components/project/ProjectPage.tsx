@@ -25,9 +25,10 @@ interface Props {
 }
 
 /**
- * Project detail body (LTR grid): main column on the left and the GitHub-style
- * About panel on the right at lg+; below lg the panel moves under the main
- * column. The panel open state is shared with ProjectHeader and persisted.
+ * Project detail body (LTR): main column plus a flat About panel docked to
+ * the right edge at lg+, full viewport height below the header. Below lg the
+ * panel stacks under the main column as a flat full-width section. The panel
+ * open state is shared with ProjectHeader and persisted.
  */
 export default function ProjectPage({
   project,
@@ -40,13 +41,9 @@ export default function ProjectPage({
   const [aboutOpen] = useProjectAbout();
 
   return (
-    <div dir="ltr" class="flex min-w-0 flex-col gap-6">
-      <div
-        class={`grid min-w-0 gap-6 ${
-          aboutOpen ? 'lg:grid-cols-[minmax(0,1fr)_16rem]' : ''
-        }`}
-      >
-        <div class="flex min-w-0 flex-col gap-6">
+    <div dir="ltr" class="flex min-w-0 flex-1 flex-col lg:flex-row">
+      <div class="min-w-0 flex-1">
+        <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 md:px-6 md:py-8">
           <section class="flex min-w-0 flex-col gap-2">
             <h1 dir="auto" class="min-w-0 text-xl font-light text-fg">
               {project.name}
@@ -164,9 +161,9 @@ export default function ProjectPage({
             </section>
           )}
         </div>
-
-        {aboutOpen && <ProjectAbout about={about} />}
       </div>
+
+      {aboutOpen && <ProjectAbout about={about} />}
     </div>
   );
 }

@@ -11,10 +11,12 @@ interface Props {
   description: string;
   canonicalPath?: string;
   jsonLd?: object | null;
-  /** Use the wider catalog container (tags and project pages). */
+  /** Use the wider catalog container (tags pages). */
   wide?: boolean;
   /** Project pages render their own header row: title/actions + slash brand. */
   projectHeader?: boolean;
+  /** Let the page own its full-width layout (project page with docked panel). */
+  flush?: boolean;
 }
 
 const {
@@ -24,6 +26,7 @@ const {
   jsonLd = null,
   wide = false,
   projectHeader = false,
+  flush = false,
 } = Astro.props;
 
 const catalog = await getCatalog();
@@ -55,16 +58,19 @@ const sidebarProps = {
       {...sidebarProps}
     />
 
-    <main dir={projectHeader ? 'ltr' : 'rtl'} class="min-h-screen min-w-0 flex-1 bg-canvas">
+    <main
+      dir={projectHeader ? 'ltr' : 'rtl'}
+      class="flex min-h-screen min-w-0 flex-1 flex-col bg-canvas"
+    >
       {/* The shared sidebar island portals the matching toggle row here. */}
       <header
         dir="ltr"
-        class="sticky top-0 z-20 flex flex-col border-b border-border bg-canvas/90 backdrop-blur"
+        class="sticky top-0 z-20 flex shrink-0 flex-col border-b border-border bg-canvas/90 backdrop-blur"
       >
         {/* Same HEADER_OUTER/height as SidebarHeader so the toggle never shifts. */}
         <div class={HEADER_OUTER}>
           {projectHeader ? (
-            <div class="flex h-9 min-w-0 items-center gap-2">
+            <div class="flex h-9 w-full min-w-0 items-center gap-2">
               <div id="page-topbar-row" class="contents" />
               <slot name="header" />
             </div>
@@ -74,13 +80,17 @@ const sidebarProps = {
         </div>
       </header>
 
-      <div
-        class={`mx-auto flex w-full ${
-          wide ? 'max-w-5xl' : 'max-w-4xl'
-        } flex-col gap-5 px-4 py-6 md:px-5 md:py-8`}
-      >
+      {flush ? (
         <slot />
-      </div>
+      ) : (
+        <div
+          class={`mx-auto flex w-full ${
+            wide ? 'max-w-5xl' : 'max-w-4xl'
+          } flex-col gap-5 px-4 py-6 md:px-5 md:py-8`}
+        >
+          <slot />
+        </div>
+      )}
     </main>
   </div>
 </BaseLayout>

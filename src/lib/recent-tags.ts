@@ -9,12 +9,22 @@ export interface RecentTag {
 export const RECENT_TAGS_KEY = 'sudo98-recent-tags';
 export const MAX_RECENT_TAGS = 5;
 
+// Persian-support values are too generic as standalone recent rows (e.g.
+// «کامل»); exclude the whole taxonomy group from recents.
+const EXCLUDED_RECENT_GROUPS: ReadonlySet<string> = new Set(['persian-support']);
+
+export function isRecordableRecentTag(tag: RecentTag): boolean {
+  return !EXCLUDED_RECENT_GROUPS.has(tag.groupId);
+}
+
 /** Put the tag first, de-duplicate and keep at most `max` entries. */
 export function addRecentTag(
   list: readonly RecentTag[],
   tag: RecentTag,
   max: number = MAX_RECENT_TAGS,
 ): RecentTag[] {
+  if (!isRecordableRecentTag(tag)) return [...list];
+
   const without = list.filter(
     (item) => !(item.groupId === tag.groupId && item.nodeId === tag.nodeId),
   );
@@ -49,7 +59,10 @@ export function parseRecentTags(raw: string | null): RecentTag[] {
           groupId: (item as RecentTag).groupId,
           nodeId: (item as RecentTag).nodeId,
         };
-        if (!tags.some((t) => t.groupId === tag.groupId && t.nodeId === tag.nodeId)) {
+        if (
+          isRecordableRecentTag(tag) &&
+          !tags.some((t) => t.groupId === tag.groupId && t.nodeId === tag.nodeId)
+        ) {
           tags.push(tag);
         }
       }

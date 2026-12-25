@@ -1,12 +1,13 @@
 /**
  * Shared geometry for the explorer chrome.
  *
- * SidebarHeader and Topbar render the same toggle button at the same viewport
- * coordinates, so the control never moves when the sidebar opens or closes.
- * The 4px upward shift (pt-0.5 instead of py-1.5) is mirrored in both headers;
- * pb-2.5 keeps their total height unchanged.
+ * SidebarHeader, Topbar and the project header use the same 48px-tall wrapper
+ * and 36px row, with the row vertically centered inside the wrapper. The
+ * sidebar toggle therefore never shifts when the sidebar opens or closes, and
+ * header buttons are centered instead of clipped toward the top edge.
  */
 export const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
-export const HEADER_OUTER = 'px-4 pb-2.5 pt-0.5';
-export const HEADER_ROW = 'flex h-9 items-center gap-1.5';
+export const HEADER_HEIGHT = 'h-12';
+export const HEADER_OUTER = `flex ${HEADER_HEIGHT} items-center px-4`;
+export const HEADER_ROW = 'flex h-9 w-full min-w-0 items-center gap-1.5';

@@ -94,9 +94,9 @@ export default function ProjectAbout({ about }: Props) {
     <aside
       id="project-about"
       aria-label="درباره"
-      class="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4 lg:sticky lg:top-16 lg:self-start"
+      class="flex min-w-0 flex-col border-t border-border bg-sidebar lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:w-64 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-s lg:border-t-0"
     >
-      <section class="flex flex-col gap-3">
+      <section class="flex flex-col gap-3 p-4">
         <h2 class="text-base font-bold text-fg">درباره</h2>
 
         {about.links.length > 0 && (
@@ -116,86 +116,88 @@ export default function ProjectAbout({ about }: Props) {
       </section>
 
       {hasFacts && (
-        <dl class="flex flex-col gap-3 border-t border-border pt-3 text-sm">
-          <div class="flex items-center justify-between gap-2">
-            <dt class="inline-flex items-center gap-1.5 text-xs text-fg-muted">
-              <Scale size={14} strokeWidth={1.75} aria-hidden="true" />
-              مجوز
-            </dt>
-            <dd class="min-w-0 truncate font-mono text-xs text-fg" dir="ltr">
-              {about.license}
-            </dd>
-          </div>
-
-          {about.stars !== null && (
+        <section class="border-t border-border p-4">
+          <dl class="flex flex-col gap-3 text-sm">
             <div class="flex items-center justify-between gap-2">
               <dt class="inline-flex items-center gap-1.5 text-xs text-fg-muted">
-                <Star
-                  size={14}
-                  strokeWidth={1.75}
-                  class="text-accent-text"
-                  aria-hidden="true"
-                />
-                ستاره‌های گیت‌هاب
+                <Scale size={14} strokeWidth={1.75} aria-hidden="true" />
+                مجوز
               </dt>
-              <dd class="font-mono text-xs text-fg" dir="ltr">
-                {formatNumber(about.stars)}
+              <dd class="min-w-0 truncate font-mono text-xs text-fg" dir="ltr">
+                {about.license}
               </dd>
             </div>
-          )}
 
-          {(about.latestVersion !== null || releaseDate !== null) && (
-            <div class="flex items-start justify-between gap-2">
-              <dt class="shrink-0 text-xs text-fg-muted">آخرین انتشار</dt>
-              <dd class="flex min-w-0 flex-col items-end gap-0.5 text-end">
-                {about.latestVersion && (
-                  <span class="max-w-full truncate font-mono text-xs text-fg" dir="ltr">
-                    {about.latestVersion}
-                  </span>
-                )}
-                {releaseDate && (
-                  <span class="font-mono text-xs text-fg-muted" dir="ltr">
-                    {releaseDate}
-                  </span>
-                )}
-              </dd>
-            </div>
-          )}
+            {about.stars !== null && (
+              <div class="flex items-center justify-between gap-2">
+                <dt class="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+                  <Star
+                    size={14}
+                    strokeWidth={1.75}
+                    class="text-accent-text"
+                    aria-hidden="true"
+                  />
+                  ستاره‌های گیت‌هاب
+                </dt>
+                <dd class="font-mono text-xs text-fg" dir="ltr">
+                  {formatNumber(about.stars)}
+                </dd>
+              </div>
+            )}
 
-          {about.platforms.length > 0 && (
-            <div class="flex items-start justify-between gap-2">
-              <dt class="shrink-0 text-xs text-fg-muted">پلتفرم‌ها</dt>
-              <dd
-                class="flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5 text-xs"
-                dir="ltr"
-              >
-                {about.platforms.map((platform, index) => (
-                  <span key={platform.id} class="inline-flex items-center gap-1.5">
-                    {index > 0 && (
-                      <span aria-hidden="true" class="text-fg-muted">
-                        ·
-                      </span>
-                    )}
-                    {platform.href ? (
-                      <a
-                        href={platform.href}
-                        class="text-fg-muted transition-colors hover:text-fg hover:underline"
-                      >
-                        {platform.label}
-                      </a>
-                    ) : (
-                      <span class="text-fg-muted">{platform.label}</span>
-                    )}
-                  </span>
-                ))}
-              </dd>
-            </div>
-          )}
-        </dl>
+            {(about.latestVersion !== null || releaseDate !== null) && (
+              <div class="flex items-start justify-between gap-2">
+                <dt class="shrink-0 text-xs text-fg-muted">آخرین انتشار</dt>
+                <dd class="flex min-w-0 flex-col items-end gap-0.5 text-end">
+                  {about.latestVersion && (
+                    <span class="max-w-full truncate font-mono text-xs text-fg" dir="ltr">
+                      {about.latestVersion}
+                    </span>
+                  )}
+                  {releaseDate && (
+                    <span class="font-mono text-xs text-fg-muted" dir="ltr">
+                      {releaseDate}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            )}
+
+            {about.platforms.length > 0 && (
+              <div class="flex items-start justify-between gap-2">
+                <dt class="shrink-0 text-xs text-fg-muted">پلتفرم‌ها</dt>
+                <dd
+                  class="flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5 text-xs"
+                  dir="ltr"
+                >
+                  {about.platforms.map((platform, index) => (
+                    <span key={platform.id} class="inline-flex items-center gap-1.5">
+                      {index > 0 && (
+                        <span aria-hidden="true" class="text-fg-muted">
+                          ·
+                        </span>
+                      )}
+                      {platform.href ? (
+                        <a
+                          href={platform.href}
+                          class="text-fg-muted transition-colors hover:text-fg hover:underline"
+                        >
+                          {platform.label}
+                        </a>
+                      ) : (
+                        <span class="text-fg-muted">{platform.label}</span>
+                      )}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </section>
       )}
 
       {about.needsSupport && (
-        <section class="flex flex-col gap-2 border-t border-border pt-3">
+        <section class="flex flex-col gap-2 border-t border-border p-4">
           <a
             href={withBase('needs-support')}
             class="badge badge-help w-fit"
@@ -223,7 +225,7 @@ export default function ProjectAbout({ about }: Props) {
       )}
 
       {hasIranInfo && (
-        <section class="flex flex-col gap-3 border-t border-border pt-3">
+        <section class="flex flex-col gap-3 border-t border-border p-4">
           {about.iranLink && (
             <div class="flex flex-wrap gap-1.5">
               <Chip chip={about.iranLink} />
@@ -233,7 +235,7 @@ export default function ProjectAbout({ about }: Props) {
           {about.worksInIranWarning && (
             <div
               role="note"
-              class="flex items-start gap-2 rounded-md border border-border bg-warning-bg px-3 py-2 text-xs text-warning"
+              class="flex items-start gap-2 border-s-2 border-warning ps-2 text-xs text-warning"
             >
               <TriangleAlert
                 size={14}

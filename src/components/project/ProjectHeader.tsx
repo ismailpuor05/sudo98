@@ -341,7 +341,7 @@ export default function ProjectHeader({ name, summary, repoUrl, reportUrl }: Pro
           </button>
           <button
             type="button"
-            class="btn-outline h-8 px-2.5"
+            class="icon-btn h-8 w-8"
             title={aboutOpen ? 'بستن پنل جزئیات' : 'نمایش پنل جزئیات'}
             aria-label={aboutOpen ? 'بستن پنل جزئیات' : 'نمایش پنل جزئیات'}
             aria-expanded={aboutOpen}
@@ -349,13 +349,10 @@ export default function ProjectHeader({ name, summary, repoUrl, reportUrl }: Pro
             onClick={() => setAboutOpen(!aboutOpen)}
           >
             {aboutOpen ? (
-              <PanelRightClose size={15} strokeWidth={1.75} aria-hidden="true" />
+              <PanelRightClose size={16} strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <PanelRightOpen size={15} strokeWidth={1.75} aria-hidden="true" />
+              <PanelRightOpen size={16} strokeWidth={1.75} aria-hidden="true" />
             )}
-            <span class="hidden sm:inline" dir="auto">
-              جزئیات
-            </span>
           </button>
         </div>
       </div>
