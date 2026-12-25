@@ -7,6 +7,7 @@ import type { CatalogView } from './url-state';
 export const VIEW_STORAGE_KEY = 'sudo98-view';
 export const SIDEBAR_STORAGE_KEY = 'sudo98-sidebar-collapsed';
 export const SIDEBAR_WIDTH_STORAGE_KEY = 'sudo98-sidebar-width';
+export const PROJECT_ABOUT_STORAGE_KEY = 'sudo98-project-about-open';
 
 export const SIDEBAR_WIDTH_MIN = 234;
 export const SIDEBAR_WIDTH_MAX = 500;
@@ -44,6 +45,18 @@ export function readStoredView(): CatalogView | null {
 
 export function saveStoredView(view: CatalogView): void {
   writeItem(VIEW_STORAGE_KEY, view);
+}
+
+/** Saved About-panel open state on project pages; null means first visit. */
+export function readStoredAboutOpen(): boolean | null {
+  const value = readItem(PROJECT_ABOUT_STORAGE_KEY);
+  if (value === '1') return true;
+  if (value === '0') return false;
+  return null;
+}
+
+export function saveStoredAboutOpen(open: boolean): void {
+  writeItem(PROJECT_ABOUT_STORAGE_KEY, open ? '1' : '0');
 }
 
 export function readStoredSidebarCollapsed(): boolean | null {

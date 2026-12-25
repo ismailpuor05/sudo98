@@ -2,8 +2,19 @@
 // Astro/Preact imports so they can be unit-tested with Node's native runner.
 
 // Explicit .ts extension so Node's test runner can load this module directly.
+import { projectLinkLabels } from './project-links.ts';
 import { buildTagHref } from './url-state.ts';
-import type { Install, Interface, Project, Taxonomy, TaxonomyNode } from './types';
+import {
+  linkTypeValues,
+  type Install,
+  type Interface,
+  type IranLink,
+  type LinkType,
+  type Platform,
+  type Project,
+  type Taxonomy,
+  type TaxonomyNode,
+} from './types.ts';
 
 /** Persian labels for interfaces (interfaces have no standalone taxonomy group). */
 export const interfaceLabels: Record<Interface, string> = {
@@ -12,6 +23,27 @@ export const interfaceLabels: Record<Interface, string> = {
   gui: 'GUI',
   web: 'وب',
   library: 'کتابخانه',
+  font: 'فونت',
+};
+
+/** Short platform names shown in one compact line on the project About panel. */
+export const platformShortLabels: Record<Platform, string> = {
+  linux: 'Linux',
+  windows: 'Windows',
+  macos: 'macOS',
+  android: 'Android',
+  ios: 'iOS',
+  web: 'Web',
+};
+
+/**
+ * Short Persian tags for verified iran_link values. `general` and `unknown`
+ * are intentionally hidden from the About panel.
+ */
+export const iranLinkShortLabels: Partial<Record<IranLink, string>> = {
+  iranian_made: 'ایرانی',
+  iranian_contributors: 'مشارکت ایرانی',
+  serves_iranians: 'برای ایرانیان',
 };
 
 export interface PrimaryBadge {
@@ -97,15 +129,155 @@ export function resolveTagHref(
 }
 
 
+export interface RepoOwner {
+  name: string;
+  /** GitHub profile URL when the repository is hosted on github.com. */
+  url: string | null;
+}
+
+/** Owner/login parsed from a repository URL; never guesses missing segments. */
+export function getRepoOwner(repo: string): RepoOwner | null {
+  try {
+    const url = new URL(repo);
+    const segments = url.pathname.split('/').filter(Boolean);
+    if (segments.length < 2) return null;
+    const name = decodeURIComponent(segments[0]);
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    return {
+      name,
+      url: host === 'github.com' ? `https://github.com/${encodeURIComponent(name)}` : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Telegram share intent URL with the page URL and title encoded safely. */
+export function buildTelegramShareUrl(pageUrl: string, text: string): string {
+  return `https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(text)}`;
+}
+
+/** Env-gated "report outdated" GitHub issue link; null without PUBLIC_REPO_URL. */
+export function buildOutdatedReportUrl(
+  repoBase: string | null,
+  project: Pick<Project, 'name' | 'slug' | 'repo'>,
+  base = '/',
+): string | null {
+  const trimmed = repoBase?.trim().replace(/\/+$/, '');
+  if (!trimmed) return null;
+
+  const pageBase = base.endsWith('/') ? base : `${base}/`;
+  const title = `اطلاعات پروژهٔ ${project.name} قدیمی یا نادرست است`;
+  const body = [
+    `پروژه: ${project.name}`,
+    `نشانی مخزن: ${project.repo}`,
+    `صفحهٔ پروژه: ${pageBase}p/${project.slug}`,
+    '',
+    'چه اطلاعاتی قدیمی یا نادرست است؟',
+  ].join('\n');
+
+  return `${trimmed}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+}
+
+export interface AboutChip {
+  id: string;
+  label: string;
+  href: string | null;
+}
+
+export interface AboutLink {
+  type: LinkType;
+  label: string;
+  url: string;
+}
+
+export interface ProjectAboutLabels {
+  topics: Record<string, string>;
+  alternatives: Record<string, string>;
+}
+
+export interface ProjectAboutData {
+  links: AboutLink[];
+  topics: AboutChip[];
+  platforms: AboutChip[];
+  alternatives: AboutChip[];
+  license: string;
+  stars: number | null;
+  latestVersion: string | null;
+  releasedAt: string | null;
+  iranLink: AboutChip | null;
+  worksInIranWarning: { href: string | null } | null;
+  needsSupport: { note?: string; supportUrl?: string } | null;
+}
+
+function cleanText(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
+function chipFor(
+  taxonomy: Taxonomy,
+  groupId: string,
+  id: string,
+  labels: Record<string, string>,
+  base?: string,
+): AboutChip {
+  return {
+    id,
+    label: labels[id] ?? id,
+    href: resolveTagHref(taxonomy, groupId, id, base),
+  };
+}
+
 /**
- * GitHub primary language for the header chip. Font projects hide the chip
- * because their repository language (TypeScript tooling) is not what users
- * install or use.
+ * GitHub-style About panel model. Unknown/empty facts stay null; known
+ * negative facts such as works_in_iran "no" remain visible. `general` and
+ * `unknown` iran_link values stay hidden, and no persian_support chip is shown.
  */
-export function projectLanguage(project: Project): string | null {
-  if (project.topics.includes('fonts')) return null;
-  const language = project.stats?.language?.trim();
-  return language || null;
+export function buildProjectAbout(
+  project: Project,
+  taxonomy: Taxonomy,
+  labels: ProjectAboutLabels,
+  base?: string,
+): ProjectAboutData {
+  const links = linkTypeValues.flatMap((type): AboutLink[] => {
+    const link = project.links.find((candidate) => candidate.type === type);
+    return link ? [{ type, label: projectLinkLabels[type], url: link.url }] : [];
+  });
+
+  const stats = project.stats;
+  const iranLinkLabel = iranLinkShortLabels[project.iran_link];
+
+  return {
+    links,
+    topics: project.topics.map((id) => chipFor(taxonomy, 'topics', id, labels.topics, base)),
+    platforms: project.platforms.map((id) => ({
+      id,
+      label: platformShortLabels[id] ?? id,
+      href: resolveTagHref(taxonomy, 'platform', id, base),
+    })),
+    alternatives: project.alternative_to.map((id) =>
+      chipFor(taxonomy, 'alternatives', id, labels.alternatives, base),
+    ),
+    license: project.license,
+    stars: stats?.stars ?? null,
+    latestVersion: cleanText(stats?.latest_version),
+    releasedAt: cleanText(stats?.released_at),
+    iranLink: iranLinkLabel
+      ? {
+          id: project.iran_link,
+          label: iranLinkLabel,
+          href: resolveTagHref(taxonomy, 'iran-link', project.iran_link, base),
+        }
+      : null,
+    worksInIranWarning:
+      project.works_in_iran === 'no'
+        ? { href: resolveTagHref(taxonomy, 'works-in-iran', 'no', base) }
+        : null,
+    needsSupport: project.needs_support
+      ? { note: project.support_note, supportUrl: project.support_url }
+      : null,
+  };
 }
 
 /** Primary install first, then secondary commands in their authored order. */

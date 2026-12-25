@@ -22,6 +22,8 @@ interface Props {
   submitHref: string;
   repoHref: string | null;
   contributingHref: string | null;
+  /** Project pages show "sudo98 /" before the title in collapsed/drawer mode. */
+  slashBrand?: boolean;
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -46,6 +48,7 @@ export default function WorkspaceSidebar({
   submitHref,
   repoHref,
   contributingHref,
+  slashBrand = false,
 }: Props) {
   const { collapsed, drawerOpen, setDrawerOpen, toggleSidebar, closeSidebar } =
     useSidebarVisibility();
@@ -187,6 +190,7 @@ export default function WorkspaceSidebar({
             homeHref={homeHref}
             sidebarCollapsed={collapsed}
             onToggleSidebar={toggleSidebar}
+            slashBrand={slashBrand}
           />,
           topbarSlot,
         )}

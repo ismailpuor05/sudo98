@@ -23,7 +23,7 @@
 #   - https://www.aparat.com/v/XXXXXXXXX
 # license: MIT                             # SPDX identifier from the repo
 # platforms: [linux, windows, macos, android, ios, web]
-# interfaces: [cli, tui, gui, web, library]
+# interfaces: [cli, tui, gui, web, library, font]
 # installs:
 #   - manager: npm                         # npm | yarn | pip | uv | nuget | script | cargo | go | winget | pacman | aur | apt | dnf | f-droid
 #     command: npm install example
@@ -34,7 +34,8 @@
 #     primary: false
 #     os: [linux]
 #     script_url: https://example.com/install.sh   # required for script installs
-#     label: Optional tab label            # optional; e.g. client-only script
+#     tab: Optional shared tab key        # e.g. dnf groups multiple dnf commands in one tab
+#     label: Optional command comment      # short # comment inside the terminal (English for grouped tabs)
 #     guide_label: Optional guide label    # optional; must be paired with guide_url
 #     guide_url: https://example.com/docs  # optional; e.g. Docker instructions
 # topics: [persian, nlp]                   # topic ids; add labels in src/data/taxonomy.yml

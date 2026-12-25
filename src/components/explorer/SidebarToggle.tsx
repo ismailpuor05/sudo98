@@ -4,6 +4,8 @@ interface Props {
   homeHref: string;
   sidebarCollapsed: boolean;
   onToggleSidebar: () => void;
+  /** Project header variant: "sudo98 /" link in collapsed/drawer mode. */
+  slashBrand?: boolean;
 }
 
 /**
@@ -15,6 +17,7 @@ export default function SidebarToggle({
   homeHref,
   sidebarCollapsed,
   onToggleSidebar,
+  slashBrand = false,
 }: Props) {
   return (
     <>
@@ -34,14 +37,30 @@ export default function SidebarToggle({
         />
       </button>
 
-      {sidebarCollapsed && (
+      {slashBrand ? (
         <a
           href={homeHref}
           dir="ltr"
-          class="hidden font-mono text-base font-bold text-fg lg:inline-flex"
+          title="بازگشت به صفحهٔ اصلی"
+          class={`${
+            sidebarCollapsed ? 'inline-flex' : 'inline-flex lg:hidden'
+          } shrink-0 items-center gap-1 font-mono text-sm font-bold text-fg transition-colors hover:underline`}
         >
-          sudo98
+          <span>sudo98</span>
+          <span class="font-normal text-fg-muted" aria-hidden="true">
+            /
+          </span>
         </a>
+      ) : (
+        sidebarCollapsed && (
+          <a
+            href={homeHref}
+            dir="ltr"
+            class="hidden font-mono text-base font-bold text-fg lg:inline-flex"
+          >
+            sudo98
+          </a>
+        )
       )}
     </>
   );

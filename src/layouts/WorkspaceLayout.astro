@@ -13,6 +13,8 @@ interface Props {
   jsonLd?: object | null;
   /** Use the wider catalog container (tags and project pages). */
   wide?: boolean;
+  /** Project pages render their own header row: title/actions + slash brand. */
+  projectHeader?: boolean;
 }
 
 const {
@@ -21,6 +23,7 @@ const {
   canonicalPath = '',
   jsonLd = null,
   wide = false,
+  projectHeader = false,
 } = Astro.props;
 
 const catalog = await getCatalog();
@@ -34,6 +37,7 @@ const sidebarProps = {
   submitHref: withBase('submit'),
   repoHref: repoUrl,
   contributingHref: repoLink('blob/HEAD/CONTRIBUTING.md'),
+  slashBrand: projectHeader,
 };
 ---
 
@@ -51,14 +55,22 @@ const sidebarProps = {
       {...sidebarProps}
     />
 
-    <main dir="rtl" class="min-h-screen min-w-0 flex-1 bg-canvas">
+    <main dir={projectHeader ? 'ltr' : 'rtl'} class="min-h-screen min-w-0 flex-1 bg-canvas">
       {/* The shared sidebar island portals the matching toggle row here. */}
       <header
         dir="ltr"
         class="sticky top-0 z-20 flex flex-col border-b border-border bg-canvas/90 backdrop-blur"
       >
+        {/* Same HEADER_OUTER/height as SidebarHeader so the toggle never shifts. */}
         <div class={HEADER_OUTER}>
-          <div id="page-topbar-row" class={HEADER_ROW}></div>
+          {projectHeader ? (
+            <div class="flex h-9 min-w-0 items-center gap-2">
+              <div id="page-topbar-row" class="contents" />
+              <slot name="header" />
+            </div>
+          ) : (
+            <div id="page-topbar-row" class={HEADER_ROW}></div>
+          )}
         </div>
       </header>
 

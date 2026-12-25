@@ -57,6 +57,7 @@ export const installSchema = z
     command: z.string().min(1),
     primary: z.boolean().default(false),
     os: z.array(z.enum(installOsValues)).min(1),
+    tab: z.string().min(1).optional(),
     label: z.string().min(1).optional(),
     script_url: httpUrlSchema.optional(),
     guide_label: z.string().min(1).optional(),

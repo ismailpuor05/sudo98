@@ -6,7 +6,7 @@ links:
     url: https://rastikerdar.github.io/vazirmatn/
 license: OFL-1.1
 platforms: [linux, windows, macos, android, ios, web]
-interfaces: [library]
+interfaces: [font]
 installs:
   - manager: npm
     command: npm install vazirmatn
@@ -24,12 +24,14 @@ installs:
     command: dnf install vazirmatn-vf-fonts
     primary: false
     os: [linux]
-    label: dnf (نسخهٔ اصلی)
+    tab: dnf
+    label: Main variable font package
   - manager: dnf
     command: dnf install vazirmatn-fonts-all
     primary: false
     os: [linux]
-    label: dnf (همهٔ نسخه‌ها)
+    tab: dnf
+    label: All variants
 topics: [fonts, persian]
 alternative_to: [IRANSans]
 persian_support: full

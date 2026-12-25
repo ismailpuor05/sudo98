@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildOutdatedReportUrl,
+  buildProjectAbout,
+  buildTelegramShareUrl,
   getRelatedProjects,
+  getRepoOwner,
   hasKnownInfoValue,
+  interfaceLabels,
   orderInstalls,
   pickPrimaryBadge,
-  projectLanguage,
   resolveTagHref,
 } from '../src/lib/project-detail.ts';
 import type { Install, Project, Taxonomy } from '../src/lib/types.ts';
@@ -156,25 +160,263 @@ test('info rows hide only empty and unknown values, not negative warnings', () =
   assert.equal(hasKnownInfoValue('partial'), true);
 });
 
-test('projectLanguage hides the language chip for font projects', () => {
+test('font is a known interface label', () => {
+  assert.equal(interfaceLabels.font, 'فونت');
+});
+
+test('getRepoOwner parses the repository owner and only links GitHub profiles', () => {
+  assert.deepEqual(getRepoOwner('https://github.com/example/repo'), {
+    name: 'example',
+    url: 'https://github.com/example',
+  });
+  assert.deepEqual(getRepoOwner('https://www.github.com/acme/tool/'), {
+    name: 'acme',
+    url: 'https://github.com/acme',
+  });
+  assert.deepEqual(getRepoOwner('https://gitlab.com/team/project'), {
+    name: 'team',
+    url: null,
+  });
+  assert.equal(getRepoOwner('https://github.com/only-owner'), null);
+  assert.equal(getRepoOwner('not a url'), null);
+});
+
+test('buildTelegramShareUrl encodes the page URL and text', () => {
+  assert.equal(
+    buildTelegramShareUrl('https://example.com/p/demo?a=1', 'Demo & Friends'),
+    'https://t.me/share/url?url=https%3A%2F%2Fexample.com%2Fp%2Fdemo%3Fa%3D1&text=Demo%20%26%20Friends',
+  );
+});
+
+test('buildOutdatedReportUrl is env-gated and prefills the issue title/body', () => {
+  const project = makeProject({
+    slug: 'demo',
+    name: 'Demo',
+    repo: 'https://github.com/example/demo',
+  });
+
+  assert.equal(buildOutdatedReportUrl(null, project), null);
+  assert.equal(buildOutdatedReportUrl('   ', project), null);
+
+  const report = buildOutdatedReportUrl('https://github.com/acme/sudo98/', project, '/sudo98/');
+  assert.ok(report);
+  const url = new URL(report);
+  assert.equal(url.origin + url.pathname, 'https://github.com/acme/sudo98/issues/new');
+  assert.equal(url.searchParams.get('title'), 'اطلاعات پروژهٔ Demo قدیمی یا نادرست است');
+  const body = url.searchParams.get('body') ?? '';
+  assert.ok(body.includes('https://github.com/example/demo'));
+  assert.ok(body.includes('/sudo98/p/demo'));
+});
+
+const aboutTaxonomy: Taxonomy = {
+  groups: [
+    {
+      id: 'platform',
+      label: 'پلتفرم',
+      param: 'platform',
+      kind: 'tree',
+      nodes: [
+        { id: 'linux', label: 'لینوکس', match: { platforms: ['linux'] } },
+        { id: 'windows', label: 'ویندوز', match: { platforms: ['windows'] } },
+        { id: 'macos', label: 'مک', match: { platforms: ['macos'] } },
+        { id: 'android', label: 'اندروید', match: { platforms: ['android'] } },
+        { id: 'ios', label: 'iOS', match: { platforms: ['ios'] } },
+        { id: 'web', label: 'وب', match: { platforms: ['web'] } },
+      ],
+    },
+    {
+      id: 'topics',
+      label: 'موضوع',
+      param: 'topic',
+      kind: 'tree',
+      nodes: [{ id: 'persian', label: 'فارسی', match: { topics: ['persian'] } }],
+    },
+    {
+      id: 'alternatives',
+      label: 'جایگزین برای',
+      param: 'alt',
+      kind: 'tree',
+      nodes: [
+        {
+          id: 'react-datepicker',
+          label: 'react-datepicker',
+          match: { alternative_to: ['react-datepicker'] },
+        },
+      ],
+    },
+    {
+      id: 'iran-link',
+      label: 'ارتباط با ایران',
+      param: 'iran_link',
+      kind: 'tree',
+      nodes: [
+        { id: 'iranian_made', label: 'ساخته‌شده در ایران', match: { iran_link: ['iranian_made'] } },
+        {
+          id: 'iranian_contributors',
+          label: 'مشارکت‌کنندگان ایرانی',
+          match: { iran_link: ['iranian_contributors'] },
+        },
+        {
+          id: 'serves_iranians',
+          label: 'برای کاربران ایرانی',
+          match: { iran_link: ['serves_iranians'] },
+        },
+        { id: 'general', label: 'عمومی', match: { iran_link: ['general'] } },
+      ],
+    },
+    {
+      id: 'persian-support',
+      label: 'پشتیبانی فارسی',
+      param: 'persian',
+      kind: 'tree',
+      nodes: [
+        { id: 'full', label: 'کامل', match: { persian_support: ['full'] } },
+        { id: 'none', label: 'ندارد', match: { persian_support: ['none'] } },
+      ],
+    },
+    {
+      id: 'works-in-iran',
+      label: 'کارکرد در ایران',
+      param: 'iran',
+      kind: 'tree',
+      nodes: [
+        { id: 'yes', label: 'بله', match: { works_in_iran: ['yes'] } },
+        { id: 'no', label: 'خیر', match: { works_in_iran: ['no'] } },
+      ],
+    },
+  ],
+};
+
+const aboutLabels = {
+  topics: { persian: 'فارسی' },
+  alternatives: { 'react-datepicker': 'react-datepicker' },
+};
+
+test('buildProjectAbout keeps links, chips and known negative facts visible', () => {
   const stats = {
-    repo: 'example/repo',
-    stars: 10,
+    repo: 'example/demo',
+    stars: 42,
     language: 'TypeScript',
-    latest_version: null,
-    released_at: null,
+    latest_version: 'v1.2.3',
+    released_at: '2026-11-15T10:00:00Z',
     pushed_at: null,
     archived: false,
     fetched_at: '2026-12-20T00:00:00Z',
   };
+  const about = buildProjectAbout(
+    makeProject({
+      slug: 'demo',
+      name: 'Demo',
+      license: 'MIT',
+      platforms: ['linux', 'windows', 'web'],
+      topics: ['persian'],
+      alternative_to: ['react-datepicker'],
+      iran_link: 'iranian_made',
+      persian_support: 'none',
+      works_in_iran: 'no',
+      needs_support: true,
+      support_note: 'کمک لازم است',
+      support_url: 'https://example.com/support',
+      links: [
+        { type: 'donate', url: 'https://example.com/donate' },
+        { type: 'website', url: 'https://example.com' },
+      ],
+      stats,
+    }),
+    aboutTaxonomy,
+    aboutLabels,
+    '/sudo98/',
+  );
 
-  assert.equal(
-    projectLanguage(makeProject({ slug: 'font', topics: ['fonts'], stats })),
-    null,
+  assert.deepEqual(
+    about.links.map((link) => link.type),
+    ['website', 'donate'],
   );
-  assert.equal(
-    projectLanguage(makeProject({ slug: 'code', topics: ['cli'], stats })),
-    'TypeScript',
+  assert.equal(about.topics[0]?.href, '/sudo98/?topic=persian');
+  assert.deepEqual(about.platforms, [
+    { id: 'linux', label: 'Linux', href: '/sudo98/?platform=linux' },
+    { id: 'windows', label: 'Windows', href: '/sudo98/?platform=windows' },
+    { id: 'web', label: 'Web', href: '/sudo98/?platform=web' },
+  ]);
+  assert.equal(about.alternatives[0]?.href, '/sudo98/?alt=react-datepicker');
+  assert.deepEqual(about.iranLink, {
+    id: 'iranian_made',
+    label: 'ایرانی',
+    href: '/sudo98/?iran_link=iranian_made',
+  });
+  assert.equal(Object.hasOwn(about, 'persianSupport'), false);
+  assert.deepEqual(about.worksInIranWarning, { href: '/sudo98/?iran=no' });
+  assert.deepEqual(about.needsSupport, {
+    note: 'کمک لازم است',
+    supportUrl: 'https://example.com/support',
+  });
+  assert.equal(about.stars, 42);
+  assert.equal(about.latestVersion, 'v1.2.3');
+  assert.equal(about.releasedAt, '2026-11-15T10:00:00Z');
+});
+
+test('buildProjectAbout hides unknown or empty facts and yes/unknown works_in_iran', () => {
+  const about = buildProjectAbout(
+    makeProject({
+      slug: 'unknown',
+      iran_link: 'unknown',
+      persian_support: 'unknown',
+      works_in_iran: 'yes',
+      needs_support: false,
+      stats: {
+        repo: 'example/unknown',
+        stars: null,
+        language: null,
+        latest_version: null,
+        released_at: null,
+        pushed_at: null,
+        archived: null,
+        fetched_at: '2026-12-20T00:00:00Z',
+      },
+    }),
+    aboutTaxonomy,
+    aboutLabels,
   );
-  assert.equal(projectLanguage(makeProject({ slug: 'no-stats' })), null);
+
+  assert.equal(about.iranLink, null);
+  assert.equal(about.worksInIranWarning, null);
+  assert.equal(about.needsSupport, null);
+  assert.equal(about.stars, null);
+  assert.equal(about.latestVersion, null);
+  assert.equal(about.releasedAt, null);
+  assert.deepEqual(about.links, []);
+});
+
+test('buildProjectAbout uses short iran_link tags and hides general/unknown', () => {
+  const contributors = buildProjectAbout(
+    makeProject({ slug: 'contributors', iran_link: 'iranian_contributors' }),
+    aboutTaxonomy,
+    aboutLabels,
+    '/sudo98/',
+  );
+  assert.deepEqual(contributors.iranLink, {
+    id: 'iranian_contributors',
+    label: 'مشارکت ایرانی',
+    href: '/sudo98/?iran_link=iranian_contributors',
+  });
+
+  const serves = buildProjectAbout(
+    makeProject({ slug: 'serves', iran_link: 'serves_iranians' }),
+    aboutTaxonomy,
+    aboutLabels,
+  );
+  assert.deepEqual(serves.iranLink, {
+    id: 'serves_iranians',
+    label: 'برای ایرانیان',
+    href: '/?iran_link=serves_iranians',
+  });
+
+  for (const iranLink of ['general', 'unknown'] as const) {
+    const hidden = buildProjectAbout(
+      makeProject({ slug: iranLink, iran_link: iranLink }),
+      aboutTaxonomy,
+      aboutLabels,
+    );
+    assert.equal(hidden.iranLink, null, iranLink);
+  }
 });

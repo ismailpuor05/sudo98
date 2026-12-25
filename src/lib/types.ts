@@ -12,7 +12,7 @@ export const iranLinkValues = [
 ] as const;
 export const platformValues = ['linux', 'windows', 'macos', 'android', 'ios', 'web'] as const;
 export const installOsValues = ['windows', 'macos', 'linux'] as const;
-export const interfaceValues = ['cli', 'tui', 'gui', 'web', 'library'] as const;
+export const interfaceValues = ['cli', 'tui', 'gui', 'web', 'library', 'font'] as const;
 export const linkTypeValues = ['website', 'docs', 'telegram', 'donate'] as const;
 export const videoProviderValues = ['youtube', 'aparat'] as const;
 
@@ -31,7 +31,9 @@ export interface Install {
   primary: boolean;
   /** Operating systems where this install method is documented. */
   os: InstallOs[];
-  /** Optional human tab label when the manager alone is ambiguous. */
+  /** When set, commands sharing a tab key are grouped under one tab. */
+  tab?: string;
+  /** Optional label for an ambiguous tab or a command variant inside a tab. */
   label?: string;
   /** Raw script URL for remote-script install warnings. */
   script_url?: string;

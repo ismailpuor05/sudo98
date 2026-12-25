@@ -1,11 +1,8 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ExternalLink, TriangleAlert } from 'lucide-preact';
 import CopyCommandButton from './CopyCommandButton';
-import {
-  detectVisitorOs,
-  formatInstallOs,
-  pickInstallIndexForOs,
-} from '../lib/install-os';
+import { detectVisitorOs, pickInstallIndexForOs } from '../lib/install-os';
+import { groupInstallTabs } from '../lib/install-tabs';
 import type { Install } from '../lib/types';
 
 interface Props {
@@ -14,13 +11,25 @@ interface Props {
   managerLabels: Record<string, string>;
 }
 
+/** Windows-only commands read better with a PowerShell-style prompt. */
+function promptFor(install: Install): string {
+  return install.os.length === 1 && install.os[0] === 'windows' ? '>' : '$';
+}
+
 /**
- * Verified install commands as accessible tabs. SSR renders the primary tab
- * first; after hydration the visitor's OS picks the first matching tab.
+ * Verified install commands in one terminal window. Method-only tabs live in
+ * the top bar (with an OS suffix only when the same method has separate tabs);
+ * each command keeps its own copy button so alternatives are never copied
+ * together. SSR renders the primary tab first; after hydration the visitor's
+ * OS picks the first matching tab.
  */
 export default function InstallTabs({ installs, managerLabels }: Props) {
   const [active, setActive] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabs = useMemo(
+    () => groupInstallTabs(installs, managerLabels),
+    [installs, managerLabels],
+  );
 
   useEffect(() => {
     const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
@@ -29,28 +38,26 @@ export default function InstallTabs({ installs, managerLabels }: Props) {
       platform: nav.platform,
       userAgent: nav.userAgent,
     });
-    const next = pickInstallIndexForOs(installs, os);
+    const next = pickInstallIndexForOs(tabs, os);
     if (next !== 0) setActive(next);
-  }, [installs]);
+  }, [tabs]);
 
-  if (installs.length === 0) return null;
+  if (tabs.length === 0) return null;
 
-  const activeIndex = Math.min(active, installs.length - 1);
-  const install = installs[activeIndex];
-  const label = install.label ?? managerLabels[install.manager] ?? install.manager;
-  const osLabel = formatInstallOs(install.os);
+  const activeIndex = Math.min(active, tabs.length - 1);
+  const tab = tabs[activeIndex];
 
   const onTabKeyDown = (event: KeyboardEvent, index: number) => {
     let next = index;
 
     if (event.code === 'ArrowRight') {
-      next = (index + 1) % installs.length;
+      next = (index + 1) % tabs.length;
     } else if (event.code === 'ArrowLeft') {
-      next = (index - 1 + installs.length) % installs.length;
+      next = (index - 1 + tabs.length) % tabs.length;
     } else if (event.code === 'Home') {
       next = 0;
     } else if (event.code === 'End') {
-      next = installs.length - 1;
+      next = tabs.length - 1;
     } else {
       return;
     }
@@ -61,112 +68,135 @@ export default function InstallTabs({ installs, managerLabels }: Props) {
   };
 
   return (
-    <div class="flex flex-col gap-3">
-      <div role="tablist" aria-label="روش‌های نصب" class="flex flex-wrap gap-1.5">
-        {installs.map((item, index) => {
-          const selected = index === activeIndex;
-          const itemLabel = item.label ?? managerLabels[item.manager] ?? item.manager;
-          return (
-            <button
-              key={`${item.manager}-${index}`}
-              ref={(element) => {
-                tabRefs.current[index] = element;
-              }}
-              type="button"
-              role="tab"
-              id={`install-tab-${index}`}
-              aria-selected={selected}
-              aria-controls={`install-panel-${index}`}
-              tabIndex={selected ? 0 : -1}
-              class={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors ${
-                selected
-                  ? 'border-border-strong bg-surface text-fg'
-                  : 'border-border bg-canvas text-fg-muted hover:bg-surface-hover hover:text-fg'
-              }`}
-              onClick={() => setActive(index)}
-              onKeyDown={(event) => onTabKeyDown(event, index)}
-            >
-              <span dir="auto">{itemLabel}</span>
-              <span class="font-mono text-xs text-fg-muted" dir="ltr">
-                {formatInstallOs(item.os)}
-              </span>
-            </button>
-          );
-        })}
+    <div
+      dir="ltr"
+      class="overflow-hidden rounded-lg border border-border bg-canvas shadow-card"
+    >
+      <div class="flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
+        <span class="flex shrink-0 items-center gap-1.5" aria-hidden="true">
+          <span class="h-2.5 w-2.5 rounded-full bg-border-strong" />
+          <span class="h-2.5 w-2.5 rounded-full bg-border-strong" />
+          <span class="h-2.5 w-2.5 rounded-full bg-border-strong" />
+        </span>
+        <div
+          role="tablist"
+          aria-label="روش‌های نصب"
+          class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+        >
+          {tabs.map((item, index) => {
+            const selected = index === activeIndex;
+            return (
+              <button
+                key={item.key}
+                ref={(element) => {
+                  tabRefs.current[index] = element;
+                }}
+                type="button"
+                role="tab"
+                id={`install-tab-${index}`}
+                aria-selected={selected}
+                aria-controls="install-panel"
+                tabIndex={selected ? 0 : -1}
+                class={`inline-flex shrink-0 items-center rounded-md border px-2.5 py-1 text-xs font-bold transition-colors ${
+                  selected
+                    ? 'border-border bg-canvas text-fg'
+                    : 'border-transparent text-fg-muted hover:bg-surface-hover hover:text-fg'
+                }`}
+                onClick={() => setActive(index)}
+                onKeyDown={(event) => onTabKeyDown(event, index)}
+              >
+                <span dir="auto">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div
         role="tabpanel"
-        id={`install-panel-${activeIndex}`}
+        id="install-panel"
         aria-labelledby={`install-tab-${activeIndex}`}
         tabIndex={0}
-        class="flex flex-col gap-2.5"
+        class="flex flex-col divide-y divide-border"
       >
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs text-fg-muted" dir="auto">
-            {label}
-          </span>
-          <span class="font-mono text-xs text-fg-muted" dir="ltr">
-            {osLabel}
-          </span>
-          {install.primary && (
-            <span class="badge border border-border bg-surface-2 text-fg-muted" dir="auto">
-              روش پیشنهادی
-            </span>
-          )}
-        </div>
-
-        <div class="code-block">
-          <code
-            class="min-w-0 overflow-x-auto whitespace-pre text-fg"
-            dir="ltr"
-            title={install.command}
-          >
-            {install.command}
-          </code>
-          <CopyCommandButton command={install.command} manager={label} />
-        </div>
-
-        {install.manager === 'script' && install.script_url && (
-          <div
-            role="note"
-            class="flex flex-col gap-1.5 rounded-md border border-border bg-warning-bg px-3 py-2 text-xs text-warning"
-          >
-            <span class="flex items-start gap-2">
-              <TriangleAlert
-                size={15}
-                strokeWidth={1.75}
-                class="mt-0.5 shrink-0"
-                aria-hidden="true"
-              />
-              <span dir="auto">
-                هشدار: این دستور یک اسکریپت راه دور را دانلود و اجرا می‌کند. پیش از اجرا،
-                اسکریپت را بررسی کنید.
-              </span>
-            </span>
-            <a
-              href={install.script_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex w-fit items-center gap-1 font-bold underline underline-offset-2"
+        {tab.installs.map((install, index) => {
+          const copyLabel = install.label
+            ? `${tab.label} — ${install.label}`
+            : tab.label;
+          return (
+            <div
+              key={`${install.manager}-${index}`}
+              class="flex flex-col gap-2 px-3 py-2.5"
             >
-              <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
-              <span>مشاهدهٔ اسکریپت</span>
-            </a>
-          </div>
-        )}
+              {install.label && (
+                <span
+                  class="flex items-start gap-1.5 font-mono text-xs text-fg-muted"
+                  dir="ltr"
+                >
+                  <span aria-hidden="true" class="select-none">
+                    #
+                  </span>
+                  <span dir="auto">{install.label}</span>
+                </span>
+              )}
 
-        {install.guide_url && install.guide_label && (
-          <a
-            href={install.guide_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex w-fit items-center gap-1.5 text-xs text-fg-muted transition-colors hover:text-fg"
-          >
-            <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
-            <span dir="auto">{install.guide_label}</span>
-          </a>
-        )}
+              <div class="flex items-start gap-2 font-mono text-xs">
+                <span aria-hidden="true" class="select-none text-fg-muted">
+                  {promptFor(install)}
+                </span>
+                <code
+                  class="min-w-0 flex-1 overflow-x-auto whitespace-pre text-fg"
+                  dir="ltr"
+                  title={install.command}
+                >
+                  {install.command}
+                </code>
+                <CopyCommandButton command={install.command} manager={copyLabel} />
+              </div>
+
+              {install.manager === 'script' && install.script_url && (
+                <div
+                  role="note"
+                  class="flex flex-col gap-1.5 rounded-md border border-border bg-warning-bg px-3 py-2 text-xs text-warning"
+                >
+                  <span class="flex items-start gap-2">
+                    <TriangleAlert
+                      size={15}
+                      strokeWidth={1.75}
+                      class="mt-0.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span dir="auto">
+                      هشدار: این دستور یک اسکریپت راه دور را دانلود و اجرا می‌کند. پیش از
+                      اجرا، اسکریپت را بررسی کنید.
+                    </span>
+                  </span>
+                  <a
+                    href={install.script_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex w-fit items-center gap-1 font-bold underline underline-offset-2"
+                  >
+                    <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span>مشاهدهٔ اسکریپت</span>
+                  </a>
+                </div>
+              )}
+
+              {install.guide_url && install.guide_label && (
+                <a
+                  href={install.guide_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex w-fit items-center gap-1.5 text-xs text-fg-muted transition-colors hover:text-fg"
+                >
+                  <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span dir="auto">{install.guide_label}</span>
+                </a>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Check, Copy } from 'lucide-preact';
+import { copyText } from '../lib/clipboard';
 
 interface Props {
   command: string;
@@ -17,14 +18,10 @@ export default function CopyCommandButton({ command, manager }: Props) {
   }, []);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(command);
-      setCopied(true);
-      if (timer.current !== null) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      /* clipboard may be blocked; leave the icon unchanged */
-    }
+    if (!(await copyText(command))) return;
+    setCopied(true);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1600);
   };
 
   const label = copied ? 'کپی شد' : `کپی دستور نصب (${manager})`;

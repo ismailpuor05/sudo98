@@ -123,6 +123,35 @@ test('keeps the existing primary install and support-note rules', () => {
   assert.equal(missingNote.success, false);
 });
 
+test('accepts the font interface and grouped install tab metadata', () => {
+  const parsed = projectSchema.parse({
+    ...baseProject,
+    interfaces: ['font'],
+    installs: [
+      {
+        manager: 'dnf',
+        command: 'dnf install example-vf-fonts',
+        primary: false,
+        os: ['linux'],
+        tab: 'dnf',
+        label: 'نسخهٔ اصلی (فونت متغیر)',
+      },
+      {
+        manager: 'dnf',
+        command: 'dnf install example-fonts-all',
+        primary: false,
+        os: ['linux'],
+        tab: 'dnf',
+        label: 'همهٔ نسخه‌ها',
+      },
+    ],
+  });
+
+  assert.deepEqual(parsed.interfaces, ['font']);
+  assert.equal(parsed.installs[0].tab, 'dnf');
+  assert.equal(parsed.installs[1].label, 'همهٔ نسخه‌ها');
+});
+
 test('requires an OS list and a review URL for script installs', () => {
   const missingOs = projectSchema.safeParse({
     ...baseProject,
