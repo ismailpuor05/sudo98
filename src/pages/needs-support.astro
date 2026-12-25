@@ -1,6 +1,6 @@
 ---
 import { ExternalLink, HeartHandshake } from 'lucide-preact';
-import PageShell from '../components/PageShell.astro';
+import WorkspaceLayout from '../layouts/WorkspaceLayout.astro';
 import { getCatalog } from '../lib/data-provider';
 import { withBase } from '../lib/url';
 
@@ -11,7 +11,7 @@ const title = 'نیاز به حمایت — sudo98';
 const description = 'پروژه‌های کاتالوگ sudo98 که نگه‌دارندگان‌شان نیاز به حمایت اعلام کرده‌اند.';
 ---
 
-<PageShell title={title} description={description} canonicalPath="needs-support">
+<WorkspaceLayout title={title} description={description} canonicalPath="needs-support">
   <header class="flex flex-col gap-1">
     <h1 class="text-xl font-light text-fg">نیاز به حمایت</h1>
     <p class="text-sm text-fg-muted">
@@ -78,4 +78,4 @@ const description = 'پروژه‌های کاتالوگ sudo98 که نگه‌د�
       </section>
     )
   }
-</PageShell>
+</WorkspaceLayout>

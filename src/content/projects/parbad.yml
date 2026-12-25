@@ -11,6 +11,7 @@ installs:
   - manager: nuget
     command: dotnet add package Parbad
     primary: true
+    os: [linux, windows, macos]
 topics: [payments, dotnet, iran]
 alternative_to: []
 persian_support: full

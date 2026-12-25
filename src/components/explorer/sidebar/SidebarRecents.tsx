@@ -10,6 +10,7 @@ interface Props {
   onTogglePin: (groupId: string, nodeId: string) => void;
   onRemoveTag: (groupId: string, nodeId: string) => void;
   getTagHref: (groupId: string, nodeId: string) => string;
+  getApplyHref?: (groupId: string, nodeId: string) => string;
   onOpenAllTags: () => void;
 }
 
@@ -26,6 +27,7 @@ export default function SidebarRecents({
   onTogglePin,
   onRemoveTag,
   getTagHref,
+  getApplyHref,
   onOpenAllTags,
 }: Props) {
   return (
@@ -41,6 +43,7 @@ export default function SidebarRecents({
       onTogglePin={onTogglePin}
       onRemoveTag={onRemoveTag}
       getTagHref={getTagHref}
+      getApplyHref={getApplyHref}
       footer={
         <button
           type="button"

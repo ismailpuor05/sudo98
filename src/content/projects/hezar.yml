@@ -11,6 +11,11 @@ installs:
   - manager: pip
     command: pip install hezar
     primary: true
+    os: [linux, windows, macos]
+  - manager: uv
+    command: uv add hezar
+    primary: false
+    os: [linux, windows, macos]
 topics: [ai, nlp, persian]
 alternative_to: []
 persian_support: full

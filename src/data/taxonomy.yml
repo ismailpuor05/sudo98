@@ -7,9 +7,15 @@ groups:
       - id: npm
         label: npm
         match: { package_managers: [npm] }
+      - id: yarn
+        label: yarn
+        match: { package_managers: [yarn] }
       - id: pip
         label: pip
         match: { package_managers: [pip] }
+      - id: uv
+        label: uv
+        match: { package_managers: [uv] }
       - id: nuget
         label: NuGet
         match: { package_managers: [nuget] }
@@ -28,9 +34,15 @@ groups:
       - id: pacman
         label: pacman
         match: { package_managers: [pacman] }
+      - id: aur
+        label: AUR
+        match: { package_managers: [aur] }
       - id: apt
         label: apt
         match: { package_managers: [apt] }
+      - id: dnf
+        label: dnf
+        match: { package_managers: [dnf] }
       - id: f-droid
         label: F-Droid
         match: { package_managers: [f-droid] }

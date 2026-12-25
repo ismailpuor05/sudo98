@@ -423,6 +423,12 @@ Rust API.
     `global.css`; template, `CONTRIBUTING.md`, example, tests and `AGENTS.md`
     updated.
 
+- [x] **Step 10 — shared sidebar, project page redesign and verified install tabs (done):**
+  - Shared sidebar shell on every page: `WorkspaceLayout.astro` + `WorkspaceSidebar.tsx` reuse the existing `Sidebar`/`SidebarToggle`/`CommandPalette` with shared `useSidebarVisibility` (persisted `sudo98-sidebar-collapsed`, mobile drawer) and `useSidebarTags` hooks. `/p/<slug>`, `/tags`, `/needs-support`, `/sponsors`, `/submit`, `/roadmap` and 404 all use it; `PageShell.astro` was removed. Sidebar catalog rows are real links built through `catalog-links.ts` + `url-state.ts` helpers and tested with `parseCatalogUrl`; the footer theme row stays available everywhere.
+  - Project page order is breadcrumb → name, badges/chips (language when known, license), icon links, summary → one compact stats row (stars, version, last update) → install → description and videos → compact categories/tags → compact Iran-facts strip → related projects. Full content width, no info rail, no repeated stats; unknown/empty rows stay hidden while known warnings and `needs_support` remain. The language chip comes from `stats.json` (`sync-stats.mjs` now records GitHub `language`) and is hidden for font projects.
+  - Install schema adds `os`, optional `label`, `script_url` (required for `script`), and paired `guide_label`/`guide_url`. All 10 projects now carry verified commands from upstream READMEs/registries (including Hezar `uv`, Vazirmatn yarn/AUR/dnf, Paqctl Windows client, TheFeed Linux script + Docker README link). `InstallTabs.tsx` renders accessible tabs (`role=tablist/tab/tabpanel`, roving tabindex, `aria-selected`, arrow/Home/End via `e.code`), OS labels, LTR mono terminal box with copy button, visitor-OS preselection with primary first in SSR, Persian remote-script warning + review link, and a client label for Paqctl's Windows script. TheFeed Docker is omitted as a tab and linked to the README instead.
+  - Tests added for catalog links, install OS helpers, schema rules and language-chip hiding. Verified `pnpm check:design && pnpm astro check && pnpm test && pnpm build` (77 tests) plus default and `/sudo98` base-path builds.
+
 ## Phase 2 Backlog (do NOT build now)
 
 Existing Phase 2 scope remains: settings modal, theme-preset UI, shortcuts
@@ -536,3 +542,4 @@ modal, sidebar resize + dock left/right, and font/density options.
   row with Persian labels, categories/tags split, filtered info rail, header
   without toggle/sidebar with brand on physical left. Template, contributing
   docs, tests and AGENTS updated; default and base-path builds pass.
+- **Step 10 — done.** Shared sidebar on every page (same toggle geometry, persisted collapsed state, mobile drawer, catalog links via url-state helpers, footer theme row), project page reordered to full-width sections with compact stats/Iran-facts strips and no info rail, language chip from `stats.json` hidden for fonts, and accessible verified install tabs with OS labels, visitor-OS preselection, script warnings/review links, Paqctl Windows client label and TheFeed Docker README link. 77 tests pass; default and `/sudo98` base builds verified.

@@ -5,9 +5,10 @@ import {
   hasKnownInfoValue,
   orderInstalls,
   pickPrimaryBadge,
+  projectLanguage,
   resolveTagHref,
 } from '../src/lib/project-detail.ts';
-import type { Project, Taxonomy } from '../src/lib/types.ts';
+import type { Install, Project, Taxonomy } from '../src/lib/types.ts';
 
 function makeProject(partial: Partial<Project> & { slug: string }): Project {
   return {
@@ -76,10 +77,10 @@ test('resolveTagHref builds BASE_URL-aware links for known nodes only', () => {
 });
 
 test('orderInstalls puts the primary command first and keeps secondary order', () => {
-  const installs = [
-    { manager: 'npm', command: 'npm i one', primary: false },
-    { manager: 'pip', command: 'pip install one', primary: true },
-    { manager: 'cargo', command: 'cargo install one', primary: false },
+  const installs: Install[] = [
+    { manager: 'npm', command: 'npm i one', primary: false, os: ['linux'] },
+    { manager: 'pip', command: 'pip install one', primary: true, os: ['linux'] },
+    { manager: 'cargo', command: 'cargo install one', primary: false, os: ['linux'] },
   ];
 
   assert.deepEqual(
@@ -153,4 +154,27 @@ test('info rows hide only empty and unknown values, not negative warnings', () =
   assert.equal(hasKnownInfoValue('none'), true);
   assert.equal(hasKnownInfoValue('yes'), true);
   assert.equal(hasKnownInfoValue('partial'), true);
+});
+
+test('projectLanguage hides the language chip for font projects', () => {
+  const stats = {
+    repo: 'example/repo',
+    stars: 10,
+    language: 'TypeScript',
+    latest_version: null,
+    released_at: null,
+    pushed_at: null,
+    archived: false,
+    fetched_at: '2026-12-20T00:00:00Z',
+  };
+
+  assert.equal(
+    projectLanguage(makeProject({ slug: 'font', topics: ['fonts'], stats })),
+    null,
+  );
+  assert.equal(
+    projectLanguage(makeProject({ slug: 'code', topics: ['cli'], stats })),
+    'TypeScript',
+  );
+  assert.equal(projectLanguage(makeProject({ slug: 'no-stats' })), null);
 });

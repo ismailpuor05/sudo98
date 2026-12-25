@@ -11,6 +11,25 @@ installs:
   - manager: npm
     command: npm install vazirmatn
     primary: true
+    os: [linux, windows, macos]
+  - manager: yarn
+    command: yarn add vazirmatn
+    primary: false
+    os: [linux, windows, macos]
+  - manager: aur
+    command: yay -S vazirmatn-fonts
+    primary: false
+    os: [linux]
+  - manager: dnf
+    command: dnf install vazirmatn-vf-fonts
+    primary: false
+    os: [linux]
+    label: dnf (نسخهٔ اصلی)
+  - manager: dnf
+    command: dnf install vazirmatn-fonts-all
+    primary: false
+    os: [linux]
+    label: dnf (همهٔ نسخه‌ها)
 topics: [fonts, persian]
 alternative_to: [IRANSans]
 persian_support: full

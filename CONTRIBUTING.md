@@ -48,7 +48,7 @@ Use the project submission form on `/submit` (once the site is running) to open 
   - `unknown`: not verified.
 - **`works_in_iran` is separate from `iran_link`.** Use `"yes"` only when you have evidence it is usable in Iran without a VPN or sanctions problems; otherwise `"no"` or `unknown`. Quote `"yes"` and `"no"` in YAML.
 - **Persian support** describes actual Persian-language support: `full`, `partial`, `none` or `unknown`.
-- **Install commands** must be copy-pasteable from the upstream instructions. Mark at most one as `primary: true`.
+- **Install commands** must be copy-pasteable from the upstream instructions and verified in the upstream README or package registry. Mark at most one as `primary: true`, list every supported OS in `os` (`windows`, `macos`, `linux`), and use `label` when a tab needs clarification (for example a client-only script). Remote-script installs require `script_url` so the page can link to the script for review; optional `guide_label`/`guide_url` must be paired and can point to extra docs such as Docker.
 - **No ranking or sponsor fields.** Sponsors live only in `src/data/sponsors.yml` and never affect project order.
 - **Keep summaries factual.** One or two sentences in Persian; avoid marketing claims.
 

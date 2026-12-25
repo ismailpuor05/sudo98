@@ -93,6 +93,7 @@ async function main() {
     entries[slug] = {
       repo: repoSlug,
       stars: typeof repo.data.stargazers_count === 'number' ? repo.data.stargazers_count : null,
+      language: typeof repo.data.language === 'string' ? repo.data.language : null,
       latest_version: hasRelease ? release.data.tag_name : null,
       released_at: hasRelease
         ? (release.data.published_at ?? release.data.created_at ?? null)

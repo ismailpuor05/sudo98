@@ -113,12 +113,65 @@ test('keeps the existing primary install and support-note rules', () => {
   const twoPrimaries = projectSchema.safeParse({
     ...baseProject,
     installs: [
-      { manager: 'npm', command: 'npm i one', primary: true },
-      { manager: 'pip', command: 'pip install one', primary: true },
+      { manager: 'npm', command: 'npm i one', primary: true, os: ['linux'] },
+      { manager: 'pip', command: 'pip install one', primary: true, os: ['linux'] },
     ],
   });
   assert.equal(twoPrimaries.success, false);
 
   const missingNote = projectSchema.safeParse({ ...baseProject, needs_support: true });
   assert.equal(missingNote.success, false);
+});
+
+test('requires an OS list and a review URL for script installs', () => {
+  const missingOs = projectSchema.safeParse({
+    ...baseProject,
+    installs: [{ manager: 'pip', command: 'pip install one', primary: true }],
+  });
+  assert.equal(missingOs.success, false);
+
+  const scriptWithoutUrl = projectSchema.safeParse({
+    ...baseProject,
+    installs: [
+      {
+        manager: 'script',
+        command: 'curl https://example.com/install.sh | bash',
+        primary: true,
+        os: ['linux'],
+      },
+    ],
+  });
+  assert.equal(scriptWithoutUrl.success, false);
+  assert.equal(
+    issueMessages(scriptWithoutUrl).some((message) => message.includes('script_url')),
+    true,
+  );
+
+  const scriptWithUrl = projectSchema.safeParse({
+    ...baseProject,
+    installs: [
+      {
+        manager: 'script',
+        command: 'curl https://example.com/install.sh | bash',
+        primary: true,
+        os: ['linux'],
+        script_url: 'https://example.com/install.sh',
+      },
+    ],
+  });
+  assert.equal(scriptWithUrl.success, true);
+
+  const partialGuide = projectSchema.safeParse({
+    ...baseProject,
+    installs: [
+      {
+        manager: 'pip',
+        command: 'pip install one',
+        primary: true,
+        os: ['linux'],
+        guide_label: 'Docker guide',
+      },
+    ],
+  });
+  assert.equal(partialGuide.success, false);
 });

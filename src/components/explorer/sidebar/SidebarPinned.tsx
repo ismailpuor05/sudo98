@@ -9,6 +9,7 @@ interface Props {
   onTogglePin: (groupId: string, nodeId: string) => void;
   onRemoveTag: (groupId: string, nodeId: string) => void;
   getTagHref: (groupId: string, nodeId: string) => string;
+  getApplyHref?: (groupId: string, nodeId: string) => string;
 }
 
 /** Pinned tags section; only rendered by the sidebar when at least one exists. */
@@ -20,6 +21,7 @@ export default function SidebarPinned({
   onTogglePin,
   onRemoveTag,
   getTagHref,
+  getApplyHref,
 }: Props) {
   return (
     <SidebarTagSection
@@ -33,6 +35,7 @@ export default function SidebarPinned({
       onTogglePin={onTogglePin}
       onRemoveTag={onRemoveTag}
       getTagHref={getTagHref}
+      getApplyHref={getApplyHref}
     />
   );
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isTelegramUrl } from './project-links.ts';
 import {
+  installOsValues,
   interfaceValues,
   iranLinkValues,
   linkTypeValues,
@@ -50,11 +51,34 @@ export const videoUrlSchema = z
     message: 'Video URL must be a canonical Aparat or YouTube watch URL.',
   });
 
-export const installSchema = z.object({
-  manager: z.string().min(1),
-  command: z.string().min(1),
-  primary: z.boolean().default(false),
-});
+export const installSchema = z
+  .object({
+    manager: z.string().min(1),
+    command: z.string().min(1),
+    primary: z.boolean().default(false),
+    os: z.array(z.enum(installOsValues)).min(1),
+    label: z.string().min(1).optional(),
+    script_url: httpUrlSchema.optional(),
+    guide_label: z.string().min(1).optional(),
+    guide_url: httpUrlSchema.optional(),
+  })
+  .superRefine((install, ctx) => {
+    if (install.manager === 'script' && !install.script_url) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['script_url'],
+        message: 'script_url is required for script installs so the UI can link to it.',
+      });
+    }
+
+    if (Boolean(install.guide_label) !== Boolean(install.guide_url)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['guide_url'],
+        message: 'guide_label and guide_url must be provided together.',
+      });
+    }
+  });
 
 export const projectSchema = z
   .object({
@@ -203,6 +227,7 @@ export const roadmapFileSchema = z.object({
 export const statsEntrySchema = z.object({
   repo: z.string().min(1),
   stars: z.number().int().nonnegative().nullable(),
+  language: z.string().min(1).nullable(),
   latest_version: z.string().nullable(),
   released_at: z.string().nullable(),
   pushed_at: z.string().nullable(),

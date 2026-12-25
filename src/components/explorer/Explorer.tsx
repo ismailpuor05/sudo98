@@ -5,7 +5,6 @@ import CommandPalette from './CommandPalette';
 import ProjectCard from './ProjectCard';
 import EmptyState from './EmptyState';
 import SponsorStrip from './SponsorStrip';
-import { DESKTOP_MEDIA_QUERY } from './layout';
 import { createProjectSearch, searchProjectSlugs, type SearchScope } from '../../lib/search';
 import {
   buildFacetView,
@@ -13,8 +12,6 @@ import {
   filterProjects,
   selectedFacetChips,
   sortProjects,
-  type FacetNodeView,
-  type FacetTagRef,
   type SelectedFacetChip,
   type SelectedFacets,
   type SortKey,
@@ -24,28 +21,12 @@ import {
   quickFilterById,
   type ActiveQuickFilterId,
 } from '../../lib/quick-filters';
-import {
-  addRecentTag,
-  loadRecentTags,
-  removeRecentTag,
-  saveRecentTags,
-  type RecentTag,
-} from '../../lib/recent-tags';
-import {
-  loadPinnedTags,
-  partitionPinnedTags,
-  removePinnedTag,
-  savePinnedTags,
-  togglePinnedTag,
-} from '../../lib/pinned-tags';
 import { buildCatalogHref, parseCatalogUrl } from '../../lib/url-state';
 import { withBase } from '../../lib/url';
-import {
-  readStoredSidebarCollapsed,
-  readStoredView,
-  saveStoredSidebarCollapsed,
-  saveStoredView,
-} from '../../lib/prefs';
+import { readStoredView, saveStoredView } from '../../lib/prefs';
+import { buildSidebarTagHref } from '../../lib/catalog-links';
+import { useSidebarVisibility } from '../shell/useSidebarVisibility';
+import { useSidebarTags } from '../shell/useSidebarTags';
 import { taxonomyGroupLabels } from '../../lib/facets';
 import { formatNumber } from '../../lib/format';
 import type { PaletteTab } from '../../lib/palette';
@@ -67,18 +48,6 @@ interface Props {
 type ViewMode = 'grid' | 'list';
 
 const QUICK_GROUP_ID = 'quick-filters';
-
-/** Add every facet from a URL to "اخیرها" without touching the rest. */
-function mergeRecentFacets(
-  list: readonly RecentTag[],
-  facets: Record<string, string[]>,
-): RecentTag[] {
-  let next = [...list];
-  for (const [groupId, nodeIds] of Object.entries(facets)) {
-    for (const nodeId of nodeIds) next = addRecentTag(next, { groupId, nodeId });
-  }
-  return next;
-}
 
 /** Single-key shortcuts must never fire while the user is typing. */
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -112,12 +81,8 @@ export default function Explorer({
   const [scope, setScope] = useState<SearchScope>('all');
   const [selected, setSelected] = useState<SelectedFacets>({});
   const [quickFilters, setQuickFilters] = useState<ActiveQuickFilterId[]>([]);
-  const [recentTags, setRecentTags] = useState<RecentTag[]>([]);
-  const [pinnedTags, setPinnedTags] = useState<RecentTag[]>([]);
   const [sort, setSort] = useState<SortKey>('updated');
   const [view, setView] = useState<ViewMode>('grid');
-  const [collapsed, setCollapsed] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteTab, setPaletteTab] = useState<PaletteTab>('projects');
   const [highlightedSlug, setHighlightedSlug] = useState<string | null>(null);
@@ -178,43 +143,22 @@ export default function Explorer({
 
   const facetGroups = useMemo(() => buildFacetView(taxonomy, counts, ''), [taxonomy, counts]);
 
+  const { collapsed, drawerOpen, setDrawerOpen, toggleSidebar, closeSidebar } =
+    useSidebarVisibility();
+  const {
+    pinnedItems,
+    recentItems,
+    addRecent,
+    addRecentFromFacets,
+    togglePin,
+    removeTag,
+  } = useSidebarTags(facetGroups);
+
   // Baseline counts (no filters) power Command Palette category browsing.
   const baselineGroups = useMemo(() => {
     const baselineCounts = computeFacetCounts(projects, taxonomy, {});
     return buildFacetView(taxonomy, baselineCounts, '');
   }, [projects, taxonomy]);
-
-  // Lookup for resolving stored recent tags to labels/counts.
-  const tagLookup = useMemo(() => {
-    const map = new Map<string, FacetTagRef>();
-
-    function walk(groupId: string, nodes: FacetNodeView[]): void {
-      for (const nodeView of nodes) {
-        map.set(`${groupId}:${nodeView.node.id}`, {
-          groupId,
-          nodeId: nodeView.node.id,
-          label: nodeView.node.label,
-          count: nodeView.count,
-        });
-        walk(groupId, nodeView.children);
-      }
-    }
-
-    for (const group of facetGroups) walk(group.group.id, group.nodes);
-    return map;
-  }, [facetGroups]);
-
-  const visibleTagItems = useMemo(() => {
-    const { pinned, recents } = partitionPinnedTags(pinnedTags, recentTags);
-    const resolve = (tags: RecentTag[]): FacetTagRef[] =>
-      tags
-        .map((tag) => tagLookup.get(`${tag.groupId}:${tag.nodeId}`))
-        .filter((item): item is FacetTagRef => Boolean(item));
-    return { pinned: resolve(pinned), recents: resolve(recents) };
-  }, [pinnedTags, recentTags, tagLookup]);
-
-  const pinnedItems = visibleTagItems.pinned;
-  const recentItems = visibleTagItems.recents;
 
   const chips = useMemo<SelectedFacetChip[]>(() => {
     const list: SelectedFacetChip[] = [];
@@ -292,14 +236,7 @@ export default function Explorer({
 
     if (parsed.hasView) saveStoredView(nextView);
 
-    const storedCollapsed = readStoredSidebarCollapsed();
-    if (storedCollapsed !== null) setCollapsed(storedCollapsed);
-
-    const recents = mergeRecentFacets(loadRecentTags(), parsed.facets);
-    if (Object.keys(parsed.facets).length > 0) saveRecentTags(recents);
-    setRecentTags(recents);
-    setPinnedTags(loadPinnedTags());
-
+    addRecentFromFacets(parsed.facets);
     setUrlReady(true);
   }, [taxonomy]);
 
@@ -315,13 +252,7 @@ export default function Explorer({
       setSelected(parsed.facets);
       setQuickFilters(parsed.quickFilters);
 
-      if (Object.keys(parsed.facets).length > 0) {
-        setRecentTags((previous) => {
-          const next = mergeRecentFacets(previous, parsed.facets);
-          saveRecentTags(next);
-          return next;
-        });
-      }
+      addRecentFromFacets(parsed.facets);
     };
 
     window.addEventListener('popstate', onPopState);
@@ -345,35 +276,6 @@ export default function Explorer({
     if (urlReady) saveStoredView(view);
   }, [urlReady, view]);
 
-  useEffect(() => {
-    if (urlReady) saveStoredSidebarCollapsed(collapsed);
-  }, [urlReady, collapsed]);
-
-  useEffect(() => {
-    const onResize = () => {
-      if (window.matchMedia(DESKTOP_MEDIA_QUERY).matches) setDrawerOpen(false);
-    };
-
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  const toggleSidebar = () => {
-    if (window.matchMedia(DESKTOP_MEDIA_QUERY).matches) {
-      setCollapsed((value) => !value);
-    } else {
-      setDrawerOpen((value) => !value);
-    }
-  };
-
-  const closeSidebar = () => {
-    if (window.matchMedia(DESKTOP_MEDIA_QUERY).matches) {
-      setCollapsed(true);
-    } else {
-      setDrawerOpen(false);
-    }
-  };
-
   const toggleView = () => {
     setView((current) => (current === 'grid' ? 'list' : 'grid'));
   };
@@ -393,14 +295,6 @@ export default function Explorer({
     if (query) setQuery('');
   };
 
-  const recordRecent = (groupId: string, nodeId: string) => {
-    setRecentTags((previous) => {
-      const next = addRecentTag(previous, { groupId, nodeId });
-      saveRecentTags(next);
-      return next;
-    });
-  };
-
   /** Apply a tag without toggling it off, and remember it in "اخیرها". */
   const applyTag = (groupId: string, nodeId: string) => {
     setSelected((previous) => {
@@ -408,7 +302,7 @@ export default function Explorer({
       if (current.includes(nodeId)) return previous;
       return { ...previous, [groupId]: [...current, nodeId] };
     });
-    recordRecent(groupId, nodeId);
+    addRecent(groupId, nodeId);
   };
 
   const toggleFacet = (groupId: string, nodeId: string) => {
@@ -426,7 +320,7 @@ export default function Explorer({
       return copy;
     });
 
-    if (!wasSelected) recordRecent(groupId, nodeId);
+    if (!wasSelected) addRecent(groupId, nodeId);
   };
 
   const toggleQuickFilter = (id: ActiveQuickFilterId) => {
@@ -452,55 +346,9 @@ export default function Explorer({
     }
   };
 
-  const togglePin = (groupId: string, nodeId: string) => {
-    const tag = { groupId, nodeId };
-    const wasPinned = pinnedTags.some(
-      (item) => item.groupId === groupId && item.nodeId === nodeId,
-    );
-
-    setPinnedTags((previous) => {
-      const next = togglePinnedTag(previous, tag);
-      savePinnedTags(next);
-      return next;
-    });
-
-    // Restore an unpinned tag to recents even if it had been evicted there.
-    if (wasPinned) {
-      setRecentTags((previous) => {
-        const next = addRecentTag(previous, tag);
-        saveRecentTags(next);
-        return next;
-      });
-    }
-  };
-
-  /** Menu delete: remove the tag from recents and/or unpin it. */
-  const removeTag = (groupId: string, nodeId: string) => {
-    setRecentTags((previous) => {
-      const next = removeRecentTag(previous, groupId, nodeId);
-      saveRecentTags(next);
-      return next;
-    });
-    setPinnedTags((previous) => {
-      const next = removePinnedTag(previous, groupId, nodeId);
-      savePinnedTags(next);
-      return next;
-    });
-  };
-
   /** Absolute link for a single tag/category, used by the کپی لینک action. */
   const getTagHref = (groupId: string, nodeId: string): string => {
-    const href = buildCatalogHref(
-      {
-        q: '',
-        scope: 'all',
-        sort: 'updated',
-        view: 'grid',
-        facets: { [groupId]: [nodeId] },
-        quickFilters: [],
-      },
-      taxonomy.groups,
-    );
+    const href = buildSidebarTagHref(groupId, nodeId, taxonomy.groups);
     return `${window.location.origin}${href}`;
   };
 

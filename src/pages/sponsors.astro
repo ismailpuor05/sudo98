@@ -1,6 +1,6 @@
 ---
 import { ExternalLink, HeartHandshake } from 'lucide-preact';
-import PageShell from '../components/PageShell.astro';
+import WorkspaceLayout from '../layouts/WorkspaceLayout.astro';
 import { getSponsors } from '../lib/data-provider';
 import { repoUrl } from '../lib/config';
 
@@ -13,7 +13,7 @@ const title = 'حامیان — sudo98';
 const description = 'حامیان واقعی sudo98؛ حمایت مالی هیچ تأثیری در ترتیب، امتیاز یا جست‌وجوی پروژه‌ها ندارد.';
 ---
 
-<PageShell title={title} description={description} canonicalPath="sponsors">
+<WorkspaceLayout title={title} description={description} canonicalPath="sponsors">
   <header class="flex flex-col gap-1">
     <h1 class="text-xl font-light text-fg">حامیان sudo98</h1>
     <p class="text-sm text-fg-muted">
@@ -105,4 +105,4 @@ const description = 'حامیان واقعی sudo98؛ حمایت مالی هیچ
       </a>
     )
   }
-</PageShell>
+</WorkspaceLayout>

@@ -11,6 +11,7 @@ export const iranLinkValues = [
   'unknown',
 ] as const;
 export const platformValues = ['linux', 'windows', 'macos', 'android', 'ios', 'web'] as const;
+export const installOsValues = ['windows', 'macos', 'linux'] as const;
 export const interfaceValues = ['cli', 'tui', 'gui', 'web', 'library'] as const;
 export const linkTypeValues = ['website', 'docs', 'telegram', 'donate'] as const;
 export const videoProviderValues = ['youtube', 'aparat'] as const;
@@ -19,6 +20,7 @@ export type PersianSupport = (typeof persianSupportValues)[number];
 export type WorksInIran = (typeof worksInIranValues)[number];
 export type IranLink = (typeof iranLinkValues)[number];
 export type Platform = (typeof platformValues)[number];
+export type InstallOs = (typeof installOsValues)[number];
 export type Interface = (typeof interfaceValues)[number];
 export type LinkType = (typeof linkTypeValues)[number];
 export type VideoProvider = (typeof videoProviderValues)[number];
@@ -27,6 +29,15 @@ export interface Install {
   manager: string;
   command: string;
   primary: boolean;
+  /** Operating systems where this install method is documented. */
+  os: InstallOs[];
+  /** Optional human tab label when the manager alone is ambiguous. */
+  label?: string;
+  /** Raw script URL for remote-script install warnings. */
+  script_url?: string;
+  /** Optional extra guide link shown with the command (e.g. Docker README). */
+  guide_label?: string;
+  guide_url?: string;
 }
 
 /** One optional external link authored in project YAML. */
@@ -75,6 +86,7 @@ export interface ProjectData {
 export interface ProjectStats {
   repo: string;
   stars: number | null;
+  language: string | null;
   latest_version: string | null;
   released_at: string | null;
   pushed_at: string | null;

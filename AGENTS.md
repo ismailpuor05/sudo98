@@ -10,7 +10,7 @@
 
 ## Future-Proof Architecture (Static MVP -> Rust Backend later)
 1. Keep project content in `src/content/projects/<slug>.yml` (human-edited via PR/Issue). Optional long descriptions are sidecar `src/content/projects/<slug>.md` files with no frontmatter; `data-provider.ts` is the only module that reads/renders them.
-2. Auto-fetched GitHub metadata (stars, latest_version, released_at, pushed_at) MUST live separately in `src/data/stats.json`. Sync scripts must NEVER modify YAML files or sidecar Markdown.
+2. Auto-fetched GitHub metadata (stars, language, latest_version, released_at, pushed_at) MUST live separately in `src/data/stats.json`. Sync scripts must NEVER modify YAML files or sidecar Markdown.
 3. Keep hierarchical taxonomy centrally in `src/data/taxonomy.yml` (parent-child tags such as Package Managers -> winget/pacman/apt/f-droid, Linux -> cli/tui).
 4. Route all client-side project data access through a thin abstraction (`src/lib/data-provider.ts`) returning typed JSON so a future Rust (Axum) `/api/*` backend can replace static JSON without rewriting UI components.
 5. Respect `import.meta.env.BASE_URL` for all internal links and assets.
@@ -24,7 +24,8 @@
 - Seed policy is Iranian-first: only verified Iranian-made, Iranian-contributor or Iranian-purpose projects. Unverifiable candidates go in `docs/seed-candidates.md`; never invent stars, versions, licenses or install commands.
 - Contributor Markdown is untrusted: raw HTML/scripts and images are dropped, links are protocol-allowlisted (`http`/`https`/`mailto`), and rendered HTML passes an allowlist sanitizer. Sidecar Markdown is pure content (no frontmatter) and must be paired with `<slug>.yml`; plain text feeds search `description` and JSON-LD, while optional external links live in `links`.
 - Optional `links` types are `website | docs | telegram | donate` (at most one each; Telegram must be `https://t.me/...`). Optional `videos` accepts canonical Aparat/YouTube watch URLs only; embed URLs are generated in trusted code and loaded click-to-load with a plain watch link fallback.
-- Project detail pages have no sidebar or theme toggle (saved theme still applies), put the `sudo98` brand on the physical left, show categories and tags separately, and hide only `unknown`/empty info rows (known warnings like `works_in_iran: "no"` and `persian_support: "none"` stay visible; `needs_support` shows only when true). Search indexes sidecar Markdown plain text in the existing `description` field at boost 1.
+- Every page uses the same shared sidebar (same toggle position, persisted open/closed state, mobile drawer, footer theme row) with no duplicated sidebar markup; sidebar catalog rows are real links built through `url-state.ts` helpers and restore the matching filters. Project detail pages have no standalone header/theme toggle and no info rail: order is breadcrumb → name, badges/chips (language when known, license), icon links, summary → one compact stats row (stars, version, last update) → install → description and videos → compact categories/tags → compact Iran-facts strip → related projects. Hide only `unknown`/empty info rows (known warnings like `works_in_iran: "no"` and `persian_support: "none"` stay visible; `needs_support` shows only when true); hide the language chip for font projects. Search indexes sidecar Markdown plain text in the existing `description` field at boost 1.
+- Install commands are verified from upstream docs/registries only. Each install has `os` (`windows | macos | linux`), optional `label`, and `script_url` for remote scripts; optional `guide_label`/`guide_url` link to extra docs (e.g. Docker). The project page renders one accessible tab per verified method with OS label, LTR mono terminal box + copy button, visitor-OS preselection (primary first in SSR), and a Persian remote-script warning linking to the script for review.
 
 ## Design System & UI Architecture (Strict)
 `src/styles/global.css` is the ONLY source of design tokens. Never edit tokens without asking me.
@@ -47,7 +48,7 @@
   - Card links (project title & GitHub icon) MUST be real `<a>` tags so middle-click (scroll wheel) natively opens in a new tab.
   - Keyboard shortcuts MUST match `e.code` (not `e.key`) so they work even on Persian keyboard layouts: `Ctrl+K` (search), `Ctrl+B` (toggle sidebar), `Ctrl+/` (shortcuts modal), `Ctrl+Shift+,` (settings modal), `Ctrl+Shift+L` (light/dark), `V` (single key, grid/list — do NOT use `Ctrl+Shift+V`), `Alt+R` (random), `Esc` (close).
 - **Verification:**
-  - Always run `pnpm check:design && pnpm astro check && pnpm build` before finishing any step.
+  - Always run `pnpm check:design && pnpm astro check && pnpm test && pnpm build` before finishing any step.
 
 ## Workflow
 Small steps. Start in Plan mode, show file tree and step list, ask at most 5 questions, and wait for approval. Never invent project data (stars, versions, install commands): unknown stays unknown. Keep code simple and well-commented.

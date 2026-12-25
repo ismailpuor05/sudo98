@@ -1,0 +1,74 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import WorkspaceSidebar from '../components/shell/WorkspaceSidebar';
+import { HEADER_OUTER, HEADER_ROW } from '../components/explorer/layout';
+import { getCatalog } from '../lib/data-provider';
+import { repoLink, repoUrl } from '../lib/config';
+import { withBase } from '../lib/url';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  jsonLd?: object | null;
+  /** Use the wider catalog container (tags and project pages). */
+  wide?: boolean;
+}
+
+const {
+  title,
+  description,
+  canonicalPath = '',
+  jsonLd = null,
+  wide = false,
+} = Astro.props;
+
+const catalog = await getCatalog();
+
+// Env-dependent links stay null when PUBLIC_REPO_URL is unset so the sidebar
+// hides them instead of pointing at a fake repository.
+const sidebarProps = {
+  homeHref: withBase(''),
+  roadmapHref: withBase('roadmap'),
+  sponsorsHref: withBase('sponsors'),
+  submitHref: withBase('submit'),
+  repoHref: repoUrl,
+  contributingHref: repoLink('blob/HEAD/CONTRIBUTING.md'),
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalPath={canonicalPath}
+  jsonLd={jsonLd}
+>
+  <div id="app-shell" dir="ltr" class="flex min-h-screen bg-canvas">
+    <WorkspaceSidebar
+      client:load
+      projects={catalog.projects}
+      taxonomy={catalog.taxonomy}
+      {...sidebarProps}
+    />
+
+    <main dir="rtl" class="min-h-screen min-w-0 flex-1 bg-canvas">
+      {/* The shared sidebar island portals the matching toggle row here. */}
+      <header
+        dir="ltr"
+        class="sticky top-0 z-20 flex flex-col border-b border-border bg-canvas/90 backdrop-blur"
+      >
+        <div class={HEADER_OUTER}>
+          <div id="page-topbar-row" class={HEADER_ROW}></div>
+        </div>
+      </header>
+
+      <div
+        class={`mx-auto flex w-full ${
+          wide ? 'max-w-5xl' : 'max-w-4xl'
+        } flex-col gap-5 px-4 py-6 md:px-5 md:py-8`}
+      >
+        <slot />
+      </div>
+    </main>
+  </div>
+</BaseLayout>

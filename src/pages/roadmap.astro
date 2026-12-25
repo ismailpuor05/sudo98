@@ -1,6 +1,6 @@
 ---
 import { ExternalLink } from 'lucide-preact';
-import PageShell from '../components/PageShell.astro';
+import WorkspaceLayout from '../layouts/WorkspaceLayout.astro';
 import { getRoadmap } from '../lib/data-provider';
 
 const items = getRoadmap();
@@ -22,7 +22,7 @@ const title = 'نقشهٔ راه — sudo98';
 const description = 'نقشهٔ راه عمومی sudo98: کارهای انجام‌شده، در حال انجام و گام‌های بعدی.';
 ---
 
-<PageShell title={title} description={description} canonicalPath="roadmap">
+<WorkspaceLayout title={title} description={description} canonicalPath="roadmap">
   <header class="flex flex-col gap-1">
     <h1 class="text-xl font-light text-fg">نقشهٔ راه</h1>
     <p class="text-sm text-fg-muted">
@@ -91,4 +91,4 @@ const description = 'نقشهٔ راه عمومی sudo98: کارهای انجا�
       </div>
     )
   }
-</PageShell>
+</WorkspaceLayout>

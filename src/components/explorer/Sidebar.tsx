@@ -34,6 +34,8 @@ interface Props {
   onTogglePin: (groupId: string, nodeId: string) => void;
   onRemoveTag: (groupId: string, nodeId: string) => void;
   getTagHref: (groupId: string, nodeId: string) => string;
+  getApplyHref?: (groupId: string, nodeId: string) => string;
+  presetHrefs?: Partial<Record<PrimaryNavId, string>>;
   onClose: () => void;
   homeHref: string;
   roadmapHref: string;
@@ -65,6 +67,8 @@ export default function Sidebar({
   onTogglePin,
   onRemoveTag,
   getTagHref,
+  getApplyHref,
+  presetHrefs,
   onClose,
   homeHref,
   roadmapHref,
@@ -185,6 +189,7 @@ export default function Sidebar({
           onSelectPersian={onSelectPersian}
           onSelectHot={onSelectHot}
           onSelectSupport={onSelectSupport}
+          presetHrefs={presetHrefs}
         />
 
         {pinnedItems.length > 0 && (
@@ -197,6 +202,7 @@ export default function Sidebar({
               onTogglePin={onTogglePin}
               onRemoveTag={onRemoveTag}
               getTagHref={getTagHref}
+              getApplyHref={getApplyHref}
             />
           </div>
         )}
@@ -210,6 +216,7 @@ export default function Sidebar({
             onTogglePin={onTogglePin}
             onRemoveTag={onRemoveTag}
             getTagHref={getTagHref}
+            getApplyHref={getApplyHref}
             onOpenAllTags={onOpenAllTags}
           />
         </div>

@@ -1,6 +1,6 @@
 ---
 import { ExternalLink } from 'lucide-preact';
-import PageShell from '../components/PageShell.astro';
+import WorkspaceLayout from '../layouts/WorkspaceLayout.astro';
 import SubmitForm from '../components/submit/SubmitForm';
 import CopyTextButton from '../components/CopyTextButton';
 import { repoLink, repoUrl } from '../lib/config';
@@ -14,7 +14,7 @@ const description =
   'دو مسیر برای پیشنهاد پروژه به sudo98: فرم آمادهٔ GitHub Issue یا Pull Request با فایل YAML.';
 ---
 
-<PageShell title={title} description={description} canonicalPath="submit">
+<WorkspaceLayout title={title} description={description} canonicalPath="submit">
   <header class="flex flex-col gap-1">
     <h1 class="text-xl font-light text-fg">ثبت پروژه</h1>
     <p class="text-sm text-fg-muted">
@@ -122,4 +122,4 @@ const description =
       >{projectTemplateRaw}</pre>
     </div>
   </section>
-</PageShell>
+</WorkspaceLayout>

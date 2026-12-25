@@ -11,6 +11,10 @@ installs:
   - manager: script
     command: 'sudo bash -c "$(curl -Ls https://raw.githubusercontent.com/sartoopjj/thefeed/main/scripts/install.sh)"'
     primary: true
+    os: [linux]
+    script_url: https://raw.githubusercontent.com/sartoopjj/thefeed/main/scripts/install.sh
+    guide_label: نصب با Docker (راهنمای README)
+    guide_url: https://github.com/sartoopjj/thefeed#option-b--docker
 topics: [networking, privacy, iran]
 alternative_to: []
 persian_support: unknown

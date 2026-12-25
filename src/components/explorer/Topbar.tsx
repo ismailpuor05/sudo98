@@ -1,4 +1,5 @@
-import { LayoutGrid, List, Menu, PanelLeftOpen, Shuffle } from 'lucide-preact';
+import { LayoutGrid, List, Shuffle } from 'lucide-preact';
+import SidebarToggle from './SidebarToggle';
 import ActiveFilters from './ActiveFilters';
 import { HEADER_OUTER, HEADER_ROW } from './layout';
 import type { SelectedFacetChip, SortKey } from '../../lib/filters';
@@ -46,32 +47,11 @@ export default function Topbar({
     >
       <div class={HEADER_OUTER}>
         <div class={HEADER_ROW}>
-          <button
-            type="button"
-            class={`icon-btn h-8 w-8 ${sidebarCollapsed ? 'inline-flex' : 'inline-flex lg:hidden'}`}
-            onClick={onToggleSidebar}
-            title="باز و بسته کردن سایدبار (Ctrl+B)"
-            aria-label="باز و بسته کردن سایدبار (Ctrl+B)"
-          >
-            <Menu size={17} strokeWidth={1.75} class="lg:hidden" aria-hidden="true" />
-            <PanelLeftOpen
-              size={17}
-              strokeWidth={1.75}
-              class="hidden lg:block"
-              aria-hidden="true"
-            />
-          </button>
-
-          {/* When the sidebar is collapsed on desktop, surface the plain brand here. */}
-          {sidebarCollapsed && (
-            <a
-              href={homeHref}
-              dir="ltr"
-              class="hidden font-mono text-base font-bold text-fg lg:inline-flex"
-            >
-              sudo98
-            </a>
-          )}
+          <SidebarToggle
+            homeHref={homeHref}
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleSidebar={onToggleSidebar}
+          />
 
           {/* RTL layout with flex-start packs the compact control group on the physical end. */}
           <div dir="rtl" class="flex min-w-0 flex-1 items-center justify-start gap-1.5">

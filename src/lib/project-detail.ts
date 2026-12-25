@@ -96,6 +96,18 @@ export function resolveTagHref(
   return buildTagHref(group.param, nodeId, base);
 }
 
+
+/**
+ * GitHub primary language for the header chip. Font projects hide the chip
+ * because their repository language (TypeScript tooling) is not what users
+ * install or use.
+ */
+export function projectLanguage(project: Project): string | null {
+  if (project.topics.includes('fonts')) return null;
+  const language = project.stats?.language?.trim();
+  return language || null;
+}
+
 /** Primary install first, then secondary commands in their authored order. */
 export function orderInstalls(installs: readonly Install[]): Install[] {
   return [...installs].sort((a, b) => Number(b.primary) - Number(a.primary));

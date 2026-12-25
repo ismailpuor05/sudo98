@@ -8,6 +8,7 @@ installs:
   - manager: pip
     command: pip install ketab-ocr
     primary: true
+    os: [linux, windows, macos]
 topics: [ocr, ai, persian]
 alternative_to: []
 persian_support: full

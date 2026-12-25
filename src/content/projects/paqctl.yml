@@ -11,6 +11,14 @@ installs:
   - manager: script
     command: 'curl -fsSL https://raw.githubusercontent.com/SamNet-dev/paqctl/main/paqctl.sh | sudo bash'
     primary: true
+    os: [linux]
+    script_url: https://raw.githubusercontent.com/SamNet-dev/paqctl/main/paqctl.sh
+  - manager: script
+    command: 'irm https://raw.githubusercontent.com/SamNet-dev/paqctl/main/windows/paqet-client.ps1 | iex'
+    primary: false
+    os: [windows]
+    label: کلاینت
+    script_url: https://raw.githubusercontent.com/SamNet-dev/paqctl/main/windows/paqet-client.ps1
 topics: [networking, cli, iran]
 alternative_to: []
 persian_support: none

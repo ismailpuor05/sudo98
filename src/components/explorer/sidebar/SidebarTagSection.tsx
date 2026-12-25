@@ -28,6 +28,8 @@ interface Props {
   onTogglePin: (groupId: string, nodeId: string) => void;
   onRemoveTag: (groupId: string, nodeId: string) => void;
   getTagHref: (groupId: string, nodeId: string) => string;
+  /** When set, tag rows become real catalog anchors instead of apply buttons. */
+  getApplyHref?: (groupId: string, nodeId: string) => string;
 }
 
 const menuItemClass =
@@ -71,6 +73,7 @@ interface ItemProps {
   onTogglePin: Props['onTogglePin'];
   onRemoveTag: Props['onRemoveTag'];
   getTagHref: Props['getTagHref'];
+  getApplyHref?: Props['getApplyHref'];
 }
 
 /**
@@ -85,6 +88,7 @@ function SidebarTagItem({
   onTogglePin,
   onRemoveTag,
   getTagHref,
+  getApplyHref,
 }: ItemProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
@@ -224,20 +228,40 @@ function SidebarTagItem({
     </div>
   );
 
+  const applyHref = getApplyHref?.(item.groupId, item.nodeId);
+  const applyRowClass =
+    'flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg';
+  const applyContent = (
+    <>
+      <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+      <span class="truncate" dir="auto">
+        {item.label}
+      </span>
+    </>
+  );
+
   return (
     <div dir="ltr" class="group flex items-center gap-0.5">
-      <button
-        type="button"
-        dir="ltr"
-        class="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-        title={item.label}
-        onClick={() => onApplyTag(item.groupId, item.nodeId)}
-      >
-        <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-        <span class="truncate" dir="auto">
-          {item.label}
-        </span>
-      </button>
+      {applyHref ? (
+        <a
+          href={applyHref}
+          dir="ltr"
+          class={applyRowClass}
+          title={item.label}
+        >
+          {applyContent}
+        </a>
+      ) : (
+        <button
+          type="button"
+          dir="ltr"
+          class={applyRowClass}
+          title={item.label}
+          onClick={() => onApplyTag(item.groupId, item.nodeId)}
+        >
+          {applyContent}
+        </button>
+      )}
 
       <span class="relative ms-auto h-7 w-7 shrink-0">
         <button
@@ -290,6 +314,7 @@ export default function SidebarTagSection({
   onTogglePin,
   onRemoveTag,
   getTagHref,
+  getApplyHref,
 }: Props) {
   const listId = `sidebar-section-${id}`;
 
@@ -323,6 +348,7 @@ export default function SidebarTagSection({
                 onTogglePin={onTogglePin}
                 onRemoveTag={onRemoveTag}
                 getTagHref={getTagHref}
+                getApplyHref={getApplyHref}
               />
             ))
           ) : emptyText ? (

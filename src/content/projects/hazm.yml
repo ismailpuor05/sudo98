@@ -11,6 +11,7 @@ installs:
   - manager: pip
     command: pip install hazm
     primary: true
+    os: [linux, windows, macos]
 topics: [nlp, persian]
 alternative_to: []
 persian_support: full
