@@ -14,6 +14,13 @@ export const PALETTE_TABS: readonly { id: PaletteTab; label: string }[] = [
   { id: 'all', label: 'همه' },
 ];
 
+/** Move across the tabs in order, wrapping at both ends. */
+export function adjacentPaletteTab(current: PaletteTab, delta: -1 | 1): PaletteTab {
+  const index = PALETTE_TABS.findIndex((item) => item.id === current);
+  const start = index < 0 ? 0 : index;
+  return PALETTE_TABS[(start + delta + PALETTE_TABS.length) % PALETTE_TABS.length].id;
+}
+
 export interface PaletteTag {
   groupId: string;
   groupLabel: string;

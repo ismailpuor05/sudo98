@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  adjacentPaletteTab,
   filterPaletteTags,
   flattenPaletteTags,
   matchAlternativeProjects,
@@ -58,6 +59,13 @@ const tags: PaletteTag[] = [
     count: 5,
   },
 ];
+
+test('adjacentPaletteTab wraps in both directions', () => {
+  assert.equal(adjacentPaletteTab('projects', 1), 'tags');
+  assert.equal(adjacentPaletteTab('all', 1), 'projects');
+  assert.equal(adjacentPaletteTab('projects', -1), 'all');
+  assert.equal(adjacentPaletteTab('tags', -1), 'projects');
+});
 
 test('flattenPaletteTags keeps group labels and flatten children in order', () => {
   const groups = [

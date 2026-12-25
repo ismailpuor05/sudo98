@@ -1,9 +1,11 @@
+import { useEffect } from 'preact/hooks';
 import { Star, User } from 'lucide-preact';
 import InstallTabs from '../InstallTabs';
 import VideoEmbed from '../VideoEmbed';
 import ProjectAbout from './ProjectAbout';
 import { useProjectAbout } from './useProjectAbout';
 import { formatNumber } from '../../lib/format';
+import { recordRecentProject } from '../../lib/recent-projects';
 import type { ProjectAboutData, RepoOwner } from '../../lib/project-detail';
 import type { Install, Project } from '../../lib/types';
 import { withBase } from '../../lib/url';
@@ -39,6 +41,10 @@ export default function ProjectPage({
   owner,
 }: Props) {
   const [aboutOpen] = useProjectAbout();
+
+  useEffect(() => {
+    recordRecentProject(project.slug);
+  }, [project.slug]);
 
   return (
     <div dir="ltr" class="flex min-w-0 flex-1 flex-col lg:flex-row">
