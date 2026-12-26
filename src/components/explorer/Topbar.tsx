@@ -23,8 +23,8 @@ interface Props {
  * Slim sticky toolbar. Search lives in the Command Palette, so the topbar
  * keeps one compact row by default (collapse toggle/brand at the same x/y as
  * SidebarHeader via shared HEADER_OUTER / HEADER_ROW + sort/view/random on the
- * end side). The single-line active chips rail only renders when at least one
- * query/filter chip exists, adding zero height otherwise.
+ * end side). The active-chip rail renders only when at least one filter is
+ * active; while present it keeps a fixed height so cards do not jump.
  */
 export default function Topbar({
   homeHref,
@@ -113,16 +113,16 @@ export default function Topbar({
         </div>
       </div>
 
-      {/* Fixed-height rail: the header never grows or shifts cards when active
-          filters appear or disappear. */}
-      <div
-        dir="rtl"
-        class="flex h-8 min-w-0 shrink-0 items-center border-t border-border px-4"
-      >
-        {chips.length > 0 && (
+      {/* Only rendered when a query/filter chip exists; fixed height while
+          present so changing chips never shifts cards. */}
+      {chips.length > 0 && (
+        <div
+          dir="rtl"
+          class="flex h-8 min-w-0 shrink-0 items-center border-t border-border px-4"
+        >
           <ActiveFilters chips={chips} onRemove={onRemoveChip} onClearAll={onClearAllChips} />
-        )}
-      </div>
+        </div>
+      )}
     </header>
   );
 }

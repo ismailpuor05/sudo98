@@ -32,23 +32,23 @@ export default function SubmitForm({ repoUrl }: Props) {
 
   return (
     <form
-      class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4"
+      class="flex flex-col gap-4"
       onSubmit={(event) => event.preventDefault()}
     >
       <div class="grid gap-3 sm:grid-cols-2">
-        <label class="flex flex-col gap-1">
+        <label class="flex min-w-0 flex-col gap-1">
           <span class="text-xs text-fg-muted">نام پروژه</span>
           <input
             type="text"
             class="input"
             dir="auto"
-            placeholder="مثلاً Hazm"
+            placeholder="Hazm"
             value={values.name}
             onInput={(event) => update('name', (event.target as HTMLInputElement).value)}
           />
         </label>
 
-        <label class="flex flex-col gap-1">
+        <label class="flex min-w-0 flex-col gap-1">
           <span class="text-xs text-fg-muted">لینک ریپوی گیت‌هاب</span>
           <input
             type="url"
@@ -61,7 +61,7 @@ export default function SubmitForm({ repoUrl }: Props) {
         </label>
       </div>
 
-      <label class="flex flex-col gap-1">
+      <label class="flex min-w-0 flex-col gap-1">
         <span class="text-xs text-fg-muted">توضیح کوتاه</span>
         <input
           type="text"
@@ -74,7 +74,7 @@ export default function SubmitForm({ repoUrl }: Props) {
       </label>
 
       <div class="grid gap-3 sm:grid-cols-3">
-        <label class="flex flex-col gap-1">
+        <label class="flex min-w-0 flex-col gap-1">
           <span class="text-xs text-fg-muted">ارتباط با ایران</span>
           <select
             class="input"
@@ -91,7 +91,7 @@ export default function SubmitForm({ repoUrl }: Props) {
           </select>
         </label>
 
-        <label class="flex flex-col gap-1">
+        <label class="flex min-w-0 flex-col gap-1">
           <span class="text-xs text-fg-muted">پشتیبانی فارسی</span>
           <select
             class="input"
@@ -111,7 +111,7 @@ export default function SubmitForm({ repoUrl }: Props) {
           </select>
         </label>
 
-        <label class="flex flex-col gap-1">
+        <label class="flex min-w-0 flex-col gap-1">
           <span class="text-xs text-fg-muted">کارکرد در ایران</span>
           <select
             class="input"
@@ -133,7 +133,7 @@ export default function SubmitForm({ repoUrl }: Props) {
       </div>
 
       <div class="grid gap-3 sm:grid-cols-2">
-        <label class="flex flex-col gap-1">
+        <label class="flex min-w-0 flex-col gap-1">
           <span class="text-xs text-fg-muted">دسته‌ها</span>
           <input
             type="text"
@@ -146,7 +146,7 @@ export default function SubmitForm({ repoUrl }: Props) {
           <span class="text-xs text-fg-muted">با ویرگول جدا کن.</span>
         </label>
 
-        <label class="flex flex-col gap-1">
+        <label class="flex min-w-0 flex-col gap-1">
           <span class="text-xs text-fg-muted">یادداشت</span>
           <textarea
             class="input min-h-20 resize-y"
@@ -171,7 +171,9 @@ export default function SubmitForm({ repoUrl }: Props) {
                 class="btn-accent"
               >
                 <GithubMark size={15} />
-                <span>باز کردن Issue در گیت‌هاب</span>
+                <span>
+                  باز کردن <bdi dir="ltr">Issue</bdi> در گیت‌هاب
+                </span>
               </a>
             )}
           </div>
@@ -179,13 +181,14 @@ export default function SubmitForm({ repoUrl }: Props) {
 
         <pre
           dir="ltr"
-          class="overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-canvas p-3 font-mono text-xs text-fg"
+          class="overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-canvas p-3 text-start font-mono text-xs text-fg"
           aria-label="پیش‌نویس پروژه"
         >{draft}</pre>
 
         {!issueUrl && (
           <p class="text-xs text-fg-muted">
-            ارسال مستقیم Issue در این ساخت فعال نیست؛ می‌توانی پیش‌نویس بالا را کپی کنی.
+            ارسال مستقیم <bdi dir="ltr">Issue</bdi> در این ساخت فعال نیست؛ می‌توانی
+            پیش‌نویس بالا را کپی کنی.
           </p>
         )}
       </div>

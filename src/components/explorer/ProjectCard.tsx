@@ -1,5 +1,4 @@
 import { Globe, Star } from 'lucide-preact';
-import CopyCommandButton from '../CopyCommandButton';
 import GithubMark from '../icons/GithubMark';
 import { withBase } from '../../lib/url';
 import { formatNumber } from '../../lib/format';
@@ -15,6 +14,11 @@ interface Props {
   highlighted?: boolean;
 }
 
+/**
+ * LTR catalog card. The title anchor stretches over the card via an absolute
+ * pseudo-element so the whole card opens the project without nesting anchors;
+ * external icon links sit above that overlay with their own stacking context.
+ */
 export default function ProjectCard({
   project,
   topicLabels,
@@ -23,24 +27,25 @@ export default function ProjectCard({
   highlighted = false,
 }: Props) {
   const badge = pickPrimaryBadge(project, iranLinkLabels, persianSupportLabels);
-  const install = project.primary_install;
   const stats = project.stats;
   const website = findProjectLink(project.links, 'website');
+  const installMethods = project.package_managers;
 
   return (
     <article
-      class={`card flex min-w-0 flex-col gap-3 ${
+      dir="ltr"
+      class={`card relative flex min-w-0 flex-col gap-3 ${
         highlighted ? 'border-focus ring-2 ring-focus' : ''
       }`}
       data-project={project.slug}
     >
       <div class="flex min-w-0 flex-col gap-2">
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          {/* Real anchor so middle-click opens the project page in a new tab. */}
+        <div class="flex min-w-0 items-start justify-between gap-2">
+          {/* Real anchor; its stretched pseudo-element covers the whole card. */}
           <a
             href={withBase(`p/${project.slug}`)}
             dir="auto"
-            class="min-w-0 break-words text-lg font-bold text-fg transition-colors hover:underline"
+            class="min-w-0 break-words text-lg font-bold text-fg transition-colors after:absolute after:inset-0 hover:underline"
           >
             {project.name}
           </a>
@@ -80,19 +85,20 @@ export default function ProjectCard({
           >
             {project.license}
           </span>
+          {installMethods.map((method) => (
+            <span
+              key={method}
+              class="inline-flex items-center rounded-sm border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-fg-muted"
+              dir="ltr"
+              title="روش نصب"
+            >
+              {method}
+            </span>
+          ))}
         </div>
       </div>
 
-      {install && (
-        <div class="code-block min-w-0 overflow-hidden">
-          <code class="min-w-0 flex-1 truncate text-fg" dir="ltr" title={install.command}>
-            {install.command}
-          </code>
-          <CopyCommandButton command={install.command} manager={install.manager} />
-        </div>
-      )}
-
-      <div class="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+      <div class="mt-auto flex min-w-0 flex-wrap items-center justify-start gap-x-3 gap-y-2 border-t border-border pt-2.5">
         <div class="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
           {stats?.stars != null && (
             <span class="inline-flex items-center gap-1" title="ستاره‌های گیت‌هاب">
@@ -120,7 +126,7 @@ export default function ProjectCard({
               href={website.url}
               target="_blank"
               rel="noopener noreferrer"
-              class="icon-btn"
+              class="icon-btn relative z-10"
               title={projectLinkLabels.website}
               aria-label={`${projectLinkLabels.website} ${project.name}`}
             >
@@ -132,7 +138,7 @@ export default function ProjectCard({
             href={project.repo}
             target="_blank"
             rel="noopener noreferrer"
-            class="icon-btn"
+            class="icon-btn relative z-10"
             title="باز کردن در گیت‌هاب"
             aria-label={`گیت‌هاب ${project.name}`}
           >
