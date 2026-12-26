@@ -84,7 +84,7 @@ export default function Explorer({
   const [sort, setSort] = useState<SortKey>('updated');
   const [view, setView] = useState<ViewMode>('grid');
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [paletteTab, setPaletteTab] = useState<PaletteTab>('projects');
+  const [paletteTab, setPaletteTab] = useState<PaletteTab>('all');
   const [highlightedSlug, setHighlightedSlug] = useState<string | null>(null);
   // False until the first load has applied URL + saved prefs, so the URL is
   // never rewritten with the empty initial state.
@@ -280,7 +280,7 @@ export default function Explorer({
     setView((current) => (current === 'grid' ? 'list' : 'grid'));
   };
 
-  const openPalette = (tab: PaletteTab = 'projects') => {
+  const openPalette = (tab: PaletteTab = 'all') => {
     if (paletteOpen) return;
     setPaletteTab(tab);
     setPaletteOpen(true);
@@ -412,7 +412,7 @@ export default function Explorer({
     random: () => {},
     toggleSidebar: () => {},
     toggleView: () => {},
-    openPalette: (_tab: PaletteTab = 'projects') => {},
+    openPalette: (_tab: PaletteTab = 'all') => {},
     onEscape: () => {},
     paletteOpen: false,
   });
@@ -444,7 +444,7 @@ export default function Explorer({
 
       if (ctrl && !event.shiftKey && event.code === 'KeyK') {
         event.preventDefault();
-        shortcutHandlers.current.openPalette('projects');
+        shortcutHandlers.current.openPalette('all');
         return;
       }
 
@@ -464,7 +464,7 @@ export default function Explorer({
 
       if (plain && event.code === 'Slash') {
         event.preventDefault();
-        shortcutHandlers.current.openPalette('projects');
+        shortcutHandlers.current.openPalette('all');
         return;
       }
 
@@ -492,7 +492,7 @@ export default function Explorer({
     <div id="app-shell" dir="ltr" class="flex min-h-screen bg-canvas">
       {drawerOpen && (
         <div
-          class="fixed inset-0 z-30 bg-fg/40 lg:hidden"
+          class="fixed inset-0 z-30 bg-transparent lg:hidden"
           aria-hidden="true"
           onClick={() => setDrawerOpen(false)}
         />
@@ -504,8 +504,7 @@ export default function Explorer({
         activePreset={activePreset}
         collapsed={collapsed}
         drawerOpen={drawerOpen}
-        onOpenSearch={() => openPalette('projects')}
-        onOpenAllTags={() => openPalette('tags')}
+        onOpenSearch={() => openPalette('all')}
         onSelectAll={() => {
           clearFilters();
           setDrawerOpen(false);

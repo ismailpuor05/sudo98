@@ -53,7 +53,7 @@ export default function WorkspaceSidebar({
   const { collapsed, drawerOpen, setDrawerOpen, toggleSidebar, closeSidebar } =
     useSidebarVisibility();
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [paletteTab, setPaletteTab] = useState<PaletteTab>('projects');
+  const [paletteTab, setPaletteTab] = useState<PaletteTab>('all');
   const [topbarSlot, setTopbarSlot] = useState<HTMLElement | null>(null);
 
   const topicLabels = useMemo(() => taxonomyGroupLabels(taxonomy, 'topics'), [taxonomy]);
@@ -82,7 +82,7 @@ export default function WorkspaceSidebar({
     setTopbarSlot(document.getElementById('page-topbar-row'));
   }, []);
 
-  const openPalette = useCallback((tab: PaletteTab = 'projects') => {
+  const openPalette = useCallback((tab: PaletteTab = 'all') => {
     setPaletteTab(tab);
     setPaletteOpen(true);
   }, []);
@@ -131,7 +131,7 @@ export default function WorkspaceSidebar({
 
       if (ctrl && !event.shiftKey && event.code === 'KeyK') {
         event.preventDefault();
-        openPalette('projects');
+        openPalette('all');
         return;
       }
 
@@ -139,7 +139,7 @@ export default function WorkspaceSidebar({
 
       if (plain && event.code === 'Slash') {
         event.preventDefault();
-        openPalette('projects');
+        openPalette('all');
       }
     };
 
@@ -151,7 +151,7 @@ export default function WorkspaceSidebar({
     <div class="contents">
       {drawerOpen && (
         <div
-          class="fixed inset-0 z-30 bg-fg/40 lg:hidden"
+          class="fixed inset-0 z-30 bg-transparent lg:hidden"
           aria-hidden="true"
           onClick={() => setDrawerOpen(false)}
         />
@@ -163,8 +163,7 @@ export default function WorkspaceSidebar({
         activePreset={null}
         collapsed={collapsed}
         drawerOpen={drawerOpen}
-        onOpenSearch={() => openPalette('projects')}
-        onOpenAllTags={() => openPalette('tags')}
+        onOpenSearch={() => openPalette('all')}
         onSelectAll={() => navigate(presetHrefs.all)}
         onSelectPersian={() => navigate(presetHrefs.persian)}
         onSelectHot={() => navigate(presetHrefs.hot)}

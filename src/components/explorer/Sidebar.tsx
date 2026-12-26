@@ -25,7 +25,6 @@ interface Props {
   collapsed: boolean;
   drawerOpen: boolean;
   onOpenSearch: () => void;
-  onOpenAllTags: () => void;
   onSelectAll: () => void;
   onSelectPersian: () => void;
   onSelectHot: () => void;
@@ -58,7 +57,6 @@ export default function Sidebar({
   collapsed,
   drawerOpen,
   onOpenSearch,
-  onOpenAllTags,
   onSelectAll,
   onSelectPersian,
   onSelectHot,
@@ -162,7 +160,9 @@ export default function Sidebar({
   const asideClass = [
     'flex-col border-border bg-sidebar text-fg',
     'w-64 max-w-[85vw]',
-    drawerOpen ? 'fixed inset-y-0 start-0 z-40 flex border-e' : 'relative hidden',
+    drawerOpen
+      ? 'fixed inset-y-0 start-0 z-40 flex border-e shadow-panel'
+      : 'relative hidden',
     collapsed
       ? ''
       : 'lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[var(--sidebar-width)] lg:max-w-none lg:self-start lg:border-e',
@@ -217,7 +217,6 @@ export default function Sidebar({
             onRemoveTag={onRemoveTag}
             getTagHref={getTagHref}
             getApplyHref={getApplyHref}
-            onOpenAllTags={onOpenAllTags}
           />
         </div>
       </div>

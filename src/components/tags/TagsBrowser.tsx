@@ -27,6 +27,19 @@ function countNodes(groups: FacetGroupView[]): number {
   return groups.reduce((sum, group) => sum + count(group.nodes), 0);
 }
 
+/** Directory page hides empty facets (zero-count rows and empty groups). */
+function withoutZeroCounts(groups: FacetGroupView[]): FacetGroupView[] {
+  function prune(nodes: FacetNodeView[]): FacetNodeView[] {
+    return nodes
+      .filter((node) => node.count > 0)
+      .map((node) => ({ ...node, children: prune(node.children) }));
+  }
+
+  return groups
+    .map((group) => ({ ...group, nodes: prune(group.nodes) }))
+    .filter((group) => group.nodes.length > 0);
+}
+
 function TagNode({
   group,
   node,
@@ -37,7 +50,6 @@ function TagNode({
   query: string;
 }) {
   const href = buildTagHref(group.param, node.node.id);
-  const dimmed = node.count === 0;
   const latin = isLatinLabel(node.node.label);
 
   return (
@@ -45,16 +57,13 @@ function TagNode({
       {/* Real anchor to the home explorer with the matching URL param. */}
       <a
         href={href}
-        class={`flex items-center justify-between gap-3 rounded-md px-2.5 py-2 text-sm transition-colors hover:bg-surface-hover ${
-          dimmed ? 'text-fg-muted opacity-40' : 'text-fg'
-        }`}
-        title={dimmed ? 'هنوز پروژه‌ای با این دسته نیست' : node.node.label}
+        class="flex h-9 items-center justify-between gap-3 rounded-md px-2.5 text-sm text-fg transition-colors hover:bg-surface-hover"
+        title={node.node.label}
       >
-        <span
-          class={`min-w-0 truncate ${latin ? 'font-mono text-xs' : ''}`}
-          dir={latin ? 'ltr' : 'auto'}
-        >
-          <HighlightedLabel text={node.node.label} query={query} />
+        <span class="min-w-0 flex-1 truncate text-start">
+          <span class={latin ? 'font-mono text-xs' : ''} dir={latin ? 'ltr' : 'auto'}>
+            <HighlightedLabel text={node.node.label} query={query} />
+          </span>
         </span>
         <span class="w-10 shrink-0 text-end font-mono text-xs text-fg-muted" dir="ltr">
           {formatNumber(node.count)}
@@ -73,23 +82,28 @@ function TagNode({
 }
 
 /**
- * Client island for /tags: Plugins-style single-column directory with one
- * compact search input, grouped sections and real tag anchors. Filtering uses
- * the shared Persian normalization; links stay static and BASE_URL-aware.
+ * Client island for /tags: LTR directory with one compact search input,
+ * grouped sections and real tag anchors. Names sit on the left, counts on the
+ * right, Persian labels use dir="auto", and zero-count rows stay hidden.
+ * Filtering uses the shared Persian normalization; links are BASE_URL-aware.
  */
 export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) {
   const [query, setQuery] = useState('');
-  const groups = useMemo(() => buildFacetView(taxonomy, counts, query), [taxonomy, counts, query]);
+  const groups = useMemo(
+    () => withoutZeroCounts(buildFacetView(taxonomy, counts, query)),
+    [taxonomy, counts, query],
+  );
   const visibleTags = useMemo(() => countNodes(groups), [groups]);
 
   return (
-    <div class="flex flex-col gap-4">
+    <div dir="ltr" class="flex flex-col gap-4">
       <div class="relative flex max-w-md items-center">
         <span class="pointer-events-none absolute start-3 flex items-center text-fg-muted">
           <Search size={15} strokeWidth={1.75} aria-hidden="true" />
         </span>
         <input
           type="search"
+          dir="auto"
           class="input h-9 ps-9 pe-9"
           placeholder="جست‌وجوی دسته‌ها..."
           aria-label="جست‌وجوی دسته‌ها"
@@ -110,22 +124,27 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
       </div>
 
       <div class="flex items-center justify-between gap-2 border-b border-border pb-2 text-xs text-fg-muted">
-        <span>{formatNumber(visibleTags)} دسته</span>
-        <span>از {formatNumber(totalProjects)} پروژه</span>
+        <span dir="auto">{formatNumber(visibleTags)} دسته</span>
+        <span dir="auto">از {formatNumber(totalProjects)} پروژه</span>
       </div>
 
       {groups.length === 0 ? (
-        <p class="rounded-lg border border-dashed border-border-strong bg-surface px-4 py-8 text-center text-sm text-fg-muted">
+        <p
+          class="border-y border-border py-8 text-center text-sm text-fg-muted"
+          dir="auto"
+        >
           دسته‌ای با این عبارت پیدا نشد.
         </p>
       ) : (
-        <div class="flex flex-col gap-6">
+        <div class="flex flex-col">
           {groups.map((group) => (
             <section
               key={group.group.id}
-              class="flex flex-col gap-1.5 border-b border-border pb-6 last:border-b-0 last:pb-0"
+              class="flex flex-col gap-1 border-b border-border py-4 first:pt-0 last:border-b-0 last:pb-0"
             >
-              <h2 class="px-2.5 pb-1 text-sm font-bold text-fg">{group.group.label}</h2>
+              <h2 class="px-2.5 pb-0.5 text-sm font-bold text-fg">
+                <span dir="auto">{group.group.label}</span>
+              </h2>
               <div class="flex flex-col">
                 {group.nodes.map((node) => (
                   <TagNode

@@ -113,12 +113,16 @@ export default function Topbar({
         </div>
       </div>
 
-      {/* Only rendered when active; no empty row height when no chips exist. */}
-      {chips.length > 0 && (
-        <div dir="rtl" class="min-w-0 border-t border-border px-4 py-1">
+      {/* Fixed-height rail: the header never grows or shifts cards when active
+          filters appear or disappear. */}
+      <div
+        dir="rtl"
+        class="flex h-8 min-w-0 shrink-0 items-center border-t border-border px-4"
+      >
+        {chips.length > 0 && (
           <ActiveFilters chips={chips} onRemove={onRemoveChip} onClearAll={onClearAllChips} />
-        </div>
-      )}
+        )}
+      </div>
     </header>
   );
 }

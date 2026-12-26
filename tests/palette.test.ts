@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  PALETTE_TABS,
   adjacentPaletteTab,
   filterPaletteTags,
+  filterPaletteTagsByTab,
   flattenPaletteTags,
   matchAlternativeProjects,
   matchProjectNames,
@@ -60,11 +62,28 @@ const tags: PaletteTag[] = [
   },
 ];
 
+test('palette tabs use the requested order and labels', () => {
+  assert.deepEqual(
+    PALETTE_TABS.map((tab) => [tab.id, tab.label]),
+    [
+      ['all', 'همه'],
+      ['projects', 'پروژه‌ها'],
+      ['topics', 'تگ‌ها'],
+      ['categories', 'دسته‌ها'],
+      ['alternatives', 'جایگزین‌ها'],
+    ],
+  );
+});
+
 test('adjacentPaletteTab wraps in both directions', () => {
-  assert.equal(adjacentPaletteTab('projects', 1), 'tags');
   assert.equal(adjacentPaletteTab('all', 1), 'projects');
+  assert.equal(adjacentPaletteTab('projects', 1), 'topics');
+  assert.equal(adjacentPaletteTab('topics', 1), 'categories');
+  assert.equal(adjacentPaletteTab('categories', 1), 'alternatives');
+  assert.equal(adjacentPaletteTab('alternatives', 1), 'all');
+  assert.equal(adjacentPaletteTab('all', -1), 'alternatives');
   assert.equal(adjacentPaletteTab('projects', -1), 'all');
-  assert.equal(adjacentPaletteTab('tags', -1), 'projects');
+  assert.equal(adjacentPaletteTab('categories', -1), 'topics');
 });
 
 test('flattenPaletteTags keeps group labels and flatten children in order', () => {
@@ -99,6 +118,17 @@ test('flattenPaletteTags keeps group labels and flatten children in order', () =
       count: 3,
     },
   ]);
+});
+
+test('filterPaletteTagsByTab splits topics from every other facet group', () => {
+  assert.deepEqual(
+    filterPaletteTagsByTab(tags, 'topics').map((tag) => tag.nodeId),
+    ['persian'],
+  );
+  assert.deepEqual(
+    filterPaletteTagsByTab(tags, 'categories').map((tag) => tag.nodeId),
+    ['full', 'linux'],
+  );
 });
 
 test('filterPaletteTags matches Persian labels and the English ids', () => {

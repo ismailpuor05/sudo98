@@ -5,13 +5,14 @@ import { normalizeSearchText } from './url-state.ts';
 import type { FacetGroupView, FacetNodeView } from './filters';
 import type { Project } from './types';
 
-export type PaletteTab = 'projects' | 'tags' | 'alternatives' | 'all';
+export type PaletteTab = 'all' | 'projects' | 'topics' | 'categories' | 'alternatives';
 
 export const PALETTE_TABS: readonly { id: PaletteTab; label: string }[] = [
-  { id: 'projects', label: 'پروژه‌ها' },
-  { id: 'tags', label: 'دسته‌ها' },
-  { id: 'alternatives', label: 'جایگزین‌ها' },
   { id: 'all', label: 'همه' },
+  { id: 'projects', label: 'پروژه‌ها' },
+  { id: 'topics', label: 'تگ‌ها' },
+  { id: 'categories', label: 'دسته‌ها' },
+  { id: 'alternatives', label: 'جایگزین‌ها' },
 ];
 
 /** Move across the tabs in order, wrapping at both ends. */
@@ -48,6 +49,19 @@ export function flattenPaletteTags(groups: FacetGroupView[]): PaletteTag[] {
 
   for (const group of groups) walk(group.group.id, group.group.label, group.nodes);
   return tags;
+}
+
+/** True for the dynamic `topics` taxonomy group (shown as «تگ‌ها»). */
+export function isTopicTag(tag: PaletteTag): boolean {
+  return tag.groupId === 'topics';
+}
+
+/** Split palette tags into topic tags vs every other facet/group. */
+export function filterPaletteTagsByTab(
+  tags: readonly PaletteTag[],
+  tab: 'topics' | 'categories',
+): PaletteTag[] {
+  return tags.filter((tag) => (tab === 'topics' ? isTopicTag(tag) : !isTopicTag(tag)));
 }
 
 /** Filter tags by Persian label, raw English id or parent group label. */

@@ -1,6 +1,7 @@
 import { Hash } from 'lucide-preact';
 import SidebarTagSection from './SidebarTagSection';
 import type { FacetTagRef } from '../../../lib/filters';
+import { withBase } from '../../../lib/url';
 
 interface Props {
   open: boolean;
@@ -11,13 +12,12 @@ interface Props {
   onRemoveTag: (groupId: string, nodeId: string) => void;
   getTagHref: (groupId: string, nodeId: string) => string;
   getApplyHref?: (groupId: string, nodeId: string) => string;
-  onOpenAllTags: () => void;
 }
 
 /**
  * Flat "اخیرها" section: only tags the user actually applied before, never an
- * auto-generated fallback. The bottom row opens the Command Palette on its
- * دسته‌ها tab, which doubles as the browse-all view.
+ * auto-generated fallback. The bottom row links directly to the /tags catalog
+ * page (BASE_URL aware), not the search dialog.
  */
 export default function SidebarRecents({
   open,
@@ -28,7 +28,6 @@ export default function SidebarRecents({
   onRemoveTag,
   getTagHref,
   getApplyHref,
-  onOpenAllTags,
 }: Props) {
   return (
     <SidebarTagSection
@@ -45,15 +44,14 @@ export default function SidebarRecents({
       getTagHref={getTagHref}
       getApplyHref={getApplyHref}
       footer={
-        <button
-          type="button"
+        <a
+          href={withBase('tags')}
           dir="ltr"
           class="flex h-9 items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-          onClick={onOpenAllTags}
         >
           <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
           <span>همه دسته‌ها</span>
-        </button>
+        </a>
       }
     />
   );

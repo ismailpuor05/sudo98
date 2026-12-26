@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Hash, Package, X } from 'lucide-preact';
+import { Hash, Layers, Package, X } from 'lucide-preact';
 import { highlightParts } from '../../lib/highlight';
 import {
   PALETTE_TABS,
   adjacentPaletteTab,
   filterPaletteTags,
+  filterPaletteTagsByTab,
   flattenPaletteTags,
+  isTopicTag,
   matchAlternativeProjects,
   matchProjectNames,
   type PaletteTab,
@@ -47,8 +49,17 @@ interface TagSection {
   entries: Array<{ tag: PaletteTag; index: number }>;
 }
 
+type MixedEntry =
+  | { kind: 'project'; key: string; project: Project }
+  | { kind: 'tag'; key: string; tag: PaletteTag };
+
 const FOCUSABLE_SELECTOR =
   'input:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
+const rowClass = (active: boolean) =>
+  `flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-sm transition-colors ${
+    active ? 'bg-surface-hover text-fg' : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
+  }`;
 
 function Highlight({ text, query }: { text: string; query: string }) {
   const parts = highlightParts(text, query);
@@ -75,11 +86,12 @@ function Highlight({ text, query }: { text: string; query: string }) {
  * Claude-style search dialog. LTR chrome with `dir="auto"` Persian text, one
  * clear-or-close action, transparent layout-neutral backdrop, compact
  * single-line rows and a small recent history when the input is empty.
- * Keyboard handling matches e.code so layout-independent shortcuts keep
- * working while focus stays trapped inside the dialog.
+ * Tabs are همه | پروژه‌ها | تگ‌ها (topics) | دسته‌ها (other facets) |
+ * جایگزین‌ها. Keyboard handling matches e.code so layout-independent shortcuts
+ * keep working while focus stays trapped inside the dialog.
  */
 export default function CommandPalette({
-  initialTab = 'projects',
+  initialTab = 'all',
   projects,
   categories,
   searchIndex,
@@ -126,7 +138,18 @@ export default function CommandPalette({
   );
 
   const allTags = useMemo(() => flattenPaletteTags(categories), [categories]);
-  const filteredTags = useMemo(() => filterPaletteTags(allTags, query), [allTags, query]);
+  const topicTags = useMemo(() => filterPaletteTagsByTab(allTags, 'topics'), [allTags]);
+  const categoryTags = useMemo(() => filterPaletteTagsByTab(allTags, 'categories'), [allTags]);
+
+  const filteredAllTags = useMemo(() => filterPaletteTags(allTags, query), [allTags, query]);
+  const filteredTopicTags = useMemo(
+    () => filterPaletteTags(topicTags, query),
+    [topicTags, query],
+  );
+  const filteredCategoryTags = useMemo(
+    () => filterPaletteTags(categoryTags, query),
+    [categoryTags, query],
+  );
 
   const recentProjectResults = useMemo<Project[]>(
     () =>
@@ -145,31 +168,61 @@ export default function CommandPalette({
       .slice(0, MAX_RECENT_TAGS);
   }, [recentTags, allTags]);
 
+  const recentTopicTags = useMemo(
+    () => recentTagResults.filter((tag) => isTopicTag(tag)),
+    [recentTagResults],
+  );
+  const recentCategoryTags = useMemo(
+    () => recentTagResults.filter((tag) => !isTopicTag(tag)),
+    [recentTagResults],
+  );
+
   const hasQuery = query.trim().length > 0;
   const inputEmpty = query.length === 0;
+  const isTagTab = tab === 'topics' || tab === 'categories';
+
+  const usingRecentTags =
+    isTagTab &&
+    !hasQuery &&
+    (tab === 'topics' ? recentTopicTags.length > 0 : recentCategoryTags.length > 0);
+
+  const visibleTags = useMemo<PaletteTag[]>(() => {
+    if (!isTagTab) return [];
+    if (!hasQuery) {
+      const recent = tab === 'topics' ? recentTopicTags : recentCategoryTags;
+      if (recent.length > 0) return recent;
+    }
+    return tab === 'topics' ? filteredTopicTags : filteredCategoryTags;
+  }, [
+    isTagTab,
+    hasQuery,
+    tab,
+    recentTopicTags,
+    recentCategoryTags,
+    filteredTopicTags,
+    filteredCategoryTags,
+  ]);
+
+  const recentAlternatives = useMemo(
+    () => recentProjectResults.filter((project) => project.alternative_to.length > 0),
+    [recentProjectResults],
+  );
 
   const usingRecentProjects =
     !hasQuery &&
-    (((tab === 'projects' || tab === 'all') && recentProjectResults.length > 0) ||
-      (tab === 'alternatives' &&
-        recentProjectResults.some((project) => project.alternative_to.length > 0)));
+    ((tab === 'projects' && recentProjectResults.length > 0) ||
+      (tab === 'alternatives' && recentAlternatives.length > 0));
 
-  const usingRecentTags = tab === 'tags' && !hasQuery && recentTagResults.length > 0;
-
-  const visibleTags = useMemo<PaletteTag[]>(() => {
-    if (tab !== 'tags') return [];
-    if (usingRecentTags) return recentTagResults;
-    return filteredTags;
-  }, [tab, usingRecentTags, recentTagResults, filteredTags]);
+  const showAllRecent =
+    tab === 'all' &&
+    !hasQuery &&
+    (recentProjectResults.length > 0 || recentTagResults.length > 0);
 
   const projectResults = useMemo<Project[]>(() => {
-    if (tab === 'tags') return [];
+    if (isTagTab || tab === 'all') return [];
 
     if (tab === 'alternatives') {
       if (!hasQuery) {
-        const recentAlternatives = recentProjectResults.filter(
-          (project) => project.alternative_to.length > 0,
-        );
         if (recentAlternatives.length > 0) return recentAlternatives;
         return sortProjects(
           projects.filter((project) => project.alternative_to.length > 0),
@@ -183,21 +236,81 @@ export default function CommandPalette({
       return recentProjectResults.length > 0 ? recentProjectResults : suggestions;
     }
 
-    if (tab === 'projects') {
-      // Names first; fall back to the shared MiniSearch index only when no
-      // project title matches the query.
-      const nameMatches = matchProjectNames(projects, query);
-      if (nameMatches.length > 0) return nameMatches;
-    }
+    // Names first; fall back to the shared MiniSearch index only when no
+    // project title matches the query.
+    const nameMatches = matchProjectNames(projects, query);
+    if (nameMatches.length > 0) return nameMatches;
 
-    // "همه" (and the project fallback) reuse the full project index.
     return searchProjectResults(searchIndex, query)
       .map((slug) => projectBySlug.get(slug))
       .filter((project): project is Project => Boolean(project));
-  }, [tab, query, hasQuery, projects, suggestions, searchIndex, projectBySlug, recentProjectResults]);
+  }, [
+    isTagTab,
+    tab,
+    hasQuery,
+    query,
+    recentAlternatives,
+    recentProjectResults,
+    projects,
+    suggestions,
+    searchIndex,
+    projectBySlug,
+  ]);
+
+  const mixedEntries = useMemo<MixedEntry[]>(() => {
+    if (tab !== 'all') return [];
+
+    if (!hasQuery) {
+      const recent: MixedEntry[] = [
+        ...recentProjectResults.map((project) => ({
+          kind: 'project' as const,
+          key: `project:${project.slug}`,
+          project,
+        })),
+        ...recentTagResults.map((tag) => ({
+          kind: 'tag' as const,
+          key: `tag:${tag.groupId}:${tag.nodeId}`,
+          tag,
+        })),
+      ];
+      if (recent.length > 0) return recent;
+      return suggestions.map((project) => ({
+        kind: 'project' as const,
+        key: `project:${project.slug}`,
+        project,
+      }));
+    }
+
+    const matchedProjects = searchProjectResults(searchIndex, query)
+      .map((slug) => projectBySlug.get(slug))
+      .filter((project): project is Project => Boolean(project));
+
+    return [
+      ...matchedProjects.map((project) => ({
+        kind: 'project' as const,
+        key: `project:${project.slug}`,
+        project,
+      })),
+      ...filteredAllTags.map((tag) => ({
+        kind: 'tag' as const,
+        key: `tag:${tag.groupId}:${tag.nodeId}`,
+        tag,
+      })),
+    ];
+  }, [
+    tab,
+    hasQuery,
+    query,
+    recentProjectResults,
+    recentTagResults,
+    suggestions,
+    searchIndex,
+    projectBySlug,
+    filteredAllTags,
+  ]);
 
   const tagSections = useMemo<TagSection[]>(() => {
-    if (tab !== 'tags') return [];
+    if (!isTagTab) return [];
 
     if (usingRecentTags) {
       return [
@@ -221,9 +334,14 @@ export default function CommandPalette({
       index += 1;
     }
     return sections;
-  }, [tab, usingRecentTags, visibleTags]);
+  }, [isTagTab, usingRecentTags, visibleTags]);
 
-  const resultCount = tab === 'tags' ? visibleTags.length : projectResults.length;
+  const resultCount =
+    tab === 'all'
+      ? mixedEntries.length
+      : isTagTab
+        ? visibleTags.length
+        : projectResults.length;
   const activeResult = resultCount > 0 ? Math.min(activeIndex, resultCount - 1) : 0;
 
   useEffect(() => {
@@ -273,7 +391,20 @@ export default function CommandPalette({
   const selectActive = () => {
     if (resultCount === 0) return;
 
-    if (tab === 'tags') {
+    if (tab === 'all') {
+      const entry = mixedEntries[activeResult];
+      if (!entry) return;
+      if (entry.kind === 'project') {
+        rememberProject(entry.project.slug);
+        onSelectProject(entry.project.slug);
+      } else {
+        rememberTag(entry.tag.groupId, entry.tag.nodeId);
+        onSelectTag(entry.tag.groupId, entry.tag.nodeId);
+      }
+      return;
+    }
+
+    if (isTagTab) {
       const tag = visibleTags[activeResult];
       if (tag) {
         rememberTag(tag.groupId, tag.nodeId);
@@ -351,9 +482,81 @@ export default function CommandPalette({
     }
   };
 
+  const renderTagRow = (tag: PaletteTag, index: number, key: string) => {
+    const topic = isTopicTag(tag);
+    return (
+      <button
+        key={key}
+        type="button"
+        role="option"
+        aria-selected={index === activeResult}
+        data-palette-index={index}
+        class={rowClass(index === activeResult)}
+        onMouseEnter={() => setActiveIndex(index)}
+        onClick={() => {
+          rememberTag(tag.groupId, tag.nodeId);
+          onSelectTag(tag.groupId, tag.nodeId);
+        }}
+      >
+        {topic ? (
+          <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+        ) : (
+          <Layers size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+        )}
+        <span class="min-w-0 flex-1 truncate text-start" dir="ltr">
+          <span dir="auto">
+            <Highlight text={tag.label} query={query} />
+          </span>
+        </span>
+        <span class="shrink-0 text-xs text-fg-muted" dir="auto">
+          {tag.groupLabel}
+        </span>
+        <span class="shrink-0 font-mono text-xs text-fg-muted" dir="ltr">
+          {formatNumber(tag.count)}
+        </span>
+      </button>
+    );
+  };
+
+  const renderProjectRow = (project: Project, index: number, highlighted: boolean) => (
+    // Real anchor so middle-click / Ctrl-click opens the project page in a new
+    // tab; keyboard Enter selects via selectActive().
+    <a
+      key={project.slug}
+      href={withBase(`p/${project.slug}`)}
+      role="option"
+      aria-selected={index === activeResult}
+      data-palette-index={index}
+      class={rowClass(index === activeResult)}
+      onMouseEnter={() => setActiveIndex(index)}
+      onClick={() => {
+        rememberProject(project.slug);
+        onClose();
+      }}
+    >
+      {highlighted ? (
+        <span
+          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-accent-soft text-accent-text"
+          aria-hidden="true"
+        >
+          <Package size={13} strokeWidth={1.75} />
+        </span>
+      ) : (
+        <Package size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+      )}
+      <span class="min-w-0 flex-1 truncate text-start" dir="ltr">
+        <span dir="auto">
+          <Highlight text={project.name} query={query} />
+        </span>
+      </span>
+    </a>
+  );
+
+  const showAllCategoriesLink = isTagTab;
+
   return (
     <div
-      class="fixed inset-0 z-50 flex items-center justify-center p-4"
+      class="fixed inset-0 z-50 flex items-start justify-center p-4 sm:items-center"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -364,7 +567,7 @@ export default function CommandPalette({
         role="dialog"
         aria-modal="true"
         aria-label="جستجو و دسترسی سریع"
-        class="flex h-96 max-h-full w-full max-w-xl flex-col overflow-hidden rounded-lg border border-border-strong bg-surface shadow-panel"
+        class="flex h-128 max-h-full w-full max-w-xl flex-col overflow-hidden rounded-lg border border-border-strong bg-surface shadow-panel"
         onKeyDown={handleKeyDown}
       >
         <div class="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2.5">
@@ -394,7 +597,7 @@ export default function CommandPalette({
         <div
           role="tablist"
           aria-label="بخش‌های جست‌وجو"
-          class="flex shrink-0 items-center gap-1 border-b border-border px-3 py-1.5"
+          class="filter-rail flex shrink-0 items-center justify-start gap-0.5 overflow-x-auto border-b border-border px-2 py-1.5"
         >
           {PALETTE_TABS.map((item) => {
             const active = item.id === tab;
@@ -404,7 +607,7 @@ export default function CommandPalette({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                class={`rounded-md px-2.5 py-1 text-xs transition-colors ${
+                class={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-xs transition-colors ${
                   active
                     ? 'bg-surface-hover font-bold text-fg'
                     : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
@@ -423,7 +626,7 @@ export default function CommandPalette({
           aria-label="نتایج"
           class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5"
         >
-          {tab === 'tags' && (
+          {showAllCategoriesLink && (
             <div class="flex shrink-0 justify-start border-b border-border px-1 pb-1.5">
               <a
                 href={withBase('tags')}
@@ -435,11 +638,28 @@ export default function CommandPalette({
               </a>
             </div>
           )}
+
           {resultCount === 0 ? (
             <p class="px-3 py-6 text-center text-sm text-fg-muted" dir="auto">
               نتیجه‌ای پیدا نشد
             </p>
-          ) : tab === 'tags' ? (
+          ) : tab === 'all' ? (
+            <>
+              {showAllRecent && (
+                <div
+                  class="px-2.5 pb-0.5 pt-1 text-xs font-bold text-fg-muted"
+                  dir="auto"
+                >
+                  اخیر
+                </div>
+              )}
+              {mixedEntries.map((entry, index) =>
+                entry.kind === 'project'
+                  ? renderProjectRow(entry.project, index, true)
+                  : renderTagRow(entry.tag, index, entry.key),
+              )}
+            </>
+          ) : isTagTab ? (
             tagSections.map((section) => (
               <div key={section.groupId} class="flex flex-col gap-0.5">
                 <div
@@ -448,36 +668,9 @@ export default function CommandPalette({
                 >
                   {section.groupLabel}
                 </div>
-                {section.entries.map(({ tag, index }) => (
-                  <button
-                    key={`${tag.groupId}:${tag.nodeId}`}
-                    type="button"
-                    role="option"
-                    aria-selected={index === activeResult}
-                    data-palette-index={index}
-                    class={`flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-sm transition-colors ${
-                      index === activeResult
-                        ? 'bg-surface-hover text-fg'
-                        : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
-                    }`}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => {
-                      rememberTag(tag.groupId, tag.nodeId);
-                      onSelectTag(tag.groupId, tag.nodeId);
-                    }}
-                  >
-                    <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-                    <span class="min-w-0 flex-1 truncate" dir="auto">
-                      <Highlight text={tag.label} query={query} />
-                    </span>
-                    <span class="shrink-0 text-xs text-fg-muted" dir="auto">
-                      {tag.groupLabel}
-                    </span>
-                    <span class="shrink-0 font-mono text-xs text-fg-muted" dir="ltr">
-                      {formatNumber(tag.count)}
-                    </span>
-                  </button>
-                ))}
+                {section.entries.map(({ tag, index }) =>
+                  renderTagRow(tag, index, `${tag.groupId}:${tag.nodeId}`),
+                )}
               </div>
             ))
           ) : (
@@ -490,32 +683,9 @@ export default function CommandPalette({
                   اخیر
                 </div>
               )}
-              {projectResults.map((project, index) => (
-                // Real anchor so middle-click / Ctrl-click opens the project page
-                // in a new tab; keyboard Enter selects via selectActive().
-                <a
-                  key={project.slug}
-                  href={withBase(`p/${project.slug}`)}
-                  role="option"
-                  aria-selected={index === activeResult}
-                  data-palette-index={index}
-                  class={`flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-sm transition-colors ${
-                    index === activeResult
-                      ? 'bg-surface-hover text-fg'
-                      : 'text-fg-muted hover:bg-surface-hover hover:text-fg'
-                  }`}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => {
-                    rememberProject(project.slug);
-                    onClose();
-                  }}
-                >
-                  <Package size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-                  <span class="min-w-0 flex-1 truncate" dir="auto">
-                    <Highlight text={project.name} query={query} />
-                  </span>
-                </a>
-              ))}
+              {projectResults.map((project, index) =>
+                renderProjectRow(project, index, false),
+              )}
             </>
           )}
         </div>
