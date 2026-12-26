@@ -9,7 +9,8 @@ interface Props {
 /**
  * Brand and toggle. Toggle sits first and shares HEADER_OUTER / HEADER_ROW
  * with the reopen control in Topbar, so Ctrl+B / click never shifts pixels.
- * The brand stays LTR so `sudo98` is never mirrored.
+ * The brand stays LTR so `sudo98` is never mirrored; a negative start margin
+ * tucks the text closer to the toggle without moving the toggle itself.
  */
 export default function SidebarHeader({ homeHref, onClose }: Props) {
   return (
@@ -28,7 +29,7 @@ export default function SidebarHeader({ homeHref, onClose }: Props) {
         <a
           href={homeHref}
           dir="ltr"
-          class="font-mono text-base font-bold text-fg"
+          class="-ms-1 inline-flex items-center font-mono text-base font-bold text-sidebar-fg"
         >
           sudo98
         </a>

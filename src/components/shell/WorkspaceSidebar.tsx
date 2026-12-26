@@ -50,11 +50,11 @@ export default function WorkspaceSidebar({
   contributingHref,
   slashBrand = false,
 }: Props) {
-  const { collapsed, drawerOpen, setDrawerOpen, toggleSidebar, closeSidebar } =
-    useSidebarVisibility();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteTab, setPaletteTab] = useState<PaletteTab>('all');
   const [topbarSlot, setTopbarSlot] = useState<HTMLElement | null>(null);
+  const { collapsed, drawerOpen, setDrawerOpen, toggleSidebar, closeSidebar } =
+    useSidebarVisibility({ paletteOpen });
 
   const topicLabels = useMemo(() => taxonomyGroupLabels(taxonomy, 'topics'), [taxonomy]);
   const searchIndex = useMemo(

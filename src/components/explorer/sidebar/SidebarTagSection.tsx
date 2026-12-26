@@ -200,7 +200,7 @@ function SidebarTagItem({
 
   const applyHref = getApplyHref?.(item.groupId, item.nodeId);
   const applyRowClass =
-    'flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg';
+    'flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-sidebar-fg transition-colors hover:bg-surface-hover';
   const applyContent = (
     <>
       <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />

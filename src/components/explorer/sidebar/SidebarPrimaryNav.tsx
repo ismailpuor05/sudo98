@@ -19,8 +19,8 @@ interface Props {
 }
 
 const rowBase = 'group flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors';
-const idleRow = 'text-fg-muted hover:bg-surface-hover hover:text-fg';
-const activeRow = 'bg-surface-hover text-fg';
+const idleRow = 'text-sidebar-fg hover:bg-surface-hover';
+const activeRow = 'bg-surface-hover text-sidebar-fg';
 
 interface PresetRowProps {
   id: PrimaryNavId;

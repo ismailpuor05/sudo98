@@ -159,7 +159,7 @@ export default function Sidebar({
   // CSS order decide the drawer's position instead of the drawer state.
   const asideClass = [
     'flex-col border-border bg-sidebar text-fg',
-    'w-64 max-w-[85vw]',
+    'w-full max-w-none',
     drawerOpen
       ? 'fixed inset-y-0 start-0 z-40 flex border-e shadow-panel'
       : 'relative hidden',

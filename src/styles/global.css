@@ -51,6 +51,7 @@
   --border-strong: #c6c3bc;
   --fg: #18181b;
   --fg-muted: #65635e;
+  --sidebar-fg: var(--fg);
 
   --accent: #b85232;
   --accent-hover: #a24629;
@@ -78,6 +79,7 @@
   --border-strong: #464642;
   --fg: #ecebe6;
   --fg-muted: #9a9993;
+  --sidebar-fg: #ffffff;
 
   --accent: #c25c3a;
   --accent-hover: #d26b49;
@@ -155,6 +157,7 @@
   --color-border-strong: var(--border-strong);
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
+  --color-sidebar-fg: var(--sidebar-fg);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-on-accent: var(--on-accent);

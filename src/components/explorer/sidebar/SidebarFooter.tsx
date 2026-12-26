@@ -121,7 +121,7 @@ export default function SidebarFooter({
       <button
         type="button"
         dir="ltr"
-        class="flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-start text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+        class="flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-start text-sm text-sidebar-fg transition-colors hover:bg-surface-hover"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((value) => !value)}

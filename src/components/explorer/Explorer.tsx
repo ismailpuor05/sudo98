@@ -144,7 +144,7 @@ export default function Explorer({
   const facetGroups = useMemo(() => buildFacetView(taxonomy, counts, ''), [taxonomy, counts]);
 
   const { collapsed, drawerOpen, setDrawerOpen, toggleSidebar, closeSidebar } =
-    useSidebarVisibility();
+    useSidebarVisibility({ paletteOpen });
   const {
     pinnedItems,
     recentItems,
