@@ -3,33 +3,74 @@ import GithubMark from '../icons/GithubMark';
 import { withBase } from '../../lib/url';
 import { formatNumber } from '../../lib/format';
 import { findProjectLink, projectLinkLabels } from '../../lib/project-links';
-import { pickPrimaryBadge } from '../../lib/project-detail';
-import type { Project } from '../../lib/types';
+import { resolveTagHref } from '../../lib/project-detail';
+import type { Project, Taxonomy } from '../../lib/types';
 
 interface Props {
   project: Project;
+  taxonomy: Taxonomy;
   topicLabels: Record<string, string>;
-  iranLinkLabels: Record<string, string>;
   persianSupportLabels: Record<string, string>;
   highlighted?: boolean;
 }
 
+const tagBaseClass =
+  'relative z-10 inline-flex items-center rounded-sm border border-border px-2 py-0.5 text-xs text-fg-muted';
+const tagLinkClass = `${tagBaseClass} transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-fg`;
+
 /**
  * LTR catalog card. The title anchor stretches over the card via an absolute
  * pseudo-element so the whole card opens the project without nesting anchors;
- * external icon links sit above that overlay with their own stacking context.
+ * tag links and external icon links sit above that overlay with their own
+ * stacking context.
  */
 export default function ProjectCard({
   project,
+  taxonomy,
   topicLabels,
-  iranLinkLabels,
   persianSupportLabels,
   highlighted = false,
 }: Props) {
-  const badge = pickPrimaryBadge(project, iranLinkLabels, persianSupportLabels);
   const stats = project.stats;
   const website = findProjectLink(project.links, 'website');
   const installMethods = project.package_managers;
+  const persianSupportLabel =
+    persianSupportLabels[project.persian_support] ?? project.persian_support;
+
+  const tags = [
+    ...project.topics.map((topic) => ({
+      key: `topic:${topic}`,
+      label: topicLabels[topic] ?? topic,
+      href: resolveTagHref(taxonomy, 'topics', topic),
+      mono: false,
+      surface2: false,
+      dir: 'auto' as const,
+    })),
+    {
+      key: `persian:${project.persian_support}`,
+      label: `پشتیبانی فارسی: ${persianSupportLabel}`,
+      href: resolveTagHref(taxonomy, 'persian-support', project.persian_support),
+      mono: false,
+      surface2: false,
+      dir: 'auto' as const,
+    },
+    {
+      key: 'license',
+      label: project.license,
+      href: resolveTagHref(taxonomy, 'license', project.license),
+      mono: true,
+      surface2: false,
+      dir: 'ltr' as const,
+    },
+    ...installMethods.map((method) => ({
+      key: `manager:${method}`,
+      label: method,
+      href: resolveTagHref(taxonomy, 'package-managers', method),
+      mono: true,
+      surface2: true,
+      dir: 'ltr' as const,
+    })),
+  ];
 
   return (
     <article
@@ -40,61 +81,44 @@ export default function ProjectCard({
       data-project={project.slug}
     >
       <div class="flex min-w-0 flex-col gap-2">
-        <div class="flex min-w-0 items-start justify-between gap-2">
-          {/* Real anchor; its stretched pseudo-element covers the whole card. */}
-          <a
-            href={withBase(`p/${project.slug}`)}
-            dir="auto"
-            class="min-w-0 break-words text-lg font-bold text-fg transition-colors after:absolute after:inset-0 hover:underline"
-          >
-            {project.name}
-          </a>
-
-          {badge && (
-            <div class="flex shrink-0 justify-end">
-              <span
-                class={
-                  badge.help
-                    ? 'badge badge-help'
-                    : 'badge border border-border bg-surface-2 text-fg-muted'
-                }
-                dir="auto"
-              >
-                {badge.text}
-              </span>
-            </div>
-          )}
-        </div>
+        {/* Real anchor; its stretched pseudo-element covers the whole card. */}
+        <a
+          href={withBase(`p/${project.slug}`)}
+          dir="auto"
+          class="block min-w-0 break-words text-lg font-bold text-fg transition-colors after:absolute after:inset-0 hover:underline"
+        >
+          {project.name}
+        </a>
 
         <p dir="auto" class="break-words text-sm text-fg-muted">
           {project.summary}
         </p>
 
         <div class="flex flex-wrap gap-1.5">
-          {project.topics.map((topic) => (
-            <span
-              class="inline-flex items-center rounded-sm border border-border bg-canvas px-2 py-0.5 text-xs text-fg-muted"
-              dir="auto"
-            >
-              {topicLabels[topic] ?? topic}
-            </span>
-          ))}
-          <span
-            class="inline-flex items-center rounded-sm border border-border bg-canvas px-2 py-0.5 font-mono text-xs text-fg-muted"
-            dir="ltr"
-          >
-            {project.license}
-          </span>
-          {installMethods.map((method) => (
-            <span
-              key={method}
-              class="inline-flex items-center rounded-sm border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-fg-muted"
-              dir="ltr"
-              title="روش نصب"
-            >
-              {method}
-            </span>
-          ))}
+          {tags.map((tag) => {
+            const className = `${tag.mono ? `${tagBaseClass} font-mono` : tagBaseClass} ${
+              tag.surface2 ? 'bg-surface-2' : 'bg-canvas'
+            }`;
+            if (!tag.href) {
+              return (
+                <span key={tag.key} dir={tag.dir} class={className}>
+                  {tag.label}
+                </span>
+              );
+            }
+            return (
+              <a
+                key={tag.key}
+                href={tag.href}
+                dir={tag.dir}
+                class={`${tagLinkClass} ${tag.mono ? 'font-mono' : ''} ${
+                  tag.surface2 ? 'bg-surface-2' : 'bg-canvas'
+                }`}
+              >
+                {tag.label}
+              </a>
+            );
+          })}
         </div>
       </div>
 

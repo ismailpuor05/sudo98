@@ -99,6 +99,12 @@ groups:
       privacy: حریم خصوصی
       react: ری‌اکت
 
+  - id: license
+    label: مجوز
+    param: license
+    kind: dynamic
+    source: license
+
   - id: persian-support
     label: پشتیبانی فارسی
     param: persian

@@ -117,6 +117,7 @@ export interface FacetMatch {
   package_managers?: string[];
   topics?: string[];
   alternative_to?: string[];
+  license?: string[];
   persian_support?: PersianSupport[];
   works_in_iran?: WorksInIran[];
   iran_link?: IranLink[];
@@ -129,7 +130,7 @@ export interface TaxonomyNode {
   children?: TaxonomyNode[];
 }
 
-export type TaxonomySource = 'topics' | 'alternative_to';
+export type TaxonomySource = 'topics' | 'alternative_to' | 'license';
 
 export interface TaxonomyGroup {
   id: string;

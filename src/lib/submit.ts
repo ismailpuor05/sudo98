@@ -68,13 +68,9 @@ function yamlString(value: string): string {
   return JSON.stringify(value);
 }
 
-/** Structured Markdown + YAML draft copied from the form or used as Issue body. */
-export function buildSubmissionDraft(values: SubmitFormValues): string {
+function submissionYamlFields(values: SubmitFormValues): string[] {
   const topics = parseTopics(values.topics);
-  const lines = [
-    '## پیش‌نویس پروژهٔ sudo98',
-    '',
-    '```yaml',
+  return [
     `name: ${yamlString(values.name.trim())}`,
     `repo: ${yamlString(values.repo.trim())}`,
     `summary: ${yamlString(values.summary.trim())}`,
@@ -82,6 +78,21 @@ export function buildSubmissionDraft(values: SubmitFormValues): string {
     `persian_support: ${values.persian_support}`,
     `works_in_iran: ${yamlString(values.works_in_iran)}`,
     `topics: [${topics.map(yamlString).join(', ')}]`,
+  ];
+}
+
+/** YAML fields only, shown in the live preview without Markdown fences/headings. */
+export function buildSubmissionPreview(values: SubmitFormValues): string {
+  return submissionYamlFields(values).join('\n');
+}
+
+/** Structured Markdown + YAML draft copied from the form or used as Issue body. */
+export function buildSubmissionDraft(values: SubmitFormValues): string {
+  const lines = [
+    '## پیش‌نویس پروژهٔ sudo98',
+    '',
+    '```yaml',
+    ...submissionYamlFields(values),
     '```',
   ];
 

@@ -4,6 +4,7 @@ import GithubMark from '../icons/GithubMark';
 import {
   buildIssueUrl,
   buildSubmissionDraft,
+  buildSubmissionPreview,
   emptySubmitForm,
   iranLinkChoices,
   persianSupportChoices,
@@ -28,6 +29,7 @@ export default function SubmitForm({ repoUrl }: Props) {
   }
 
   const draft = useMemo(() => buildSubmissionDraft(values), [values]);
+  const preview = useMemo(() => buildSubmissionPreview(values), [values]);
   const issueUrl = useMemo(() => buildIssueUrl(values, repoUrl), [values, repoUrl]);
 
   return (
@@ -182,8 +184,8 @@ export default function SubmitForm({ repoUrl }: Props) {
         <pre
           dir="ltr"
           class="overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-canvas p-3 text-start font-mono text-xs text-fg"
-          aria-label="پیش‌نویس پروژه"
-        >{draft}</pre>
+          aria-label="فیلدهای پیش‌نویس پروژه"
+        >{preview}</pre>
 
         {!issueUrl && (
           <p class="text-xs text-fg-muted">

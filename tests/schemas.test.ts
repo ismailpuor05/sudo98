@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { projectSchema, videoUrlSchema } from '../src/lib/schemas.ts';
+import { projectSchema, taxonomyFileSchema, videoUrlSchema } from '../src/lib/schemas.ts';
 
 const baseProject = {
   name: 'Example',
@@ -150,6 +150,23 @@ test('accepts the font interface and grouped install tab metadata', () => {
   assert.deepEqual(parsed.interfaces, ['font']);
   assert.equal(parsed.installs[0].tab, 'dnf');
   assert.equal(parsed.installs[1].label, 'همهٔ نسخه‌ها');
+});
+
+test('accepts a dynamic license taxonomy group', () => {
+  const parsed = taxonomyFileSchema.parse({
+    groups: [
+      {
+        id: 'license',
+        label: 'مجوز',
+        param: 'license',
+        kind: 'dynamic',
+        source: 'license',
+      },
+    ],
+  });
+
+  assert.equal(parsed.groups[0].source, 'license');
+  assert.equal(parsed.groups[0].kind, 'dynamic');
 });
 
 test('requires an OS list and a review URL for script installs', () => {

@@ -155,6 +155,7 @@ const facetMatchSchema: z.ZodType<FacetMatch> = z.object({
   package_managers: z.array(z.string().min(1)).optional(),
   topics: z.array(z.string().min(1)).optional(),
   alternative_to: z.array(z.string().min(1)).optional(),
+  license: z.array(z.string().min(1)).optional(),
   persian_support: z.array(z.enum(persianSupportValues)).optional(),
   works_in_iran: z.array(z.enum(worksInIranValues)).optional(),
   iran_link: z.array(z.enum(iranLinkValues)).optional(),
@@ -175,7 +176,7 @@ export const taxonomyGroupSchema = z
     label: z.string().min(1),
     param: z.string().min(1),
     kind: z.enum(['tree', 'dynamic']).default('tree'),
-    source: z.enum(['topics', 'alternative_to']).optional(),
+    source: z.enum(['topics', 'alternative_to', 'license']).optional(),
     labels: z.record(z.string(), z.string()).default({}),
     nodes: z.array(taxonomyNodeSchema).default([]),
   })

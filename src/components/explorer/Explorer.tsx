@@ -98,7 +98,6 @@ export default function Explorer({
   const labels = useMemo(
     () => ({
       topics: taxonomyGroupLabels(taxonomy, 'topics'),
-      iranLink: taxonomyGroupLabels(taxonomy, 'iran-link'),
       persianSupport: taxonomyGroupLabels(taxonomy, 'persian-support'),
     }),
     [taxonomy],
@@ -567,8 +566,8 @@ export default function Explorer({
                 <ProjectCard
                   key={project.slug}
                   project={project}
+                  taxonomy={taxonomy}
                   topicLabels={labels.topics}
-                  iranLinkLabels={labels.iranLink}
                   persianSupportLabels={labels.persianSupport}
                   highlighted={project.slug === highlightedSlug}
                 />

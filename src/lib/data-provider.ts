@@ -81,14 +81,20 @@ function dynamicNodes(
   const values = new Set<string>();
 
   for (const project of projects) {
-    for (const value of project[source]) values.add(value);
+    const valuesForSource: readonly string[] =
+      source === 'license' ? [project.license] : project[source];
+    for (const value of valuesForSource) values.add(value);
   }
 
   return [...values]
     .sort((a, b) => a.localeCompare(b, 'fa'))
     .map((value) => {
       const match: FacetMatch =
-        source === 'topics' ? { topics: [value] } : { alternative_to: [value] };
+        source === 'topics'
+          ? { topics: [value] }
+          : source === 'license'
+            ? { license: [value] }
+            : { alternative_to: [value] };
 
       return {
         id: value,

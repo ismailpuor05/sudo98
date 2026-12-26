@@ -202,6 +202,7 @@ export interface ProjectAboutData {
   platforms: AboutChip[];
   alternatives: AboutChip[];
   license: string;
+  licenseHref: string | null;
   stars: number | null;
   latestVersion: string | null;
   releasedAt: string | null;
@@ -260,6 +261,7 @@ export function buildProjectAbout(
       chipFor(taxonomy, 'alternatives', id, labels.alternatives, base),
     ),
     license: project.license,
+    licenseHref: resolveTagHref(taxonomy, 'license', project.license, base),
     stars: stats?.stars ?? null,
     latestVersion: cleanText(stats?.latest_version),
     releasedAt: cleanText(stats?.released_at),

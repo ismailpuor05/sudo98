@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildIssueUrl,
   buildSubmissionDraft,
+  buildSubmissionPreview,
   emptySubmitForm,
   parseTopics,
   type SubmitFormValues,
@@ -60,6 +61,25 @@ test('buildSubmissionDraft appends a trimmed note section only when present', ()
 
   assert.equal(draft.endsWith('\n\n### یادداشت\n\nنیاز به بررسی مجوز'), true);
   assert.equal(buildSubmissionDraft(makeValues({ note: '   ' })).includes('یادداشت'), false);
+});
+
+test('buildSubmissionPreview shows only YAML fields without heading, fences or note', () => {
+  const values = makeValues({ note: 'یادداشت آزمایشی' });
+  const preview = buildSubmissionPreview(values);
+
+  assert.equal(preview.includes('##'), false);
+  assert.equal(preview.includes('```'), false);
+  assert.equal(preview.includes('یادداشت'), false);
+  assert.equal(preview, [
+    'name: "Hazm"',
+    'repo: "https://github.com/roshan-research/hazm"',
+    'summary: "جعبه‌ابزار پردازش زبان طبیعی فارسی"',
+    'iran_link: iranian_made',
+    'persian_support: full',
+    'works_in_iran: "yes"',
+    'topics: ["persian", "nlp"]',
+  ].join('\n'));
+  assert.equal(buildSubmissionDraft(values).includes(preview), true);
 });
 
 test('buildIssueUrl encodes Persian title/body safely and strips trailing slashes', () => {

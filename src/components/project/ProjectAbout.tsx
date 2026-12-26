@@ -124,7 +124,16 @@ export default function ProjectAbout({ about }: Props) {
                 مجوز
               </dt>
               <dd class="min-w-0 truncate font-mono text-xs text-fg" dir="ltr">
-                {about.license}
+                {about.licenseHref ? (
+                  <a
+                    href={about.licenseHref}
+                    class="rounded-sm text-fg-muted underline decoration-border-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg"
+                  >
+                    {about.license}
+                  </a>
+                ) : (
+                  about.license
+                )}
               </dd>
             </div>
 

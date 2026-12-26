@@ -275,6 +275,14 @@ const aboutTaxonomy: Taxonomy = {
       ],
     },
     {
+      id: 'license',
+      label: 'مجوز',
+      param: 'license',
+      kind: 'dynamic',
+      source: 'license',
+      nodes: [{ id: 'MIT', label: 'MIT', match: { license: ['MIT'] } }],
+    },
+    {
       id: 'works-in-iran',
       label: 'کارکرد در ایران',
       param: 'iran',
@@ -333,6 +341,8 @@ test('buildProjectAbout keeps links, chips and known negative facts visible', ()
     ['website', 'donate'],
   );
   assert.equal(about.topics[0]?.href, '/sudo98/?topic=persian');
+  assert.equal(about.license, 'MIT');
+  assert.equal(about.licenseHref, '/sudo98/?license=MIT');
   assert.deepEqual(about.platforms, [
     { id: 'linux', label: 'Linux', href: '/sudo98/?platform=linux' },
     { id: 'windows', label: 'Windows', href: '/sudo98/?platform=windows' },
@@ -384,6 +394,7 @@ test('buildProjectAbout hides unknown or empty facts and yes/unknown works_in_ir
   assert.equal(about.stars, null);
   assert.equal(about.latestVersion, null);
   assert.equal(about.releasedAt, null);
+  assert.equal(about.licenseHref, '/?license=MIT');
   assert.deepEqual(about.links, []);
 });
 
