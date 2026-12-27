@@ -24,6 +24,7 @@
     "minisearch": "^7.2.0",
     "preact": "^11.3.0",
     "sanitize-html": "^2.19.0",
+    "simple-icons": "^16.41.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

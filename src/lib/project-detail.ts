@@ -2,7 +2,7 @@
 // Astro/Preact imports so they can be unit-tested with Node's native runner.
 
 // Explicit .ts extension so Node's test runner can load this module directly.
-import { projectLinkLabels } from './project-links.ts';
+import { isStoreLinkType, projectLinkLabels } from './project-links.ts';
 import { buildTagHref } from './url-state.ts';
 import {
   linkTypeValues,
@@ -241,10 +241,12 @@ export function buildProjectAbout(
   labels: ProjectAboutLabels,
   base?: string,
 ): ProjectAboutData {
-  const links = linkTypeValues.flatMap((type): AboutLink[] => {
-    const link = project.links.find((candidate) => candidate.type === type);
-    return link ? [{ type, label: projectLinkLabels[type], url: link.url }] : [];
-  });
+  const links = linkTypeValues
+    .filter((type) => !isStoreLinkType(type))
+    .flatMap((type): AboutLink[] => {
+      const link = project.links.find((candidate) => candidate.type === type);
+      return link ? [{ type, label: projectLinkLabels[type], url: link.url }] : [];
+    });
 
   const stats = project.stats;
   const iranLinkLabel = iranLinkShortLabels[project.iran_link];

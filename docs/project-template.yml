@@ -15,7 +15,7 @@
 # summary: One or two factual sentences in Persian.
 # repo: https://github.com/owner/repo
 # links:                                   # optional; at most one per type
-#   - type: website                        # website | docs | telegram | donate
+#   - type: website                        # website | docs | telegram | donate | google_play | fdroid | flathub | microsoft_store | firefox_addon | chrome_extension
 #     url: https://example.com
 #   - type: docs
 #     url: https://docs.example.com
@@ -23,6 +23,18 @@
 #     url: https://t.me/example            # must be an https://t.me/... URL
 #   - type: donate
 #     url: https://github.com/sponsors/owner
+#   - type: google_play                    # https only, official store domain (one per type)
+#     url: https://play.google.com/store/apps/details?id=com.example.app
+#   - type: fdroid
+#     url: https://f-droid.org/packages/com.example.app/
+#   - type: flathub
+#     url: https://flathub.org/apps/com.example.App
+#   - type: microsoft_store
+#     url: https://apps.microsoft.com/detail/XXXXXXXXXXXXXX
+#   - type: firefox_addon
+#     url: https://addons.mozilla.org/firefox/addon/example/
+#   - type: chrome_extension
+#     url: https://chromewebstore.google.com/detail/example/abcdefghijklmnopabcdefghijklmnop
 # videos:                                  # optional; watch URLs only
 #   - https://www.youtube.com/watch?v=XXXXXXXXXXX
 #   - https://www.aparat.com/v/XXXXXXXXX
@@ -30,7 +42,7 @@
 # platforms: [linux, windows, macos, android, ios, web]   # optional
 # interfaces: [cli, tui, gui, web, library, font]         # optional
 # installs:
-#   - manager: npm                         # npm | yarn | pip | uv | nuget | script | cargo | go | winget | pacman | aur | apt | dnf | f-droid
+#   - manager: npm                         # npm | yarn | pip | uv | nuget | script | cargo | go | winget | pacman | aur | brew | apt | dnf | f-droid
 #     command: npm install example
 #     primary: true                        # at most one primary command
 #     os: [linux, windows, macos]          # required: windows | macos | linux

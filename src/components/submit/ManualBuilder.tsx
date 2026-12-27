@@ -5,6 +5,7 @@ import GithubMark from '../icons/GithubMark';
 import ProjectCard from '../explorer/ProjectCard';
 import { buildIssueUrl, isIssueUrlTooLong } from '../../lib/submit';
 import {
+  addSecondInstallCommand,
   applyGitHubAutofill,
   autofillFieldLabels,
   builderFileName,
@@ -15,9 +16,11 @@ import {
   createEmptyLinkRow,
   fetchGitHubRepoInfo,
   findDuplicateRepo,
+  groupBuilderInstalls,
   hasBuilderContent,
   loadBuilderDraft,
   parseGitHubRepo,
+  removeInstallRow,
   saveBuilderDraft,
   slugifyName,
   toggleArrayValue,
@@ -29,9 +32,16 @@ import {
   type InstallRow,
   type LinkRow,
 } from '../../lib/submit-builder';
+import { detectPastedInput, detectScriptUrl } from '../../lib/command-detect';
+import ProjectLinkIcon from '../ProjectLinkIcon';
 import { interfaceLabels } from '../../lib/project-detail';
 import { installOsLabels } from '../../lib/install-os';
-import { projectLinkLabels } from '../../lib/project-links';
+import {
+  isStoreLinkType,
+  isValidStoreUrl,
+  projectLinkLabels,
+  storeLinkUrlHints,
+} from '../../lib/project-links';
 import { taxonomyGroupLabels } from '../../lib/facets';
 import {
   installOsValues,
@@ -40,6 +50,7 @@ import {
   linkTypeValues,
   persianSupportValues,
   platformValues,
+  storeLinkTypeValues,
   worksInIranValues,
   type InstallOs,
   type Interface,
@@ -47,6 +58,7 @@ import {
   type LinkType,
   type PersianSupport,
   type Platform,
+  type StoreLinkType,
   type Taxonomy,
   type WorksInIran,
 } from '../../lib/types';
@@ -153,6 +165,10 @@ export default function ManualBuilder({
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [hydrated, setHydrated] = useState(false);
   const [autofill, setAutofill] = useState<AutofillStatus | null>(null);
+  const [pasteValue, setPasteValue] = useState('');
+  const [pasteKind, setPasteKind] = useState<'' | 'install' | 'store'>('');
+  const [pasteManager, setPasteManager] = useState('');
+  const [pasteStoreType, setPasteStoreType] = useState<StoreLinkType | ''>('');
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -266,6 +282,47 @@ export default function ManualBuilder({
       label: iranLinkLabels[value] ?? value,
     }));
 
+  const genericLinkTypeValues = useMemo(
+    () => linkTypeValues.filter((type) => !isStoreLinkType(type)),
+    [],
+  );
+  const storeRows = useMemo(
+    () =>
+      state.links
+        .map((row, index) => ({ row, index }))
+        .filter(({ row }) => isStoreLinkType(row.type)),
+    [state.links],
+  );
+  const genericLinkRows = useMemo(
+    () =>
+      state.links
+        .map((row, index) => ({ row, index }))
+        .filter(({ row }) => !isStoreLinkType(row.type)),
+    [state.links],
+  );
+  const installGroups = useMemo(
+    () => groupBuilderInstalls(state.installs),
+    [state.installs],
+  );
+  const installGroupByIndex = useMemo(() => {
+    const map = new Map<number, (typeof installGroups)[number]>();
+    for (const group of installGroups) {
+      for (const index of group.indices) map.set(index, group);
+    }
+    return map;
+  }, [installGroups]);
+
+  const autoDetected = useMemo(() => detectPastedInput(pasteValue), [pasteValue]);
+  const pasted = pasteValue.trim();
+  const pasteStoreError =
+    pasteKind === 'store' && pasteStoreType && pasted
+      ? state.links.some((row) => row.type === pasteStoreType)
+        ? 'فقط یک لینک از هر نوع استور مجاز است.'
+        : !isValidStoreUrl(pasteStoreType, pasted)
+          ? `این لینک با ${projectLinkLabels[pasteStoreType]} هم‌خوانی ندارد؛ لینک باید https و از دامنهٔ رسمی باشد؛ مثلاً ${storeLinkUrlHints[pasteStoreType]}`
+          : null
+      : null;
+
   const validation = useMemo(
     () => validateBuilderState(state, { packageManagers }),
     [state, packageManagers],
@@ -320,6 +377,74 @@ export default function ManualBuilder({
       }
       return changed ? next : previous;
     });
+  };
+
+  const handlePasteInput = (value: string) => {
+    setPasteValue(value);
+    const detected = detectPastedInput(value);
+    if (detected.kind === 'install') {
+      setPasteKind('install');
+      setPasteManager(detected.manager);
+      setPasteStoreType('');
+    } else if (detected.kind === 'store') {
+      setPasteKind('store');
+      setPasteStoreType(detected.linkType);
+      setPasteManager('');
+    } else {
+      setPasteKind('');
+      setPasteManager('');
+      setPasteStoreType('');
+    }
+  };
+
+  const choosePasteKind = (kind: 'install' | 'store') => {
+    setPasteKind(kind);
+    setPasteManager('');
+    setPasteStoreType('');
+  };
+
+  const resetPaste = () => {
+    setPasteValue('');
+    setPasteKind('');
+    setPasteManager('');
+    setPasteStoreType('');
+  };
+
+  const addPastedInstall = () => {
+    const command = pasteValue.trim();
+    if (!command || !pasteManager) return;
+    const scriptUrl =
+      pasteManager === 'script' ? (detectScriptUrl(command) ?? '') : '';
+    setState((previous) => ({
+      ...previous,
+      installs: [
+        ...previous.installs,
+        {
+          ...createEmptyInstallRow(),
+          manager: pasteManager,
+          command,
+          scriptUrl,
+        },
+      ],
+    }));
+    resetPaste();
+  };
+
+  const addPastedStore = () => {
+    const url = pasteValue.trim();
+    if (
+      !url ||
+      !pasteStoreType ||
+      pasteStoreError ||
+      !isValidStoreUrl(pasteStoreType, url)
+    ) {
+      return;
+    }
+    setState((previous) => ({
+      ...previous,
+      links: [...previous.links, { type: pasteStoreType, url }],
+    }));
+    resetPaste();
   };
 
   const updateInstall = (index: number, patch: Partial<InstallRow>) => {
@@ -378,7 +503,7 @@ export default function ManualBuilder({
       const section = sectionRefs.current[item.section];
       if (section) section.open = true;
     }
-    const advancedMatch = /^installs\.(\d+)\.(tab|label|guide_label|guide_url)$/.exec(
+    const advancedMatch = /^installs\.(\d+)\.(tab|guide_label|guide_url)$/.exec(
       item.key,
     );
     if (advancedMatch) {
@@ -633,22 +758,347 @@ export default function ManualBuilder({
 
         <div class="flex flex-col gap-4 border-t border-border pt-5">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-bold text-fg">دستورهای نصب</h2>
-            {state.installs.length > 0 && (
+            <h2 class="text-sm font-bold text-fg">نصب و استورها</h2>
+            {(state.installs.length > 0 || storeRows.length > 0) && (
               <span class="font-mono text-xs text-fg-muted">
-                ({toPersianDigits(state.installs.length)})
+                ({toPersianDigits(state.installs.length + storeRows.length)})
               </span>
             )}
           </div>
-          <div class="flex flex-col gap-4">
-              {state.installs.length === 0 && (
-                <p class="text-xs text-fg-muted">
-                  هنوز دستور نصبی اضافه نشده است.
+
+          <div class="flex flex-col gap-2">
+            <label for="builder-paste" class="text-sm font-bold text-fg">
+              دستور یا لینک را بچسبان
+            </label>
+            <input
+              id="builder-paste"
+              type="text"
+              class="input font-mono"
+              dir="ltr"
+              placeholder="npm install my-app یا https://play.google.com/store/apps/details?id=..."
+              value={pasteValue}
+              onInput={(event) =>
+                handlePasteInput((event.target as HTMLInputElement).value)
+              }
+              aria-describedby="builder-paste-help"
+            />
+            <p id="builder-paste-help" class="text-xs text-fg-muted">
+              دستور نصب (npm، pip، apt، dnf، pacman، yay، winget، brew و…) یا
+              لینک رسمی استور را بچسبان؛ تشخیص نمایش داده می‌شود و می‌توانی
+              تغییرش بدهی.
+            </p>
+
+            {pasted && pasteKind === '' && (
+              <div class="flex flex-col gap-2 border-s border-border ps-3 text-xs">
+                <p class="flex items-start gap-1.5 text-fg-muted">
+                  <TriangleAlert
+                    size={14}
+                    strokeWidth={1.75}
+                    class="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span dir="auto">
+                    این ورودی به‌صورت خودکار تشخیص داده نشد. نوعش را انتخاب کن:
+                  </span>
                 </p>
-              )}
-              {state.installs.length > 0 && (
-                <div id={fieldDomId('installs')} class="flex flex-col gap-4">
-                  {state.installs.map((row, index) => {
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    class="btn-outline"
+                    onClick={() => choosePasteKind('install')}
+                  >
+                    دستور نصب است
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-outline"
+                    onClick={() => choosePasteKind('store')}
+                  >
+                    لینک استور است
+                  </button>
+                </div>
+                {/^https?:\/\//i.test(pasted) && (
+                  <p class="text-fg-muted" dir="auto">
+                    اگر وب‌سایت، مستندات، تلگرام یا حمایت مالی است، از بخش
+                    «بیشتر» اضافه کن.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {pasted && pasteKind === 'install' && (
+              <div class="flex flex-col gap-2 border-s border-border ps-3">
+                <p class="text-xs text-fg-muted" dir="auto">
+                  {autoDetected.kind === 'install'
+                    ? 'دستور نصب تشخیص داده شد؛ می‌توانی مدیر نصب را تغییر بدهی:'
+                    : 'دستور نصب — مدیر نصب را انتخاب کن:'}
+                </p>
+                <div class="flex flex-wrap items-end gap-2">
+                  <div class="flex min-w-48 flex-1 flex-col gap-1.5">
+                    <label
+                      for="builder-paste-manager"
+                      class="text-xs text-fg-muted"
+                    >
+                      مدیر نصب
+                    </label>
+                    <select
+                      id="builder-paste-manager"
+                      class="input"
+                      value={pasteManager}
+                      onChange={(event) =>
+                        setPasteManager(
+                          (event.target as HTMLSelectElement).value,
+                        )
+                      }
+                    >
+                      <option value="">انتخاب کن</option>
+                      {packageManagers.map((manager) => (
+                        <option key={manager} value={manager}>
+                          {packageManagerLabels[manager] ?? manager}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-outline disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={!pasteManager}
+                    onClick={addPastedInstall}
+                  >
+                    <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <span>افزودن دستور نصب</span>
+                  </button>
+                </div>
+                {pasteManager === 'script' && !detectScriptUrl(pasted) && (
+                  <p class="text-xs text-warning" dir="auto">
+                    لینک اسکریپت در متن پیدا نشد؛ بعد از افزودن، لینک اسکریپت را
+                    در دستور وارد کن.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {pasted && pasteKind === 'store' && (
+              <div class="flex flex-col gap-2 border-s border-border ps-3">
+                <p class="text-xs text-fg-muted" dir="auto">
+                  {autoDetected.kind === 'store'
+                    ? 'لینک استور تشخیص داده شد؛ می‌توانی نوع استور را تغییر بدهی:'
+                    : 'لینک استور — نوع استور را انتخاب کن:'}
+                </p>
+                <div class="flex flex-wrap items-end gap-2">
+                  <div class="flex min-w-48 flex-1 flex-col gap-1.5">
+                    <label
+                      for="builder-paste-store"
+                      class="text-xs text-fg-muted"
+                    >
+                      نوع استور
+                    </label>
+                    <select
+                      id="builder-paste-store"
+                      class="input"
+                      value={pasteStoreType}
+                      onChange={(event) =>
+                        setPasteStoreType(
+                          (event.target as HTMLSelectElement)
+                            .value as StoreLinkType | '',
+                        )
+                      }
+                    >
+                      {pasteStoreType === '' && (
+                        <option value="">انتخاب کن</option>
+                      )}
+                      {storeLinkTypeValues.map((type) => (
+                        <option key={type} value={type}>
+                          {projectLinkLabels[type]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-outline disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={!pasteStoreType || Boolean(pasteStoreError)}
+                    onClick={addPastedStore}
+                  >
+                    <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <span>افزودن لینک استور</span>
+                  </button>
+                </div>
+                {pasteStoreType && !pasteStoreError && (
+                  <p class="flex items-center gap-1.5 text-xs text-fg-muted">
+                    <ProjectLinkIcon type={pasteStoreType} size={14} />
+                    <span dir="auto">{projectLinkLabels[pasteStoreType]}</span>
+                  </p>
+                )}
+                {pasteStoreError && (
+                  <p class="text-xs text-danger" dir="auto">
+                    {pasteStoreError}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {storeRows.length > 0 && (
+            <div class="flex flex-col gap-3 border-t border-border pt-4">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-bold text-fg">
+                  لینک‌های استور{' '}
+                  <span class="font-mono font-normal text-fg-muted">
+                    ({toPersianDigits(storeRows.length)})
+                  </span>
+                </h3>
+              </div>
+              <div class="flex flex-col gap-4">
+                {storeRows.map(({ row, index }, storeIndex) => {
+                  const typeKey = `links.${index}.type`;
+                  const urlKey = `links.${index}.url`;
+                  const typeId = `builder-store-${index}-type`;
+                  const urlId = `builder-store-${index}-url`;
+                  const rowNumber = toPersianDigits(storeIndex + 1);
+
+                  return (
+                    <div
+                      key={index}
+                      class="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <h4 class="flex items-center gap-1.5 text-xs text-fg-muted">
+                          {isStoreLinkType(row.type) && (
+                            <ProjectLinkIcon type={row.type} size={14} />
+                          )}
+                          <span>لینک استور {rowNumber}</span>
+                        </h4>
+                        <button
+                          type="button"
+                          class="icon-btn h-7 w-7 hover:text-danger"
+                          title={`حذف لینک استور ${rowNumber}`}
+                          aria-label={`حذف لینک استور ${rowNumber}`}
+                          onClick={() => {
+                            setState((previous) => ({
+                              ...previous,
+                              links: previous.links.filter(
+                                (_, rowIndex) => rowIndex !== index,
+                              ),
+                            }));
+                            clearTouchedPrefix('links');
+                          }}
+                        >
+                          <Trash2
+                            size={15}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                      <div class="grid gap-3 sm:grid-cols-2">
+                        <div
+                          id={fieldDomId(typeKey)}
+                          class="flex flex-col gap-1.5"
+                        >
+                          <label for={typeId} class="text-xs text-fg-muted">
+                            نوع استور
+                          </label>
+                          <select
+                            id={typeId}
+                            class={`input ${
+                              errorText(typeKey) ? 'border-danger' : ''
+                            }`}
+                            value={row.type}
+                            onChange={(event) => {
+                              updateLink(index, {
+                                type: (event.target as HTMLSelectElement)
+                                  .value as StoreLinkType,
+                              });
+                              markTouched(typeKey, urlKey);
+                            }}
+                            onBlur={() => markTouched(typeKey)}
+                            aria-invalid={
+                              errorText(typeKey) ? 'true' : undefined
+                            }
+                            aria-describedby={
+                              errorText(typeKey)
+                                ? errorDomId(typeKey)
+                                : undefined
+                            }
+                          >
+                            {storeLinkTypeValues.map((type) => (
+                              <option key={type} value={type}>
+                                {projectLinkLabels[type]}
+                              </option>
+                            ))}
+                          </select>
+                          {errorText(typeKey) && (
+                            <p
+                              id={errorDomId(typeKey)}
+                              class="text-xs text-danger"
+                            >
+                              {errorText(typeKey)}
+                            </p>
+                          )}
+                        </div>
+                        <div
+                          id={fieldDomId(urlKey)}
+                          class="flex flex-col gap-1.5"
+                        >
+                          <label for={urlId} class="text-xs text-fg-muted">
+                            لینک استور
+                          </label>
+                          <input
+                            id={urlId}
+                            type="url"
+                            class={`input font-mono ${
+                              errorText(urlKey) ? 'border-danger' : ''
+                            }`}
+                            dir="ltr"
+                            placeholder={
+                              isStoreLinkType(row.type)
+                                ? storeLinkUrlHints[row.type]
+                                : 'https://...'
+                            }
+                            value={row.url}
+                            onInput={(event) =>
+                              updateLink(index, {
+                                url: (event.target as HTMLInputElement).value,
+                              })
+                            }
+                            onBlur={() => markTouched(urlKey)}
+                            aria-invalid={
+                              errorText(urlKey) ? 'true' : undefined
+                            }
+                            aria-describedby={
+                              errorText(urlKey)
+                                ? errorDomId(urlKey)
+                                : undefined
+                            }
+                          />
+                          {errorText(urlKey) && (
+                            <p
+                              id={errorDomId(urlKey)}
+                              class="text-xs text-danger"
+                            >
+                              {errorText(urlKey)}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {state.installs.length > 0 && (
+            <div class="flex flex-col gap-3 border-t border-border pt-4">
+              <h3 class="text-xs font-bold text-fg">
+                دستورهای نصب{' '}
+                <span class="font-mono font-normal text-fg-muted">
+                  ({toPersianDigits(state.installs.length)})
+                </span>
+              </h3>
+              <div id={fieldDomId('installs')} class="flex flex-col gap-4">
+                {state.installs.map((row, index) => {
                     const managerKey = `installs.${index}.manager`;
                     const commandKey = `installs.${index}.command`;
                     const osKey = `installs.${index}.os`;
@@ -658,6 +1108,8 @@ export default function ManualBuilder({
                     const guideLabelKey = `installs.${index}.guide_label`;
                     const guideUrlKey = `installs.${index}.guide_url`;
                     const rowNumber = toPersianDigits(index + 1);
+                    const group = installGroupByIndex.get(index);
+                    const isGrouped = (group?.indices.length ?? 1) > 1;
                     const managerId = `builder-install-${index}-manager`;
                     const commandId = `builder-install-${index}-command`;
                     const scriptId = `builder-install-${index}-script`;
@@ -671,31 +1123,65 @@ export default function ManualBuilder({
                         key={index}
                         class="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0"
                       >
-                        <div class="flex items-center justify-between gap-2">
-                          <h3 class="text-xs text-fg-muted">
-                            دستور {rowNumber}
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <h3 class="flex items-center gap-1.5 text-xs text-fg-muted">
+                            <span>دستور {rowNumber}</span>
+                            {isGrouped && (
+                              <span class="rounded-sm border border-border px-1.5 py-0.5 text-xs">
+                                در همان تب
+                              </span>
+                            )}
                           </h3>
-                          <button
-                            type="button"
-                            class="icon-btn h-7 w-7 hover:text-danger"
-                            title={`حذف دستور ${rowNumber}`}
-                            aria-label={`حذف دستور ${rowNumber}`}
-                            onClick={() => {
-                              setState((previous) => ({
-                                ...previous,
-                                installs: previous.installs.filter(
-                                  (_, rowIndex) => rowIndex !== index,
-                                ),
-                              }));
-                              clearTouchedPrefix('installs');
-                            }}
-                          >
-                            <Trash2
-                              size={15}
-                              strokeWidth={1.75}
-                              aria-hidden="true"
-                            />
-                          </button>
+                          <div class="flex items-center gap-1.5">
+                            {!isGrouped && row.manager.trim() !== '' && (
+                              <button
+                                type="button"
+                                class="btn-outline px-2 py-1 text-xs"
+                                title="افزودن دستور دوم برای همین مدیر در همان تب"
+                                onClick={() => {
+                                  setState((previous) => {
+                                    const installs = addSecondInstallCommand(
+                                      previous.installs,
+                                      index,
+                                    );
+                                    return installs
+                                      ? { ...previous, installs }
+                                      : previous;
+                                  });
+                                  clearTouchedPrefix('installs');
+                                }}
+                              >
+                                <Plus
+                                  size={13}
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                                <span>دستور دوم</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              class="icon-btn h-7 w-7 hover:text-danger"
+                              title={`حذف دستور ${rowNumber}`}
+                              aria-label={`حذف دستور ${rowNumber}`}
+                              onClick={() => {
+                                setState((previous) => ({
+                                  ...previous,
+                                  installs: removeInstallRow(
+                                    previous.installs,
+                                    index,
+                                  ),
+                                }));
+                                clearTouchedPrefix('installs');
+                              }}
+                            >
+                              <Trash2
+                                size={15}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
                         </div>
 
                         <div class="grid gap-3 sm:grid-cols-2">
@@ -883,6 +1369,48 @@ export default function ManualBuilder({
                           </div>
                         </div>
 
+                        <div
+                          id={fieldDomId(labelKey)}
+                          class="flex flex-col gap-1.5"
+                        >
+                          <label for={labelId} class="text-xs text-fg-muted">
+                            توضیح کوتاه دستور (اختیاری، بالای دستور به‌صورت #
+                            نمایش داده می‌شود)
+                          </label>
+                          <input
+                            id={labelId}
+                            type="text"
+                            class={`input ${
+                              errorText(labelKey) ? 'border-danger' : ''
+                            }`}
+                            dir="auto"
+                            placeholder="توضیح کوتاه"
+                            value={row.label}
+                            onInput={(event) =>
+                              updateInstall(index, {
+                                label: (event.target as HTMLInputElement).value,
+                              })
+                            }
+                            onBlur={() => markTouched(labelKey)}
+                            aria-invalid={
+                              errorText(labelKey) ? 'true' : undefined
+                            }
+                            aria-describedby={
+                              errorText(labelKey)
+                                ? errorDomId(labelKey)
+                                : undefined
+                            }
+                          />
+                          {errorText(labelKey) && (
+                            <p
+                              id={errorDomId(labelKey)}
+                              class="text-xs text-danger"
+                            >
+                              {errorText(labelKey)}
+                            </p>
+                          )}
+                        </div>
+
                         <label class="flex w-fit cursor-pointer items-center gap-2 text-xs text-fg-muted">
                           <input
                             type="checkbox"
@@ -941,43 +1469,6 @@ export default function ManualBuilder({
                                   class="text-xs text-danger"
                                 >
                                   {errorText(tabKey)}
-                                </p>
-                              )}
-                            </div>
-
-                            <div
-                              id={fieldDomId(labelKey)}
-                              class="flex flex-col gap-1.5"
-                            >
-                              <label for={labelId} class="text-xs text-fg-muted">
-                                برچسب دستور (label)
-                              </label>
-                              <input
-                                id={labelId}
-                                type="text"
-                                class={`input ${
-                                  errorText(labelKey) ? 'border-danger' : ''
-                                }`}
-                                dir="auto"
-                                placeholder="توضیح کوتاه"
-                                value={row.label}
-                                onInput={(event) =>
-                                  updateInstall(index, {
-                                    label: (event.target as HTMLInputElement)
-                                      .value,
-                                  })
-                                }
-                                onBlur={() => markTouched(labelKey)}
-                                aria-invalid={
-                                  errorText(labelKey) ? 'true' : undefined
-                                }
-                              />
-                              {errorText(labelKey) && (
-                                <p
-                                  id={errorDomId(labelKey)}
-                                  class="text-xs text-danger"
-                                >
-                                  {errorText(labelKey)}
                                 </p>
                               )}
                             </div>
@@ -1076,28 +1567,21 @@ export default function ManualBuilder({
                         </details>
                       </div>
                     );
-                  })}
-                  {validation.errors.installs && (
-                    <p id={errorDomId('installs')} class="text-xs text-danger">
-                      {validation.errors.installs}
-                    </p>
-                  )}
-                </div>
-              )}
-              <button
-                type="button"
-                class="btn-outline self-start"
-                onClick={() =>
-                  setState((previous) => ({
-                    ...previous,
-                    installs: [...previous.installs, createEmptyInstallRow()],
-                  }))
-                }
-              >
-                <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>افزودن دستور نصب</span>
-              </button>
-          </div>
+                })}
+                {validation.errors.installs && (
+                  <p id={errorDomId('installs')} class="text-xs text-danger">
+                    {validation.errors.installs}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {state.installs.length === 0 && storeRows.length === 0 && (
+            <p class="text-xs text-fg-muted">
+              هنوز دستور نصب یا لینک استوری اضافه نشده است.
+            </p>
+          )}
         </div>
         <div class="flex flex-col gap-4">
           <details
@@ -1376,24 +1860,24 @@ export default function ManualBuilder({
           <div class="flex flex-col gap-3 border-t border-border pt-4">
             <h3 class="text-sm font-bold text-fg">
               پیوندها{' '}
-              {state.links.length > 0 && (
+              {genericLinkRows.length > 0 && (
                 <span class="font-mono text-xs text-fg-muted">
-                  ({toPersianDigits(state.links.length)})
+                  ({toPersianDigits(genericLinkRows.length)})
                 </span>
               )}
             </h3>
             <div class="flex flex-col gap-4">
-              {state.links.length === 0 && (
+              {genericLinkRows.length === 0 && (
                 <p class="text-xs text-fg-muted">
                   هنوز پیوندی اضافه نشده است.
                 </p>
               )}
-              {state.links.map((row, index) => {
+              {genericLinkRows.map(({ row, index }, genericIndex) => {
                 const typeKey = `links.${index}.type`;
                 const urlKey = `links.${index}.url`;
                 const typeId = `builder-link-${index}-type`;
                 const urlId = `builder-link-${index}-url`;
-                const rowNumber = toPersianDigits(index + 1);
+                const rowNumber = toPersianDigits(genericIndex + 1);
 
                 return (
                   <div
@@ -1449,7 +1933,7 @@ export default function ManualBuilder({
                           }
                         >
                           <option value="">انتخاب کن</option>
-                          {linkTypeValues.map((type) => (
+                          {genericLinkTypeValues.map((type) => (
                             <option key={type} value={type}>
                               {projectLinkLabels[type]}
                             </option>

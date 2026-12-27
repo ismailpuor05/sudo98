@@ -13,7 +13,21 @@ export const iranLinkValues = [
 export const platformValues = ['linux', 'windows', 'macos', 'android', 'ios', 'web'] as const;
 export const installOsValues = ['windows', 'macos', 'linux'] as const;
 export const interfaceValues = ['cli', 'tui', 'gui', 'web', 'library', 'font'] as const;
-export const linkTypeValues = ['website', 'docs', 'telegram', 'donate'] as const;
+export const storeLinkTypeValues = [
+  'google_play',
+  'fdroid',
+  'flathub',
+  'microsoft_store',
+  'firefox_addon',
+  'chrome_extension',
+] as const;
+export const linkTypeValues = [
+  'website',
+  'docs',
+  'telegram',
+  'donate',
+  ...storeLinkTypeValues,
+] as const;
 export const videoProviderValues = ['youtube', 'aparat'] as const;
 
 export type PersianSupport = (typeof persianSupportValues)[number];
@@ -23,6 +37,7 @@ export type Platform = (typeof platformValues)[number];
 export type InstallOs = (typeof installOsValues)[number];
 export type Interface = (typeof interfaceValues)[number];
 export type LinkType = (typeof linkTypeValues)[number];
+export type StoreLinkType = (typeof storeLinkTypeValues)[number];
 export type VideoProvider = (typeof videoProviderValues)[number];
 
 export interface Install {

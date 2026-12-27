@@ -37,6 +37,9 @@ groups:
       - id: aur
         label: AUR
         match: { package_managers: [aur] }
+      - id: brew
+        label: brew
+        match: { package_managers: [brew] }
       - id: apt
         label: apt
         match: { package_managers: [apt] }

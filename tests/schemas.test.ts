@@ -86,6 +86,56 @@ test('rejects duplicate link types and invalid Telegram hosts', () => {
   );
 });
 
+test('accepts store links and validates their official https URLs', () => {
+  const valid = projectSchema.safeParse({
+    ...baseProject,
+    links: [
+      {
+        type: 'google_play',
+        url: 'https://play.google.com/store/apps/details?id=com.example.app',
+      },
+      { type: 'fdroid', url: 'https://f-droid.org/packages/com.example.app/' },
+      { type: 'flathub', url: 'https://flathub.org/apps/com.example.App' },
+      {
+        type: 'microsoft_store',
+        url: 'https://apps.microsoft.com/detail/9NBLGGH4R315',
+      },
+      {
+        type: 'firefox_addon',
+        url: 'https://addons.mozilla.org/firefox/addon/ublock-origin/',
+      },
+      {
+        type: 'chrome_extension',
+        url: 'https://chromewebstore.google.com/detail/ublock-origin/cjpalhdlnbpafiamejdnhcphjbkeiagm',
+      },
+    ],
+  });
+  assert.equal(valid.success, true);
+
+  const badStore = projectSchema.safeParse({
+    ...baseProject,
+    links: [
+      { type: 'google_play', url: 'https://example.com/store/apps/details?id=x' },
+    ],
+  });
+  assert.equal(badStore.success, false);
+  assert.equal(
+    issueMessages(badStore).some((message) => message.includes('official store domain')),
+    true,
+  );
+
+  const httpStore = projectSchema.safeParse({
+    ...baseProject,
+    links: [
+      {
+        type: 'flathub',
+        url: 'http://flathub.org/apps/com.example.App',
+      },
+    ],
+  });
+  assert.equal(httpStore.success, false);
+});
+
 test('rejects unsupported, non-canonical and duplicate videos', () => {
   for (const value of [
     'https://vimeo.com/123',

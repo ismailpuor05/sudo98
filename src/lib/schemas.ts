@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isTelegramUrl } from './project-links.ts';
+import { isStoreLinkType, isTelegramUrl, isValidStoreUrl } from './project-links.ts';
 import {
   installOsValues,
   interfaceValues,
@@ -40,6 +40,14 @@ const projectLinkSchema = z
         code: 'custom',
         path: ['url'],
         message: 'Telegram links must be https://t.me/... URLs.',
+      });
+    }
+
+    if (isStoreLinkType(link.type) && !isValidStoreUrl(link.type, link.url)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['url'],
+        message: `${link.type} links must use https on the official store domain.`,
       });
     }
   });

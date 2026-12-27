@@ -6,6 +6,11 @@
 import { dump } from 'js-yaml';
 import { projectSchema } from './schemas.ts';
 import {
+  isStoreLinkType,
+  projectLinkLabels,
+  storeLinkUrlHints,
+} from './project-links.ts';
+import {
   installOsValues,
   interfaceValues,
   iranLinkValues,
@@ -107,6 +112,109 @@ export function createEmptyInstallRow(): InstallRow {
 
 export function createEmptyLinkRow(): LinkRow {
   return { type: '', url: '' };
+}
+
+export interface BuilderInstallGroup {
+  key: string;
+  /** Indices into BuilderState.installs, preserving authored order. */
+  indices: number[];
+}
+
+/** Group install rows sharing an explicit tab key; others stay single rows. */
+export function groupBuilderInstalls(installs: readonly InstallRow[]): BuilderInstallGroup[] {
+  const groups: BuilderInstallGroup[] = [];
+  const byTab = new Map<string, BuilderInstallGroup>();
+
+  installs.forEach((row, index) => {
+    const tab = row.tab.trim();
+    if (tab) {
+      const existing = byTab.get(tab);
+      if (existing) {
+        existing.indices.push(index);
+        return;
+      }
+      const group = { key: `tab:${tab}`, indices: [index] };
+      byTab.set(tab, group);
+      groups.push(group);
+      return;
+    }
+    groups.push({ key: `row:${index}`, indices: [index] });
+  });
+
+  return groups;
+}
+
+function nextTabKey(
+  installs: readonly InstallRow[],
+  firstIndex: number,
+  manager: string,
+): string {
+  const used = new Set(
+    installs
+      .filter((_, index) => index !== firstIndex)
+      .map((row) => row.tab.trim())
+      .filter(Boolean),
+  );
+  const base = manager.trim() || 'command';
+  let candidate = base;
+  let suffix = 2;
+  while (used.has(candidate)) candidate = `${base}-${suffix++}`;
+  return candidate;
+}
+
+/**
+ * Add a second command beside a single install using the existing `tab`
+ * field so both render in one tab with separate comments/copy buttons.
+ * Returns null when that row already belongs to a grouped tab.
+ */
+export function addSecondInstallCommand(
+  installs: readonly InstallRow[],
+  firstIndex: number,
+): InstallRow[] | null {
+  const first = installs[firstIndex];
+  if (!first) return null;
+
+  const existingTab = first.tab.trim();
+  if (
+    existingTab &&
+    installs.some((row, index) => index !== firstIndex && row.tab.trim() === existingTab)
+  ) {
+    return null;
+  }
+
+  const sharedTab = existingTab || nextTabKey(installs, firstIndex, first.manager);
+  const second: InstallRow = {
+    ...createEmptyInstallRow(),
+    manager: first.manager,
+    os: [...first.os],
+    tab: sharedTab,
+  };
+
+  const next = installs.map((row) => ({ ...row }));
+  next[firstIndex] = { ...first, tab: sharedTab };
+  next.splice(firstIndex + 1, 0, second);
+  return next;
+}
+
+/** Remove one install row and clear a now-single group's unused tab key. */
+export function removeInstallRow(
+  installs: readonly InstallRow[],
+  index: number,
+): InstallRow[] {
+  const removed = installs[index];
+  if (!removed) return installs.map((row) => ({ ...row }));
+
+  const next = installs
+    .filter((_, rowIndex) => rowIndex !== index)
+    .map((row) => ({ ...row }));
+  const tab = removed.tab.trim();
+  if (!tab) return next;
+
+  const sharing = next.filter((row) => row.tab.trim() === tab);
+  if (sharing.length === 1) {
+    return next.map((row) => (row.tab.trim() === tab ? { ...row, tab: '' } : row));
+  }
+  return next;
 }
 
 export function createEmptyBuilderState(): BuilderState {
@@ -367,9 +475,14 @@ function fieldLabel(key: string): string {
 
 const VISIBLE_FORM_FIELDS = new Set(['name', 'summary', 'repo', 'topics', 'installs']);
 
-function sectionForField(key: string): FieldIssue['section'] {
-  const top = key.split('.')[0];
+function sectionForField(key: string, state: BuilderState): FieldIssue['section'] {
+  const parts = key.split('.');
+  const top = parts[0];
   if (top === 'slug' || VISIBLE_FORM_FIELDS.has(top)) return null;
+  if (top === 'links' && parts.length >= 3) {
+    const row = state.links[Number(parts[1])];
+    if (row && isStoreLinkType(row.type)) return null;
+  }
   return 'extras';
 }
 
@@ -456,6 +569,9 @@ function persianIssueMessage(
       if (field === 'url') {
         const url = row?.url.trim() ?? '';
         if (!url) return 'لینک را وارد کن.';
+        if (row && isStoreLinkType(row.type)) {
+          return `لینک ${projectLinkLabels[row.type]} باید https و از دامنهٔ رسمی باشد؛ مثلاً ${storeLinkUrlHints[row.type]}`;
+        }
         if (row?.type === 'telegram') {
           return 'لینک تلگرام باید با https://t.me/ شروع شود.';
         }
@@ -543,7 +659,7 @@ function validateWithContext(
       key,
       label: fieldLabel(key),
       message,
-      section: sectionForField(key),
+      section: sectionForField(key, state),
     });
   };
 

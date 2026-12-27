@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { load } from 'js-yaml';
 import {
   BUILDER_DRAFT_KEY,
+  addSecondInstallCommand,
   MAX_ISSUE_URL_LENGTH,
   builderFileName,
   buildPreviewProject,
@@ -15,6 +16,7 @@ import {
   effectiveLicense,
   fetchGitHubRepoInfo,
   findDuplicateRepo,
+  groupBuilderInstalls,
   githubRepoApiUrl,
   hasBuilderContent,
   isIssueUrlTooLong,
@@ -22,6 +24,7 @@ import {
   parseBuilderState,
   parseGitHubRepo,
   parseGitHubRepoResponse,
+  removeInstallRow,
   applyGitHubAutofill,
   resolveBuilderSlug,
   serializeBuilderState,
@@ -30,6 +33,7 @@ import {
   validateBuilderState,
   validateSlug,
   type BuilderState,
+  type InstallRow,
 } from '../src/lib/submit-builder.ts';
 import { projectSchema } from '../src/lib/schemas.ts';
 import { buildIssueUrl, packageManagerIds } from '../src/lib/submit.ts';
@@ -814,4 +818,162 @@ test('fetchGitHubRepoInfo returns parsed fields on success and null on failures'
     },
   });
   assert.equal(nonGitHub, null);
+});
+
+test('groupBuilderInstalls and second-command helpers reuse the existing tab field', () => {
+  const first: InstallRow = {
+    ...createEmptyInstallRow(),
+    manager: 'dnf',
+    command: 'dnf install demo-vf-fonts',
+    os: ['linux'],
+  };
+  const other: InstallRow = {
+    ...createEmptyInstallRow(),
+    manager: 'npm',
+    command: 'npm install demo',
+    os: ['linux', 'windows'],
+  };
+  const installs = [first, other];
+
+  assert.deepEqual(groupBuilderInstalls(installs), [
+    { key: 'row:0', indices: [0] },
+    { key: 'row:1', indices: [1] },
+  ]);
+
+  const withSecond = addSecondInstallCommand(installs, 0);
+  assert.ok(withSecond);
+  assert.equal(withSecond.length, 3);
+  assert.equal(withSecond[0].tab, 'dnf');
+  assert.equal(withSecond[1].manager, 'dnf');
+  assert.deepEqual(withSecond[1].os, ['linux']);
+  assert.equal(withSecond[1].tab, 'dnf');
+  assert.equal(withSecond[1].command, '');
+  assert.equal(withSecond[2].command, 'npm install demo');
+
+  // A single row cannot be turned into a second-group member again.
+  assert.equal(addSecondInstallCommand(withSecond, 0), null);
+
+  const shared = withSecond.map((row, index) =>
+    index === 1 ? { ...row, command: 'dnf install demo-fonts-all' } : row,
+  );
+  assert.deepEqual(groupBuilderInstalls(shared), [
+    { key: 'tab:dnf', indices: [0, 1] },
+    { key: 'row:2', indices: [2] },
+  ]);
+
+  const afterRemove = removeInstallRow(shared, 1);
+  assert.equal(afterRemove.length, 2);
+  assert.equal(afterRemove[0].tab, '');
+  assert.deepEqual(groupBuilderInstalls(afterRemove), [
+    { key: 'row:0', indices: [0] },
+    { key: 'row:1', indices: [1] },
+  ]);
+});
+
+test('builder store links validate, emit YAML and stay out of generic links', () => {
+  const state = validState({
+    links: [
+      {
+        type: 'google_play',
+        url: 'https://play.google.com/store/apps/details?id=com.example.app',
+      },
+      { type: 'website', url: 'https://example.com' },
+    ],
+  });
+  const result = validate(state);
+
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+  assert.deepEqual(result.raw.links, [
+    {
+      type: 'google_play',
+      url: 'https://play.google.com/store/apps/details?id=com.example.app',
+    },
+    { type: 'website', url: 'https://example.com' },
+  ]);
+  const preview = buildPreviewProject(state, 'my-app');
+  assert.deepEqual(preview.links, result.raw.links);
+
+  const bad = validate(
+    validState({
+      links: [
+        { type: 'google_play', url: 'https://example.com/apps/details?id=x' },
+        { type: 'website', url: 'https://example.com' },
+      ],
+    }),
+  );
+  assert.equal(bad.valid, false);
+  assert.ok(bad.errors['links.0.url']);
+  assert.equal(bad.errors['links.0.url'].includes('گوگل'), true);
+  assert.equal(bad.issues.find((issue) => issue.key === 'links.0.url')?.section, null);
+  assert.equal(
+    bad.issues.find((issue) => issue.key === 'links.1.url'),
+    undefined,
+  );
+
+  const generic = validate(
+    validState({ links: [{ type: 'website', url: 'ftp://example.com' }] }),
+  );
+  assert.equal(
+    generic.issues.find((issue) => issue.key === 'links.0.url')?.section,
+    'extras',
+  );
+
+  const duplicateStore = validate(
+    validState({
+      links: [
+        { type: 'flathub', url: 'https://flathub.org/apps/com.example.App' },
+        { type: 'flathub', url: 'https://flathub.org/apps/com.example.Other' },
+      ],
+    }),
+  );
+  assert.ok(duplicateStore.errors['links.1.type']);
+  assert.equal(duplicateStore.errors['links.1.type'].includes('فقط یک پیوند'), true);
+});
+
+test('builder draft round-trip keeps store links and second grouped commands', () => {
+  const state = validState({
+    links: [
+      {
+        type: 'fdroid',
+        url: 'https://f-droid.org/packages/com.example.app/',
+      },
+      { type: 'website', url: 'https://example.com' },
+    ],
+    installs: addSecondInstallCommand(
+      [
+        {
+          ...createEmptyInstallRow(),
+          manager: 'dnf',
+          command: 'dnf install demo-vf-fonts',
+          os: ['linux'],
+          label: 'Vazirmatn VF',
+        },
+      ],
+      0,
+    )!.map((row, index) =>
+      index === 1
+        ? {
+            ...row,
+            command: 'dnf install demo-fonts-all',
+            label: 'Vazirmatn full',
+          }
+        : row,
+    ),
+  });
+
+  const restored = parseBuilderState(serializeBuilderState(state));
+  assert.ok(restored);
+  assert.deepEqual(restored.links, state.links);
+  assert.deepEqual(restored.installs, state.installs);
+  assert.equal(restored.installs.length, 2);
+  assert.equal(restored.installs[0].tab, 'dnf');
+  assert.equal(restored.installs[1].tab, 'dnf');
+  assert.equal(restored.installs[0].label, 'Vazirmatn VF');
+  assert.equal(restored.installs[1].label, 'Vazirmatn full');
+
+  const result = validate(restored);
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+  assert.deepEqual(groupBuilderInstalls(restored.installs), [
+    { key: 'tab:dnf', indices: [0, 1] },
+  ]);
 });

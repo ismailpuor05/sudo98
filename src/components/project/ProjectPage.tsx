@@ -1,11 +1,13 @@
 import { useEffect } from 'preact/hooks';
 import { Star, User } from 'lucide-preact';
 import InstallTabs from '../InstallTabs';
+import ProjectLinkIcon from '../ProjectLinkIcon';
 import VideoEmbed from '../VideoEmbed';
 import ProjectAbout from './ProjectAbout';
 import { useProjectAbout } from './useProjectAbout';
 import { formatNumber } from '../../lib/format';
 import { recordRecentProject } from '../../lib/recent-projects';
+import { isStoreLinkType, projectLinkLabels } from '../../lib/project-links';
 import type { ProjectAboutData, RepoOwner } from '../../lib/project-detail';
 import type { Install, Project } from '../../lib/types';
 import { withBase } from '../../lib/url';
@@ -42,6 +44,7 @@ export default function ProjectPage({
   owner,
 }: Props) {
   const { open: aboutOpen, sheetOpen, setSheetOpen } = useProjectAbout();
+  const storeLinks = project.links.filter((link) => isStoreLinkType(link.type));
 
   useEffect(() => {
     recordRecentProject(project.slug);
@@ -102,12 +105,30 @@ export default function ProjectPage({
             </p>
           </section>
 
-          {installs.length > 0 && (
+          {(installs.length > 0 || storeLinks.length > 0) && (
             <section class="flex flex-col gap-2.5" aria-labelledby="install-heading">
               <h2 id="install-heading" class="text-base font-bold text-fg">
                 نصب
               </h2>
-              <InstallTabs installs={installs} managerLabels={managerLabels} />
+              {installs.length > 0 && (
+                <InstallTabs installs={installs} managerLabels={managerLabels} />
+              )}
+              {storeLinks.length > 0 && (
+                <div class="flex flex-wrap gap-2">
+                  {storeLinks.map((link) => (
+                    <a
+                      key={link.type}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="btn-outline"
+                    >
+                      <ProjectLinkIcon type={link.type} size={15} />
+                      <span dir="auto">{projectLinkLabels[link.type]}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
             </section>
           )}
 

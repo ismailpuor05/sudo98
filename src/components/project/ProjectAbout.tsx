@@ -1,14 +1,11 @@
 import {
-  BookOpen,
   ExternalLink,
-  Globe,
-  HeartHandshake,
   Scale,
-  Send,
   Star,
   TriangleAlert,
   X,
 } from 'lucide-preact';
+import ProjectLinkIcon from '../ProjectLinkIcon';
 import { formatNumber } from '../../lib/format';
 import type { AboutChip, AboutLink, ProjectAboutData } from '../../lib/project-detail';
 import { withBase } from '../../lib/url';
@@ -18,13 +15,6 @@ interface Props {
   variant?: 'docked' | 'inline' | 'sheet';
   onClose?: () => void;
 }
-
-const linkIcons = {
-  website: Globe,
-  docs: BookOpen,
-  telegram: Send,
-  donate: HeartHandshake,
-} as const;
 
 const chipClass =
   'inline-flex items-center rounded-sm border border-border bg-canvas px-2 py-0.5 text-xs text-fg-muted transition-colors hover:bg-surface-hover hover:text-link-hover';
@@ -58,7 +48,6 @@ function ChipRow({ chips }: { chips: AboutChip[] }) {
 }
 
 function LinkRow({ link }: { link: AboutLink }) {
-  const Icon = linkIcons[link.type];
   return (
     <li>
       <a
@@ -67,7 +56,7 @@ function LinkRow({ link }: { link: AboutLink }) {
         rel="noopener noreferrer"
         class="flex min-w-0 items-center gap-2 rounded-sm text-sm text-fg-muted transition-colors hover:text-link-hover"
       >
-        <Icon size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+        <ProjectLinkIcon type={link.type} size={15} />
         <span class="min-w-0 truncate" dir="auto">
           {link.label}
         </span>
