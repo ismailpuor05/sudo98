@@ -53,9 +53,9 @@ export default function SidebarRecents({
         <a
           href={withBase('tags')}
           dir="ltr"
-          class="flex h-9 items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-sidebar-fg transition-colors hover:bg-surface-hover"
+          class="flex h-10 items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-sidebar-fg transition-colors hover:bg-surface-hover"
         >
-          <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+          <Hash size={20} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
           <span>همه دسته‌ها</span>
         </a>
       }

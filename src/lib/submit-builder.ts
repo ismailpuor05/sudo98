@@ -1,0 +1,901 @@
+// Pure helpers for the manual YAML builder on /submit. Form state is the only
+// source: state -> raw object (empty/unselected values omitted) -> YAML, and the
+// same projectSchema used by the content collection validates the raw object.
+// No DOM/Astro imports so Node tests can load it directly.
+
+import { dump } from 'js-yaml';
+import { projectSchema } from './schemas.ts';
+import {
+  installOsValues,
+  interfaceValues,
+  iranLinkValues,
+  linkTypeValues,
+  persianSupportValues,
+  platformValues,
+  worksInIranValues,
+  type InstallOs,
+  type Interface,
+  type IranLink,
+  type LinkType,
+  type PersianSupport,
+  type Platform,
+  type Project,
+  type ProjectData,
+  type WorksInIran,
+} from './types.ts';
+
+export const BUILDER_DRAFT_KEY = 'sudo98-submit-builder';
+export { MAX_ISSUE_URL_LENGTH, isIssueUrlTooLong } from './submit.ts';
+
+export interface InstallRow {
+  manager: string;
+  command: string;
+  primary: boolean;
+  os: InstallOs[];
+  tab: string;
+  label: string;
+  scriptUrl: string;
+  guideLabel: string;
+  guideUrl: string;
+}
+
+export interface LinkRow {
+  type: LinkType | '';
+  url: string;
+}
+
+export interface BuilderState {
+  name: string;
+  slug: string;
+  slugEdited: boolean;
+  summary: string;
+  repo: string;
+  license: string;
+  licenseOther: string;
+  licenseOtherActive: boolean;
+  platforms: Platform[];
+  topics: string[];
+  interfaces: Interface[];
+  alternatives: string;
+  installs: InstallRow[];
+  links: LinkRow[];
+  videos: string[];
+  persianSupport: PersianSupport;
+  worksInIran: WorksInIran;
+  iranLink: IranLink;
+  needsSupport: boolean;
+  supportNote: string;
+  supportUrl: string;
+}
+
+export interface ExistingProjectRef {
+  slug: string;
+  name: string;
+  repo: string;
+}
+
+export interface FieldIssue {
+  key: string;
+  label: string;
+  message: string;
+  section: 'extras' | 'installs' | 'links' | 'videos' | 'support' | null;
+}
+
+export interface BuilderValidation {
+  slug: string;
+  slugError: string | null;
+  raw: Record<string, unknown>;
+  yaml: string;
+  valid: boolean;
+  errors: Record<string, string>;
+  issues: FieldIssue[];
+  data: ProjectData | null;
+}
+
+export function createEmptyInstallRow(): InstallRow {
+  return {
+    manager: '',
+    command: '',
+    primary: false,
+    os: [],
+    tab: '',
+    label: '',
+    scriptUrl: '',
+    guideLabel: '',
+    guideUrl: '',
+  };
+}
+
+export function createEmptyLinkRow(): LinkRow {
+  return { type: '', url: '' };
+}
+
+export function createEmptyBuilderState(): BuilderState {
+  return {
+    name: '',
+    slug: '',
+    slugEdited: false,
+    summary: '',
+    repo: '',
+    license: '',
+    licenseOther: '',
+    licenseOtherActive: false,
+    platforms: [],
+    topics: [],
+    interfaces: [],
+    alternatives: '',
+    installs: [],
+    links: [],
+    videos: [],
+    persianSupport: 'unknown',
+    worksInIran: 'unknown',
+    iranLink: 'unknown',
+    needsSupport: false,
+    supportNote: '',
+    supportUrl: '',
+  };
+}
+
+export function toggleArrayValue<T>(items: readonly T[], value: T): T[] {
+  return items.includes(value) ? items.filter((item) => item !== value) : [...items, value];
+}
+
+/**
+ * Generate a kebab-case slug from Latin names only. Persian or mixed names
+ * intentionally stay empty so the user can type the English filename.
+ */
+export function slugifyName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed || /[^\x00-\x7F]/.test(trimmed)) return '';
+  return trimmed
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function resolveBuilderSlug(state: BuilderState): string {
+  return state.slugEdited ? state.slug : slugifyName(state.name);
+}
+
+/** File-name rule for src/content/projects/<slug>.yml. */
+export function validateSlug(slug: string): string | null {
+  if (!slug.trim()) return 'نام فایل (اسلاگ) را وارد کن.';
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    return 'نام فایل باید فقط حروف کوچک انگلیسی، عدد و خط تیره باشد.';
+  }
+  return null;
+}
+
+export function builderFileName(slug: string): string {
+  return `${slug.trim() || 'project'}.yml`;
+}
+
+export function effectiveLicense(state: BuilderState): string {
+  return (state.licenseOtherActive ? state.licenseOther : state.license).trim();
+}
+
+function splitAlternatives(value: string): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const part of value.split(/[,،\n]/)) {
+    const item = part.trim();
+    if (!item || seen.has(item)) continue;
+    seen.add(item);
+    result.push(item);
+  }
+  return result;
+}
+
+function hasInstallContent(row: InstallRow): boolean {
+  return Boolean(
+    row.manager.trim() ||
+      row.command.trim() ||
+      row.primary ||
+      row.os.length ||
+      row.tab.trim() ||
+      row.label.trim() ||
+      row.scriptUrl.trim() ||
+      row.guideLabel.trim() ||
+      row.guideUrl.trim(),
+  );
+}
+
+function installRowToRaw(row: InstallRow): Record<string, unknown> {
+  const raw: Record<string, unknown> = {};
+  const manager = row.manager.trim();
+  const command = row.command.trim();
+  if (manager) raw.manager = manager;
+  if (command) raw.command = command;
+  if (row.primary) raw.primary = true;
+  if (row.os.length > 0) raw.os = [...row.os];
+  const scriptUrl = row.scriptUrl.trim();
+  if (scriptUrl) raw.script_url = scriptUrl;
+  const tab = row.tab.trim();
+  if (tab) raw.tab = tab;
+  const label = row.label.trim();
+  if (label) raw.label = label;
+  const guideLabel = row.guideLabel.trim();
+  if (guideLabel) raw.guide_label = guideLabel;
+  const guideUrl = row.guideUrl.trim();
+  if (guideUrl) raw.guide_url = guideUrl;
+  return raw;
+}
+
+function linkRowToRaw(row: LinkRow): Record<string, unknown> {
+  const raw: Record<string, unknown> = {};
+  if (row.type) raw.type = row.type;
+  const url = row.url.trim();
+  if (url) raw.url = url;
+  return raw;
+}
+
+interface RawBuildResult {
+  raw: Record<string, unknown>;
+  installToState: number[];
+  linkToState: number[];
+  videoToState: number[];
+}
+
+function buildRaw(state: BuilderState): RawBuildResult {
+  const raw: Record<string, unknown> = {};
+  const installToState: number[] = [];
+  const linkToState: number[] = [];
+  const videoToState: number[] = [];
+
+  const name = state.name.trim();
+  const summary = state.summary.trim();
+  const repo = state.repo.trim();
+  const license = effectiveLicense(state);
+
+  if (name) raw.name = name;
+  if (summary) raw.summary = summary;
+  if (repo) raw.repo = repo;
+  if (license) raw.license = license;
+  if (state.platforms.length > 0) raw.platforms = [...state.platforms];
+  if (state.interfaces.length > 0) raw.interfaces = [...state.interfaces];
+
+  const installs = state.installs
+    .map((row, index) => ({ row, index }))
+    .filter(({ row }) => hasInstallContent(row));
+  if (installs.length > 0) {
+    raw.installs = installs.map(({ row, index }) => {
+      installToState.push(index);
+      return installRowToRaw(row);
+    });
+  }
+
+  if (state.topics.length > 0) raw.topics = [...state.topics];
+
+  const alternatives = splitAlternatives(state.alternatives);
+  if (alternatives.length > 0) raw.alternative_to = alternatives;
+
+  const links = state.links
+    .map((row, index) => ({ row, index }))
+    .filter(({ row }) => row.type !== '' || row.url.trim() !== '');
+  if (links.length > 0) {
+    raw.links = links.map(({ row, index }) => {
+      linkToState.push(index);
+      return linkRowToRaw(row);
+    });
+  }
+
+  const videos = state.videos
+    .map((value, index) => ({ value: value.trim(), index }))
+    .filter(({ value }) => value !== '');
+  if (videos.length > 0) {
+    raw.videos = videos.map(({ value, index }) => {
+      videoToState.push(index);
+      return value;
+    });
+  }
+
+  // These three required enums are always preselected (default: unknown).
+  raw.persian_support = state.persianSupport;
+  raw.works_in_iran = state.worksInIran;
+  raw.iran_link = state.iranLink;
+
+  if (state.needsSupport) raw.needs_support = true;
+  const supportNote = state.supportNote.trim();
+  if (supportNote) raw.support_note = supportNote;
+  const supportUrl = state.supportUrl.trim();
+  if (supportUrl) raw.support_url = supportUrl;
+
+  return { raw, installToState, linkToState, videoToState };
+}
+
+/** Object passed to projectSchema and dumped as YAML; only chosen fields. */
+export function buildProjectRaw(state: BuilderState): Record<string, unknown> {
+  return buildRaw(state).raw;
+}
+
+export function dumpProjectYaml(raw: Record<string, unknown>): string {
+  return dump(raw, { lineWidth: -1, noRefs: true });
+}
+
+function fieldLabel(key: string): string {
+  const parts = key.split('.');
+  const top = parts[0];
+  const topLabels: Record<string, string> = {
+    name: 'نام پروژه',
+    slug: 'نام فایل (اسلاگ)',
+    summary: 'خلاصهٔ پروژه',
+    repo: 'لینک مخزن',
+    license: 'مجوز',
+    platforms: 'پلتفرم‌ها',
+    topics: 'موضوع‌ها',
+    interfaces: 'محیط‌ها',
+    alternative_to: 'جایگزین‌ها',
+    persian_support: 'پشتیبانی فارسی',
+    works_in_iran: 'کارکرد در ایران',
+    iran_link: 'ارتباط با ایران',
+    installs: 'دستورهای نصب',
+    links: 'پیوندها',
+    videos: 'ویدیوها',
+    needs_support: 'نیاز به حمایت',
+    support_note: 'توضیح نیاز به حمایت',
+    support_url: 'لینک حمایت',
+  };
+
+  const faNumber = (value: number) =>
+    String(value).replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
+
+  if (top === 'installs' && parts.length >= 3) {
+    const row = Number(parts[1]) + 1;
+    const fieldLabels: Record<string, string> = {
+      manager: 'مدیر نصب',
+      command: 'دستور نصب',
+      os: 'سیستم‌عامل',
+      script_url: 'لینک اسکریپت',
+      tab: 'تب مشترک',
+      label: 'برچسب',
+      guide_label: 'نام راهنما',
+      guide_url: 'لینک راهنما',
+    };
+    return `${fieldLabels[parts[2]] ?? 'گزینه'} — دستور ${faNumber(row)}`;
+  }
+  if (top === 'links' && parts.length >= 3) {
+    const row = Number(parts[1]) + 1;
+    return `${parts[2] === 'type' ? 'نوع پیوند' : 'لینک'} — پیوند ${faNumber(row)}`;
+  }
+  if (top === 'videos' && parts.length >= 2) {
+    return `ویدیو ${faNumber(Number(parts[1]) + 1)}`;
+  }
+  return topLabels[top] ?? 'فرم';
+}
+
+function sectionForField(key: string): FieldIssue['section'] {
+  const top = key.split('.')[0];
+  if (top === 'interfaces' || top === 'alternative_to') return 'extras';
+  if (top === 'installs') return 'installs';
+  if (top === 'links') return 'links';
+  if (top === 'videos') return 'videos';
+  if (top === 'needs_support' || top === 'support_note' || top === 'support_url') {
+    return 'support';
+  }
+  return null;
+}
+
+function persianIssueMessage(
+  key: string,
+  issue: { message: string },
+  state: BuilderState,
+): string {
+  const parts = key.split('.');
+  const top = parts[0];
+
+  switch (top) {
+    case 'name':
+      return 'نام پروژه را وارد کن.';
+    case 'summary':
+      return 'خلاصهٔ فارسی پروژه را وارد کن.';
+    case 'repo':
+      return state.repo.trim()
+        ? 'لینک مخزن باید آدرس معتبر با http یا https باشد.'
+        : 'لینک مخزن پروژه را وارد کن.';
+    case 'license':
+      return 'مجوز پروژه را انتخاب یا وارد کن.';
+    case 'platforms':
+      return 'حداقل یک پلتفرم انتخاب کن.';
+    case 'topics':
+      return 'حداقل یک موضوع انتخاب کن.';
+    case 'interfaces':
+      return 'محیط‌های انتخاب‌شده معتبر نیستند.';
+    case 'alternative_to':
+      return 'فهرست جایگزین‌ها معتبر نیست.';
+    case 'persian_support':
+      return 'پشتیبانی فارسی را انتخاب کن.';
+    case 'works_in_iran':
+      return 'وضعیت کارکرد در ایران را انتخاب کن.';
+    case 'iran_link':
+      return 'ارتباط با ایران را انتخاب کن.';
+    case 'needs_support':
+      return 'مقدار نیاز به حمایت معتبر نیست.';
+    case 'support_note':
+      return state.needsSupport
+        ? 'توضیح بده چه حمایتی لازم است.'
+        : 'توضیح نیاز به حمایت معتبر نیست.';
+    case 'support_url':
+      return 'لینک حمایت باید آدرس معتبر با http یا https باشد.';
+    case 'installs': {
+      if (parts.length < 3) return 'فقط یک دستور نصب می‌تواند اصلی باشد.';
+      const row = state.installs[Number(parts[1])];
+      const field = parts[2];
+      if (field === 'manager') {
+        return row?.manager.trim()
+          ? 'مدیر نصب انتخاب‌شده معتبر نیست.'
+          : 'مدیر نصب را انتخاب کن.';
+      }
+      if (field === 'command') return 'دستور نصب را وارد کن.';
+      if (field === 'os') return 'حداقل یک سیستم‌عامل انتخاب کن.';
+      if (field === 'script_url') {
+        if (row?.manager.trim() === 'script' && !row.scriptUrl.trim()) {
+          return 'برای نصب با اسکریپت، لینک اسکریپت را وارد کن.';
+        }
+        return 'لینک اسکریپت باید آدرس معتبر با http یا https باشد.';
+      }
+      if (field === 'guide_url') {
+        if (issue.message.includes('together')) {
+          return 'نام و لینک راهنما باید با هم وارد شوند.';
+        }
+        return 'لینک راهنما باید آدرس معتبر با http یا https باشد.';
+      }
+      if (field === 'guide_label') {
+        return 'نام و لینک راهنما باید با هم وارد شوند.';
+      }
+      return 'این مقدار در دستور نصب معتبر نیست.';
+    }
+    case 'links': {
+      if (parts.length < 3) return 'این پیوند معتبر نیست.';
+      const row = state.links[Number(parts[1])];
+      const field = parts[2];
+      if (field === 'type') {
+        if (!row || row.type === '') return 'نوع پیوند را انتخاب کن.';
+        if (issue.message.includes('Only one')) {
+          return 'فقط یک پیوند از هر نوع مجاز است.';
+        }
+        return 'نوع پیوند معتبر نیست.';
+      }
+      if (field === 'url') {
+        const url = row?.url.trim() ?? '';
+        if (!url) return 'لینک را وارد کن.';
+        if (row?.type === 'telegram') {
+          return 'لینک تلگرام باید با https://t.me/ شروع شود.';
+        }
+        return 'لینک باید آدرس معتبر با http یا https باشد.';
+      }
+      return 'این مقدار در پیوند معتبر نیست.';
+    }
+    case 'videos': {
+      const value = state.videos[Number(parts[1])];
+      if (!value || !value.trim()) return 'لینک ویدیو را وارد کن.';
+      if (issue.message.includes('only be listed once')) {
+        return 'این ویدیو قبلاً اضافه شده است.';
+      }
+      return 'لینک ویدیو باید لینک استاندارد یوتیوب یا آپارات باشد.';
+    }
+    default:
+      return 'این مقدار معتبر نیست.';
+  }
+}
+
+const FIELD_ORDER = [
+  'name',
+  'slug',
+  'summary',
+  'repo',
+  'topics',
+  'license',
+  'platforms',
+  'persian_support',
+  'works_in_iran',
+  'iran_link',
+  'interfaces',
+  'alternative_to',
+  'installs',
+  'links',
+  'videos',
+  'needs_support',
+  'support_note',
+  'support_url',
+];
+
+function compareIssueKeys(a: string, b: string): number {
+  const pa = a.split('.');
+  const pb = b.split('.');
+  const rankA = FIELD_ORDER.indexOf(pa[0]);
+  const rankB = FIELD_ORDER.indexOf(pb[0]);
+  if (rankA !== rankB) return (rankA === -1 ? 999 : rankA) - (rankB === -1 ? 999 : rankB);
+  for (let index = 1; index < Math.max(pa.length, pb.length); index += 1) {
+    const partA = pa[index];
+    const partB = pb[index];
+    if (partA === undefined) return -1;
+    if (partB === undefined) return 1;
+    const numA = Number(partA);
+    const numB = Number(partB);
+    if (Number.isFinite(numA) && Number.isFinite(numB) && numA !== numB) {
+      return numA - numB;
+    }
+    if (partA !== partB) return partA.localeCompare(partB);
+  }
+  return 0;
+}
+
+interface BuildContext {
+  raw: Record<string, unknown>;
+  installToState: number[];
+  linkToState: number[];
+  videoToState: number[];
+  slug: string;
+  slugError: string | null;
+  yaml: string;
+}
+
+function validateWithContext(
+  state: BuilderState,
+  options: { packageManagers: readonly string[] },
+  context: BuildContext,
+): BuilderValidation {
+  const errors: Record<string, string> = {};
+  const issueMap = new Map<string, FieldIssue>();
+
+  const addIssue = (key: string, message: string) => {
+    if (errors[key]) return;
+    errors[key] = message;
+    issueMap.set(key, {
+      key,
+      label: fieldLabel(key),
+      message,
+      section: sectionForField(key),
+    });
+  };
+
+  if (context.slugError) addIssue('slug', context.slugError);
+
+  const result = projectSchema.safeParse(context.raw);
+
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      const rawPath = issue.path.map(String);
+      let key: string | null = rawPath.join('.');
+      if (!key) continue;
+
+      const top = rawPath[0];
+      if (top === 'installs' && rawPath.length >= 3) {
+        const rawIndex = Number(rawPath[1]);
+        const stateIndex = context.installToState[rawIndex];
+        if (stateIndex === undefined) continue;
+        // Zod reports the pair on guide_url; point at the empty field instead.
+        const field =
+          rawPath[2] === 'guide_url' &&
+          issue.message.includes('together') &&
+          !state.installs[stateIndex]?.guideLabel.trim()
+            ? 'guide_label'
+            : rawPath[2];
+        key = `installs.${stateIndex}.${field}`;
+      } else if (top === 'links' && rawPath.length >= 3) {
+        const rawIndex = Number(rawPath[1]);
+        const stateIndex = context.linkToState[rawIndex];
+        if (stateIndex === undefined) continue;
+        key = `links.${stateIndex}.${rawPath[2]}`;
+      } else if (top === 'videos' && rawPath.length >= 2) {
+        const rawIndex = Number(rawPath[1]);
+        const stateIndex = context.videoToState[rawIndex];
+        if (stateIndex === undefined) continue;
+        key = `videos.${stateIndex}`;
+      }
+
+      if (errors[key]) continue;
+      addIssue(key, persianIssueMessage(key, issue, state));
+    }
+  }
+
+  // The catalog build also rejects install managers that are not listed in
+  // src/data/taxonomy.yml; check the same real list here without duplicating it.
+  const allowedManagers = new Set(options.packageManagers);
+  state.installs.forEach((row, index) => {
+    const manager = row.manager.trim();
+    if (!manager) return;
+    const key = `installs.${index}.manager`;
+    if (!allowedManagers.has(manager) && !errors[key]) {
+      addIssue(key, 'این مدیر نصب در فهرست مجاز sudo98 نیست.');
+    }
+  });
+
+  const issues = [...issueMap.values()].sort((a, b) => compareIssueKeys(a.key, b.key));
+  const valid = result.success && Object.keys(errors).length === 0;
+
+  return {
+    slug: context.slug,
+    slugError: context.slugError,
+    raw: context.raw,
+    yaml: context.yaml,
+    valid,
+    errors,
+    issues,
+    data: valid ? (result.data as unknown as ProjectData) : null,
+  };
+}
+
+/** Validate the form with the same schema the content collection uses. */
+export function validateBuilderState(
+  state: BuilderState,
+  options: { packageManagers: readonly string[] },
+): BuilderValidation {
+  const built = buildRaw(state);
+  const slug = resolveBuilderSlug(state);
+  const slugError = validateSlug(slug);
+  const yaml = dumpProjectYaml(built.raw);
+
+  return validateWithContext(state, options, {
+    raw: built.raw,
+    installToState: built.installToState,
+    linkToState: built.linkToState,
+    videoToState: built.videoToState,
+    slug,
+    slugError,
+    yaml,
+  });
+}
+
+/** Normalized repo key for duplicate detection (host + path, no .git/slash). */
+export function normalizeRepoUrl(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed) return '';
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    const path = url.pathname
+      .replace(/\/+$/, '')
+      .replace(/\.git$/i, '')
+      .toLowerCase();
+    return `${host}${path}`;
+  } catch {
+    return '';
+  }
+}
+
+export function findDuplicateRepo(
+  repo: string,
+  existing: readonly ExistingProjectRef[],
+): ExistingProjectRef | null {
+  const key = normalizeRepoUrl(repo);
+  if (!key) return null;
+  return (
+    existing.find((project) => normalizeRepoUrl(project.repo) === key) ?? null
+  );
+}
+
+/** Lightweight project object for the real ProjectCard live preview. */
+export function buildPreviewProject(state: BuilderState, slug: string): Project {
+  const links: Project['links'] = [];
+  for (const row of state.links) {
+    if (!row.type || !row.url.trim()) continue;
+    links.push({ type: row.type, url: row.url.trim() });
+  }
+
+  const installs: Project['installs'] = [];
+  for (const row of state.installs) {
+    const manager = row.manager.trim();
+    if (!manager) continue;
+    const command = row.command.trim();
+    installs.push({
+      manager,
+      command,
+      primary: row.primary,
+      os: [...row.os],
+      ...(row.tab.trim() ? { tab: row.tab.trim() } : {}),
+      ...(row.label.trim() ? { label: row.label.trim() } : {}),
+      ...(row.scriptUrl.trim() ? { script_url: row.scriptUrl.trim() } : {}),
+      ...(row.guideLabel.trim() ? { guide_label: row.guideLabel.trim() } : {}),
+      ...(row.guideUrl.trim() ? { guide_url: row.guideUrl.trim() } : {}),
+    });
+  }
+
+  const packageManagers = [
+    ...new Set(installs.map((install) => install.manager).filter(Boolean)),
+  ];
+
+  return {
+    slug: slug || 'preview',
+    name: state.name.trim(),
+    summary: state.summary.trim(),
+    repo: state.repo.trim(),
+    license: effectiveLicense(state),
+    platforms: [...state.platforms],
+    interfaces: [...state.interfaces],
+    installs,
+    topics: [...state.topics],
+    alternative_to: splitAlternatives(state.alternatives),
+    links,
+    videos: [],
+    long_description: null,
+    package_managers: packageManagers,
+    primary_install: installs.find((install) => install.primary) ?? installs[0] ?? null,
+    stats: null,
+    persian_support: state.persianSupport,
+    works_in_iran: state.worksInIran,
+    iran_link: state.iranLink,
+    needs_support: state.needsSupport,
+    ...(state.supportNote.trim() ? { support_note: state.supportNote.trim() } : {}),
+    ...(state.supportUrl.trim() ? { support_url: state.supportUrl.trim() } : {}),
+  };
+}
+
+function asString(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function asBoolean(value: unknown, fallback = false): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function uniqueStrings(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of value) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim();
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    result.push(trimmed);
+  }
+  return result;
+}
+
+function filterAllowed<T extends string>(value: unknown, allowed: readonly T[]): T[] {
+  if (!Array.isArray(value)) return [];
+  const present = new Set(value.filter((item): item is string => typeof item === 'string'));
+  return allowed.filter((item) => present.has(item));
+}
+
+function parseInstallRow(value: unknown): InstallRow | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const source = value as Record<string, unknown>;
+  return {
+    manager: asString(source.manager),
+    command: asString(source.command),
+    primary: asBoolean(source.primary),
+    os: filterAllowed(source.os, installOsValues),
+    tab: asString(source.tab),
+    label: asString(source.label),
+    scriptUrl: asString(source.scriptUrl, asString(source.script_url)),
+    guideLabel: asString(source.guideLabel, asString(source.guide_label)),
+    guideUrl: asString(source.guideUrl, asString(source.guide_url)),
+  };
+}
+
+function parseLinkRow(value: unknown): LinkRow | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const source = value as Record<string, unknown>;
+  const type = asString(source.type);
+  return {
+    type: (linkTypeValues as readonly string[]).includes(type) ? (type as LinkType) : '',
+    url: asString(source.url),
+  };
+}
+
+function parseEnum<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === 'string' && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : fallback;
+}
+
+/** Defensive localStorage draft parser; malformed JSON returns null. */
+export function parseBuilderState(raw: string | null): BuilderState | null {
+  if (!raw) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+
+  const source = data as Record<string, unknown>;
+  const empty = createEmptyBuilderState();
+
+  const installs = Array.isArray(source.installs)
+    ? source.installs
+        .map(parseInstallRow)
+        .filter((row): row is InstallRow => row !== null)
+    : [];
+  const links = Array.isArray(source.links)
+    ? source.links.map(parseLinkRow).filter((row): row is LinkRow => row !== null)
+    : [];
+  const videos = Array.isArray(source.videos)
+    ? source.videos.filter((item): item is string => typeof item === 'string')
+    : [];
+
+  return {
+    name: asString(source.name),
+    slug: asString(source.slug),
+    slugEdited: asBoolean(source.slugEdited),
+    summary: asString(source.summary),
+    repo: asString(source.repo),
+    license: asString(source.license),
+    licenseOther: asString(source.licenseOther, asString(source.license_other)),
+    licenseOtherActive: asBoolean(
+      source.licenseOtherActive,
+      asBoolean(source.license_other_active),
+    ),
+    platforms: filterAllowed(source.platforms, platformValues),
+    topics: uniqueStrings(source.topics),
+    interfaces: filterAllowed(source.interfaces, interfaceValues),
+    alternatives: asString(source.alternatives, asString(source.alternative_to)),
+    installs,
+    links,
+    videos,
+    persianSupport: parseEnum(
+      source.persianSupport ?? source.persian_support,
+      persianSupportValues,
+      empty.persianSupport,
+    ),
+    worksInIran: parseEnum(
+      source.worksInIran ?? source.works_in_iran,
+      worksInIranValues,
+      empty.worksInIran,
+    ),
+    iranLink: parseEnum(source.iranLink ?? source.iran_link, iranLinkValues, empty.iranLink),
+    needsSupport: asBoolean(source.needsSupport, asBoolean(source.needs_support)),
+    supportNote: asString(source.supportNote, asString(source.support_note)),
+    supportUrl: asString(source.supportUrl, asString(source.support_url)),
+  };
+}
+
+export function serializeBuilderState(state: BuilderState): string {
+  return JSON.stringify(state);
+}
+
+export function hasBuilderContent(state: BuilderState): boolean {
+  return Boolean(
+    state.name.trim() ||
+      (state.slugEdited && state.slug.trim()) ||
+      state.summary.trim() ||
+      state.repo.trim() ||
+      state.license.trim() ||
+      state.licenseOther.trim() ||
+      state.licenseOtherActive ||
+      state.platforms.length ||
+      state.topics.length ||
+      state.interfaces.length ||
+      state.alternatives.trim() ||
+      state.installs.length ||
+      state.links.length ||
+      state.videos.length ||
+      state.persianSupport !== 'unknown' ||
+      state.worksInIran !== 'unknown' ||
+      state.iranLink !== 'unknown' ||
+      state.needsSupport ||
+      state.supportNote.trim() ||
+      state.supportUrl.trim(),
+  );
+}
+
+export function loadBuilderDraft(): BuilderState | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    return parseBuilderState(localStorage.getItem(BUILDER_DRAFT_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function saveBuilderDraft(state: BuilderState): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(BUILDER_DRAFT_KEY, serializeBuilderState(state));
+  } catch {
+    /* storage may be unavailable */
+  }
+}
+
+export function clearBuilderDraft(): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.removeItem(BUILDER_DRAFT_KEY);
+  } catch {
+    /* storage may be unavailable */
+  }
+}

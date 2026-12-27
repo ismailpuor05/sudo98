@@ -11,7 +11,7 @@ interface Props {
 }
 
 const menuRowClass =
-  'flex items-center justify-between gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-fg transition-colors hover:bg-surface-hover';
+  'flex items-center justify-between gap-2.5 rounded-md px-2.5 py-2 text-sm text-fg transition-colors hover:bg-surface-hover';
 
 /**
  * Sidebar footer popover with the agreed Phase 1 links only. Settings and
@@ -63,14 +63,14 @@ export default function SidebarFooter({
       >
         <a role="menuitem" href={roadmapHref} class={menuRowClass}>
           <span class="flex items-center gap-2">
-            <Milestone size={15} strokeWidth={1.75} class="text-fg-muted" aria-hidden="true" />
+            <Milestone size={20} strokeWidth={1.75} class="text-fg-muted" aria-hidden="true" />
             <span dir="auto">نقشه راه</span>
           </span>
         </a>
         <a role="menuitem" href={sponsorsHref} class={menuRowClass}>
           <span class="flex items-center gap-2">
             <HeartHandshake
-              size={15}
+              size={20}
               strokeWidth={1.75}
               class="text-fg-muted"
               aria-hidden="true"
@@ -87,7 +87,7 @@ export default function SidebarFooter({
             class={menuRowClass}
           >
             <span class="flex items-center gap-2">
-              <GithubMark size={15} class="text-fg-muted" />
+              <GithubMark size={20} class="text-fg-muted" />
               <span dir="auto">مخزن GitHub</span>
             </span>
             <span class="font-mono text-xs text-fg-muted" dir="ltr">
@@ -104,7 +104,7 @@ export default function SidebarFooter({
             class={menuRowClass}
           >
             <span class="flex items-center gap-2">
-              <BookOpen size={15} strokeWidth={1.75} class="text-fg-muted" aria-hidden="true" />
+              <BookOpen size={20} strokeWidth={1.75} class="text-fg-muted" aria-hidden="true" />
               <span dir="auto">راهنمای مشارکت</span>
             </span>
             <span class="font-mono text-xs text-fg-muted" dir="ltr">
@@ -121,17 +121,17 @@ export default function SidebarFooter({
       <button
         type="button"
         dir="ltr"
-        class="flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-start text-sm text-sidebar-fg transition-colors hover:bg-surface-hover"
+        class="flex h-10 w-full items-center justify-between gap-2 rounded-md px-2.5 text-start text-sm text-sidebar-fg transition-colors hover:bg-surface-hover"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((value) => !value)}
       >
         <span class="flex items-center gap-2">
-          <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
+          <Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" />
           <span dir="auto">راهنما</span>
         </span>
         <ChevronDown
-          size={14}
+          size={20}
           strokeWidth={1.75}
           class={`transition-transform ${menuOpen ? 'rotate-180' : ''}`}
           aria-hidden="true"

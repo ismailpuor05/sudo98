@@ -1,5 +1,4 @@
 import { Flame, HeartHandshake, LayoutGrid, Plus, Search, Sparkles } from 'lucide-preact';
-import type { ComponentChildren } from 'preact';
 
 export type PrimaryNavId = 'all' | 'persian' | 'hot' | 'support';
 
@@ -18,24 +17,36 @@ interface Props {
   presetHrefs?: Partial<Record<PrimaryNavId, string>>;
 }
 
-const rowBase = 'group flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors';
+const rowBase = 'group flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors';
 const idleRow = 'text-sidebar-fg hover:bg-surface-hover';
 const activeRow = 'bg-surface-hover text-sidebar-fg';
+
+const presetIcons = {
+  all: LayoutGrid,
+  persian: Sparkles,
+  hot: Flame,
+  support: HeartHandshake,
+} as const;
 
 interface PresetRowProps {
   id: PrimaryNavId;
   label: string;
-  icon: ComponentChildren;
   active: boolean;
   href?: string;
   onClick: () => void;
 }
 
-function PresetRow({ id, label, icon, active, href, onClick }: PresetRowProps) {
+function PresetRow({ id, label, active, href, onClick }: PresetRowProps) {
   const className = `${rowBase} ${active ? activeRow : idleRow}`;
+  const Icon = presetIcons[id];
   const content = (
     <>
-      {icon}
+      <Icon
+        size={20}
+        strokeWidth={1.75}
+        class={`shrink-0 ${active ? 'text-sidebar-active-icon' : ''}`}
+        aria-hidden="true"
+      />
       <span dir="auto">{label}</span>
     </>
   );
@@ -89,7 +100,7 @@ export default function SidebarPrimaryNav({
         title="جستجو (Ctrl+K)"
         onClick={onOpenSearch}
       >
-        <Search size={16} strokeWidth={1.75} class={iconClass} aria-hidden="true" />
+        <Search size={20} strokeWidth={1.75} class={iconClass} aria-hidden="true" />
         <span dir="auto">جستجو</span>
         <kbd
           class="kbd-key ms-auto opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
@@ -101,14 +112,13 @@ export default function SidebarPrimaryNav({
       </button>
 
       <a href={submitHref} class={`${rowBase} ${idleRow}`}>
-        <Plus size={16} strokeWidth={1.75} class={iconClass} aria-hidden="true" />
+        <Plus size={20} strokeWidth={1.75} class={iconClass} aria-hidden="true" />
         <span dir="auto">ثبت پروژه</span>
       </a>
 
       <PresetRow
         id="all"
         label="همه پروژه‌ها"
-        icon={<LayoutGrid size={16} strokeWidth={1.75} class={iconClass} aria-hidden="true" />}
         active={activePreset === 'all'}
         href={presetHrefs?.all}
         onClick={onSelectAll}
@@ -117,7 +127,6 @@ export default function SidebarPrimaryNav({
       <PresetRow
         id="persian"
         label="برترین‌های فارسی"
-        icon={<Sparkles size={16} strokeWidth={1.75} class={iconClass} aria-hidden="true" />}
         active={activePreset === 'persian'}
         href={presetHrefs?.persian}
         onClick={onSelectPersian}
@@ -126,7 +135,6 @@ export default function SidebarPrimaryNav({
       <PresetRow
         id="hot"
         label="داغ‌های امروز"
-        icon={<Flame size={16} strokeWidth={1.75} class={iconClass} aria-hidden="true" />}
         active={activePreset === 'hot'}
         href={presetHrefs?.hot}
         onClick={onSelectHot}
@@ -135,9 +143,6 @@ export default function SidebarPrimaryNav({
       <PresetRow
         id="support"
         label="نیاز به حمایت"
-        icon={
-          <HeartHandshake size={16} strokeWidth={1.75} class={iconClass} aria-hidden="true" />
-        }
         active={activePreset === 'support'}
         href={presetHrefs?.support}
         onClick={onSelectSupport}

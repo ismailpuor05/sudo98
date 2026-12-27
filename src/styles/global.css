@@ -17,11 +17,11 @@
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 
   /* ۵ سایز استاندارد با line-height مناسب فارسی */
-  --text-xs: 12px;   --text-xs--line-height: 20px;   /* بج‌ها، kbd، شمارنده‌ها */
-  --text-sm: 14px;   --text-sm--line-height: 24px;   /* متن کارت، سایدبار، متادیتا */
-  --text-base: 16px; --text-base--line-height: 28px; /* متن بدنه، اینپوت */
-  --text-lg: 18px;   --text-lg--line-height: 30px;   /* تیتر کارت و مودال */
-  --text-xl: 24px;   --text-xl--line-height: 36px;   /* تیتر صفحه */
+  --text-xs: 13px;   --text-xs--line-height: 21px;   /* بج‌ها، kbd، شمارنده‌ها */
+  --text-sm: 16px;   --text-sm--line-height: 26px;   /* متن کارت، سایدبار، متادیتا */
+  --text-base: 17px; --text-base--line-height: 30px; /* متن بدنه، اینپوت */
+  --text-lg: 20px;   --text-lg--line-height: 32px;   /* تیتر کارت و مودال */
+  --text-xl: 28px;   --text-xl--line-height: 40px;   /* تیتر صفحه */
 
   --font-weight-normal: 400;
   --font-weight-light: 300;
@@ -64,28 +64,68 @@
   --warning: #92400e;  --warning-bg: #fef3c7;
   --featured: #5b21b6; --featured-bg: #ede9fe;
   --danger: #991b1b;   --danger-bg: #fee2e2;
+
+  /* Semantic hooks used by the dark-theme accent refinements. Light and
+     named presets keep their original accent behaviour through these
+     variables; default dark overrides them below. */
+  --action-bg: var(--accent);
+  --action-hover: var(--accent-hover);
+  --on-action: var(--on-accent);
+  --highlight: var(--accent-text);
+  --highlight-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --card-hover-border: var(--border-strong);
+  --link-hover: var(--fg);
+  --sidebar-active-icon: var(--sidebar-fg);
+  --terminal-bg: var(--canvas);
+  --terminal-chrome: var(--surface);
+  --terminal-fg: var(--fg);
+  --terminal-muted: var(--fg-muted);
+  --terminal-prompt: var(--fg-muted);
+  --terminal-tab: var(--fg);
+  --terminal-dot-1: var(--border-strong);
+  --terminal-dot-2: var(--border-strong);
+  --terminal-dot-3: var(--border-strong);
 }
 
 .dark {
   color-scheme: dark;
-  /* Sidebar stays lighter than the canvas; both are softened from the old
-     near-black pair while body/muted text keeps AA contrast on each. */
-  --canvas: #1c1c1b;
-  --sidebar-bg: #242423;
-  --surface: #282826;
-  --surface-2: #2f2f2d;
-  --surface-hover: #363633;
-  --border: #333330;
-  --border-strong: #464642;
-  --fg: #ecebe6;
-  --fg-muted: #9a9993;
-  --sidebar-fg: #ffffff;
+  /* Warm charcoal default dark theme: ivory text, a coral accent reserved
+     for terminal/active/focus/link details and a darker terminal well. */
+  --canvas: #121211;
+  --sidebar-bg: #181817;
+  --surface: #1f1e1c;
+  --surface-2: #262421;
+  --surface-hover: #2c2a27;
+  --border: #33312e;
+  --border-strong: #4a4640;
+  --fg: #faf9f5;
+  --fg-muted: #b5b2a8;
+  --sidebar-fg: #faf9f5;
 
-  --accent: #c25c3a;
-  --accent-hover: #d26b49;
-  --on-accent: #faf9f5;
-  --accent-text: #e08666;
-  --focus-ring: #d26b49;
+  --accent: #f0705a;
+  --accent-hover: #ff8b76;
+  --on-accent: #121211;
+  --accent-text: #f0705a;
+  --focus-ring: #f0705a;
+
+  --action-bg: #faf9f5;
+  --action-hover: #e9e6dc;
+  --on-action: #121211;
+  --highlight: var(--fg);
+  --highlight-soft: var(--surface-2);
+  --card-hover-border: #f0705a;
+  --link-hover: #f0705a;
+  --sidebar-active-icon: #f0705a;
+
+  --terminal-bg: #0c0c0b;
+  --terminal-chrome: #171614;
+  --terminal-fg: #ffffff;
+  --terminal-muted: #b5b2a8;
+  --terminal-prompt: #f0705a;
+  --terminal-tab: #f0705a;
+  --terminal-dot-1: #f0705a;
+  --terminal-dot-2: #e5aa5a;
+  --terminal-dot-3: #78c58a;
 
   --success: #86efac;  --success-bg: #0f291a;
   --info: #93c5fd;     --info-bg: #14223b;
@@ -139,6 +179,29 @@
   --accent: #0078d4; --accent-hover: #238be0; --on-accent: #ffffff; --accent-text: #4daafc; --focus-ring: #0078d4;
 }
 
+/* Keep named dark presets on their original accent/terminal semantics; the
+   default dark theme (Claude) is the only one using the coral refinements. */
+.dark[data-theme-preset]:not([data-theme-preset="claude"]) {
+  --action-bg: var(--accent);
+  --action-hover: var(--accent-hover);
+  --on-action: var(--on-accent);
+  --highlight: var(--accent-text);
+  --highlight-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --card-hover-border: var(--border-strong);
+  --link-hover: var(--fg);
+  --sidebar-fg: #ffffff;
+  --sidebar-active-icon: var(--sidebar-fg);
+  --terminal-bg: var(--canvas);
+  --terminal-chrome: var(--surface);
+  --terminal-fg: var(--fg);
+  --terminal-muted: var(--fg-muted);
+  --terminal-prompt: var(--fg-muted);
+  --terminal-tab: var(--fg);
+  --terminal-dot-1: var(--border-strong);
+  --terminal-dot-2: var(--border-strong);
+  --terminal-dot-3: var(--border-strong);
+}
+
 /* گزینه‌های دسترس‌پذیری و تراکم */
 .high-contrast { --border: var(--border-strong); --fg-muted: var(--fg); }
 .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after {
@@ -164,6 +227,23 @@
   --color-accent-text: var(--accent-text);
   --color-accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --color-focus: var(--focus-ring);
+  --color-action: var(--action-bg);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-highlight: var(--highlight);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-card-hover: var(--card-hover-border);
+  --color-link-hover: var(--link-hover);
+  --color-sidebar-active-icon: var(--sidebar-active-icon);
+  --color-terminal: var(--terminal-bg);
+  --color-terminal-chrome: var(--terminal-chrome);
+  --color-terminal-fg: var(--terminal-fg);
+  --color-terminal-muted: var(--terminal-muted);
+  --color-terminal-prompt: var(--terminal-prompt);
+  --color-terminal-tab: var(--terminal-tab);
+  --color-terminal-dot-1: var(--terminal-dot-1);
+  --color-terminal-dot-2: var(--terminal-dot-2);
+  --color-terminal-dot-3: var(--terminal-dot-3);
 
   --color-success: var(--success);   --color-success-bg: var(--success-bg);
   --color-info: var(--info);         --color-info-bg: var(--info-bg);
@@ -175,7 +255,7 @@
 /* ── ۵) پایه ── */
 @layer base {
   html { font-family: var(--active-font); background: var(--canvas); color: var(--fg); scrollbar-gutter: stable; }
-  body { font-size: 14px; line-height: 24px; }
+  body { font-size: var(--text-base); line-height: var(--text-base--line-height); }
   :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 6px; }
   code, pre, kbd { direction: ltr; unicode-bidi: isolate; font-family: var(--font-mono); }
 }
@@ -183,7 +263,7 @@
 /* ── ۶) کامپوننت‌های مجاز ── */
 @layer components {
   .btn-accent {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-accent px-3 py-1.5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-hover;
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-action px-3 py-1.5 text-sm font-bold text-on-action transition-colors hover:bg-action-hover;
   }
   .btn-outline {
     @apply inline-flex items-center justify-center gap-2 rounded-md border border-border-strong bg-surface-2 px-3 py-1.5 text-xs text-fg transition-colors hover:bg-surface-hover;
@@ -192,7 +272,7 @@
     @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg;
   }
   .card {
-    @apply rounded-lg border border-border bg-surface p-4 shadow-card transition-colors hover:border-border-strong;
+    @apply rounded-lg border border-border bg-surface p-4 shadow-card transition-colors hover:border-card-hover;
   }
   .input {
     @apply w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-fg placeholder:text-fg-muted focus:border-focus focus:outline-none;
@@ -234,7 +314,7 @@
   .prose ol { @apply list-decimal ps-5; }
   .prose li + li { @apply mt-1; }
   .prose a {
-    @apply text-fg underline decoration-border-strong underline-offset-2 transition-colors hover:decoration-fg;
+    @apply text-fg underline decoration-border-strong underline-offset-2 transition-colors hover:text-link-hover hover:decoration-link-hover;
   }
   .prose strong { @apply font-bold text-fg; }
   .prose blockquote { @apply border-s-2 border-border-strong ps-3 text-fg-muted; }

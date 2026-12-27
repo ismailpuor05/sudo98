@@ -1,171 +1,78 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
+import { TriangleAlert } from 'lucide-preact';
 import CopyTextButton from '../CopyTextButton';
 import GithubMark from '../icons/GithubMark';
 import {
+  buildAiPrompt,
   buildIssueUrl,
-  buildSubmissionDraft,
-  buildSubmissionPreview,
-  emptySubmitForm,
-  iranLinkChoices,
-  persianSupportChoices,
-  worksInIranChoices,
-  type SubmitFormValues,
+  isIssueUrlTooLong,
+  type SubmitPromptReference,
 } from '../../lib/submit';
 
 interface Props {
-  /** PUBLIC_REPO_URL from build env; null hides the direct Issue button. */
+  /** PUBLIC_REPO_URL from build env; null switches step 3 to copy-only. */
   repoUrl: string | null;
+  template: SubmitPromptReference['template'];
+  packageManagers: readonly string[];
 }
 
-/**
- * Lightweight client form for path 1: build a copyable Markdown/YAML draft and,
- * only when PUBLIC_REPO_URL is configured, a prefilled GitHub Issue URL.
- */
-export default function SubmitForm({ repoUrl }: Props) {
-  const [values, setValues] = useState<SubmitFormValues>(emptySubmitForm);
+/** Three-step submit flow: copy an AI prompt, paste YAML, send or copy it. */
+export default function SubmitForm({ repoUrl, template, packageManagers }: Props) {
+  const [repo, setRepo] = useState('');
+  const [yaml, setYaml] = useState('');
 
-  function update<K extends keyof SubmitFormValues>(key: K, value: SubmitFormValues[K]) {
-    setValues((previous) => ({ ...previous, [key]: value }));
-  }
-
-  const draft = useMemo(() => buildSubmissionDraft(values), [values]);
-  const preview = useMemo(() => buildSubmissionPreview(values), [values]);
-  const issueUrl = useMemo(() => buildIssueUrl(values, repoUrl), [values, repoUrl]);
+  const prompt = buildAiPrompt(repo, { template, packageManagers });
+  const issueUrl = buildIssueUrl(yaml, repoUrl);
+  const issueTooLong = isIssueUrlTooLong(issueUrl);
+  const hasYaml = yaml.trim().length > 0;
+  const repoConfigured = Boolean(repoUrl?.trim());
 
   return (
-    <form
-      class="flex flex-col gap-4"
-      onSubmit={(event) => event.preventDefault()}
-    >
-      <div class="grid gap-3 sm:grid-cols-2">
-        <label class="flex min-w-0 flex-col gap-1">
-          <span class="text-xs text-fg-muted">نام پروژه</span>
-          <input
-            type="text"
-            class="input"
-            dir="auto"
-            placeholder="Hazm"
-            value={values.name}
-            onInput={(event) => update('name', (event.target as HTMLInputElement).value)}
-          />
-        </label>
-
-        <label class="flex min-w-0 flex-col gap-1">
-          <span class="text-xs text-fg-muted">لینک ریپوی گیت‌هاب</span>
+    <ol class="flex w-full list-none flex-col items-center gap-6 p-0">
+      <li class="flex w-full flex-col items-center gap-3 border-t border-border pt-6">
+        <label class="flex w-full max-w-xl flex-col items-center gap-2">
+          <span class="text-base font-bold text-fg">
+            ۱. لینک مخزن پروژه <span class="font-normal text-fg-muted">(اختیاری)</span>
+          </span>
           <input
             type="url"
-            class="input font-mono"
+            class="input text-center font-mono"
             dir="ltr"
             placeholder="https://github.com/owner/repo"
-            value={values.repo}
-            onInput={(event) => update('repo', (event.target as HTMLInputElement).value)}
+            value={repo}
+            onInput={(event) => setRepo((event.target as HTMLInputElement).value)}
           />
         </label>
-      </div>
-
-      <label class="flex min-w-0 flex-col gap-1">
-        <span class="text-xs text-fg-muted">توضیح کوتاه</span>
-        <input
-          type="text"
-          class="input"
-          dir="auto"
-          placeholder="یک یا دو جملهٔ واقعی دربارهٔ پروژه"
-          value={values.summary}
-          onInput={(event) => update('summary', (event.target as HTMLInputElement).value)}
+        <CopyTextButton
+          text={prompt}
+          label="کپی دستور برای هوش مصنوعی"
+          variant="accent"
+          prominent
         />
-      </label>
+      </li>
 
-      <div class="grid gap-3 sm:grid-cols-3">
-        <label class="flex min-w-0 flex-col gap-1">
-          <span class="text-xs text-fg-muted">ارتباط با ایران</span>
-          <select
-            class="input"
-            value={values.iran_link}
-            onChange={(event) =>
-              update('iran_link', (event.target as HTMLSelectElement).value as SubmitFormValues['iran_link'])
-            }
-          >
-            {iranLinkChoices.map((choice) => (
-              <option key={choice.value} value={choice.value}>
-                {choice.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      <li class="flex w-full flex-col items-center gap-2 border-t border-border pt-6">
+        <p class="text-base font-bold text-fg">
+          ۲. دستور را به ChatGPT یا DeepSeek بده.
+        </p>
+      </li>
 
-        <label class="flex min-w-0 flex-col gap-1">
-          <span class="text-xs text-fg-muted">پشتیبانی فارسی</span>
-          <select
-            class="input"
-            value={values.persian_support}
-            onChange={(event) =>
-              update(
-                'persian_support',
-                (event.target as HTMLSelectElement).value as SubmitFormValues['persian_support'],
-              )
-            }
-          >
-            {persianSupportChoices.map((choice) => (
-              <option key={choice.value} value={choice.value}>
-                {choice.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label class="flex min-w-0 flex-col gap-1">
-          <span class="text-xs text-fg-muted">کارکرد در ایران</span>
-          <select
-            class="input"
-            value={values.works_in_iran}
-            onChange={(event) =>
-              update(
-                'works_in_iran',
-                (event.target as HTMLSelectElement).value as SubmitFormValues['works_in_iran'],
-              )
-            }
-          >
-            {worksInIranChoices.map((choice) => (
-              <option key={choice.value} value={choice.value}>
-                {choice.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <div class="grid gap-3 sm:grid-cols-2">
-        <label class="flex min-w-0 flex-col gap-1">
-          <span class="text-xs text-fg-muted">دسته‌ها</span>
-          <input
-            type="text"
-            class="input"
-            dir="auto"
-            placeholder="persian, nlp"
-            value={values.topics}
-            onInput={(event) => update('topics', (event.target as HTMLInputElement).value)}
-          />
-          <span class="text-xs text-fg-muted">با ویرگول جدا کن.</span>
-        </label>
-
-        <label class="flex min-w-0 flex-col gap-1">
-          <span class="text-xs text-fg-muted">یادداشت</span>
+      <li class="flex w-full flex-col items-center gap-3 border-t border-border pt-6">
+        <label class="flex w-full max-w-xl flex-col items-center gap-2">
+          <span class="text-base font-bold text-fg">۳. YAML را اینجا بچسبان</span>
           <textarea
-            class="input min-h-20 resize-y"
-            dir="auto"
-            placeholder="هر نکتهٔ قابل‌راستی‌آزمایی دیگر"
-            value={values.note}
-            onInput={(event) => update('note', (event.target as HTMLTextAreaElement).value)}
+            class="input min-h-56 w-full resize-y text-start font-mono text-xs"
+            dir="ltr"
+            spellcheck={false}
+            placeholder={'name: ...\nsummary: ...\nrepo: https://github.com/owner/repo'}
+            value={yaml}
+            onInput={(event) => setYaml((event.target as HTMLTextAreaElement).value)}
           />
         </label>
-      </div>
 
-      <div class="flex flex-col gap-2.5 border-t border-border pt-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-fg">پیش‌نویس آماده</h3>
-          <div class="flex flex-wrap items-center gap-2">
-            <CopyTextButton text={draft} label="کپی پیش‌نویس" />
-            {issueUrl && (
+        {repoConfigured ? (
+          <>
+            {issueUrl && !issueTooLong ? (
               <a
                 href={issueUrl}
                 target="_blank"
@@ -173,27 +80,40 @@ export default function SubmitForm({ repoUrl }: Props) {
                 class="btn-accent"
               >
                 <GithubMark size={15} />
-                <span>
-                  باز کردن <bdi dir="ltr">Issue</bdi> در گیت‌هاب
-                </span>
+                <span>ارسال به‌عنوان Issue در گیت‌هاب</span>
               </a>
+            ) : (
+              <button
+                type="button"
+                class="btn-accent disabled:cursor-not-allowed disabled:opacity-50"
+                disabled
+              >
+                <GithubMark size={15} />
+                <span>ارسال به‌عنوان Issue در گیت‌هاب</span>
+              </button>
             )}
-          </div>
-        </div>
-
-        <pre
-          dir="ltr"
-          class="overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-canvas p-3 text-start font-mono text-xs text-fg"
-          aria-label="فیلدهای پیش‌نویس پروژه"
-        >{preview}</pre>
-
-        {!issueUrl && (
-          <p class="text-xs text-fg-muted">
-            ارسال مستقیم <bdi dir="ltr">Issue</bdi> در این ساخت فعال نیست؛ می‌توانی
-            پیش‌نویس بالا را کپی کنی.
-          </p>
+            {issueTooLong && (
+              <>
+                <p class="flex max-w-xl items-start gap-1.5 text-xs text-warning">
+                  <TriangleAlert
+                    size={14}
+                    strokeWidth={1.75}
+                    class="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    لینک Issue برای این حجم YAML طولانی است؛ فایل را کپی کن و
+                    مستقیم در گیت‌هاب بچسبان.
+                  </span>
+                </p>
+                {hasYaml && <CopyTextButton text={yaml} label="کپی YAML" />}
+              </>
+            )}
+          </>
+        ) : (
+          <CopyTextButton text={yaml} label="کپی YAML" disabled={!hasYaml} />
         )}
-      </div>
-    </form>
+      </li>
+    </ol>
   );
 }

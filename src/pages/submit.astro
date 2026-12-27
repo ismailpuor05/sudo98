@@ -1,49 +1,71 @@
 ---
 import { ExternalLink } from 'lucide-preact';
+import { load } from 'js-yaml';
 import WorkspaceLayout from '../layouts/WorkspaceLayout.astro';
-import SubmitForm from '../components/submit/SubmitForm';
+import SubmitTabs from '../components/submit/SubmitTabs';
 import CopyTextButton from '../components/CopyTextButton';
 import { repoLink, repoUrl } from '../lib/config';
+import { getCatalog } from '../lib/data-provider';
+import { packageManagerIds } from '../lib/submit';
+import type { Taxonomy } from '../lib/types';
 import projectTemplateRaw from '../../docs/project-template.yml?raw';
+import taxonomyRaw from '../data/taxonomy.yml?raw';
 
 const templateHref = repoLink('blob/HEAD/docs/project-template.yml');
 const contributingHref = repoLink('blob/HEAD/CONTRIBUTING.md');
 
+// The AI prompt gets its template and manager ids from the real repository
+// files at build time instead of duplicating either list here. The builder
+// reads the live catalog for duplicate warnings and license chips.
+const taxonomy = load(taxonomyRaw) as Taxonomy;
+const packageManagers = packageManagerIds(taxonomy);
+
+if (packageManagers.length === 0) {
+  throw new Error('No package managers found in src/data/taxonomy.yml.');
+}
+
+const catalog = await getCatalog();
+const existingProjects = catalog.projects.map(({ slug, name, repo }) => ({
+  slug,
+  name,
+  repo,
+}));
+const licenseOptions = [
+  ...new Set(catalog.projects.map((project) => project.license.trim()).filter(Boolean)),
+].sort((a, b) => a.localeCompare(b));
+
 const title = 'ثبت پروژه — sudo98';
 const description =
-  'دو مسیر برای پیشنهاد پروژه به sudo98: فرم آمادهٔ GitHub Issue یا Pull Request با فایل YAML.';
+  'ثبت پروژه در sudo98: با هوش مصنوعی در سه قدم ساده یا با ساخت دستی و زندهٔ فایل YAML و پیش‌نمایش کارت پروژه.';
 ---
 
 <WorkspaceLayout title={title} description={description} canonicalPath="submit">
   <div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
-    <header class="flex flex-col gap-1">
+    <header class="flex flex-col items-center gap-2 text-center">
       <h1 class="text-xl font-light text-fg">ثبت پروژه</h1>
       <p class="text-sm text-fg-muted">
-        پروژه‌های ایرانی یا فارسی‌محور را از یکی از دو مسیر زیر پیشنهاد بده. فقط دادهٔ
-        قابل‌راستی‌آزمایی وارد کن؛ مقدار نامشخص را <bdi dir="ltr"><code class="font-mono text-xs text-fg">unknown</code></bdi> بگذار.
+        با هوش مصنوعی یا ساخت دستی، پروژه‌ات را پیشنهاد بده.
       </p>
     </header>
 
-    <section class="flex flex-col gap-4 border-t border-border pt-6">
-      <div class="flex flex-col gap-1">
-        <h2 class="text-base font-bold text-fg">
-          مسیر ۱: فرم آمادهٔ <bdi dir="ltr">GitHub Issue</bdi>
-        </h2>
-        <p class="text-sm text-fg-muted">
-          فیلدها را پر کن تا یک پیش‌نویس ساخت‌یافته از فیلدهای <bdi dir="ltr">YAML</bdi> ساخته شود. پیش‌نویس را کپی کن یا وقتی مخزن عمومی تنظیم شده باشد، مستقیم <bdi dir="ltr">Issue</bdi> را در گیت‌هاب باز کن.
-        </p>
-      </div>
-      <SubmitForm client:load repoUrl={repoUrl} />
-    </section>
+    <SubmitTabs
+      client:load
+      repoUrl={repoUrl}
+      template={projectTemplateRaw}
+      packageManagers={packageManagers}
+      taxonomy={catalog.taxonomy}
+      licenseOptions={licenseOptions}
+      existingProjects={existingProjects}
+    />
 
     <details class="border-t border-border pt-6">
-      <summary class="cursor-pointer select-none text-base font-bold text-fg">
-        مسیر ۲: <bdi dir="ltr">Pull Request</bdi> با فایل <bdi dir="ltr">YAML</bdi>
+      <summary class="cursor-pointer select-none text-center text-base font-bold text-fg">
+        راه دیگر: <bdi dir="ltr">Pull Request</bdi> با فایل <bdi dir="ltr">YAML</bdi>
       </summary>
 
-      <div class="mt-4 flex flex-col gap-4">
+      <div class="mt-4 flex flex-col gap-4 text-start">
         <p class="text-sm text-fg-muted">
-          اگر با گیت آشنا هستی، فایل پروژه را مستقیم به مخزن اضافه کن.
+          اگر با گیت آشنایی، فایل پروژه را مستقیم به مخزن اضافه کن.
         </p>
 
         <ol class="flex list-decimal flex-col gap-2.5 ps-5 text-sm text-fg-muted">

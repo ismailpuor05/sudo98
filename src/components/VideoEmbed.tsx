@@ -35,7 +35,7 @@ export default function VideoEmbed({ video, projectName }: Props) {
       ) : (
         <button
           type="button"
-          class="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg border border-border bg-surface-2 text-fg transition-colors hover:border-border-strong hover:bg-surface-hover"
+          class="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg border border-border bg-surface-2 text-fg transition-colors hover:border-card-hover hover:bg-surface-hover"
           onClick={() => setActive(true)}
           title={`پخش ویدیو در ${provider}`}
           aria-label={`پخش ویدیو در ${provider}: ${title}`}
@@ -52,7 +52,7 @@ export default function VideoEmbed({ video, projectName }: Props) {
         href={video.watch_url}
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex w-fit items-center gap-1.5 text-xs text-fg-muted transition-colors hover:text-fg"
+        class="inline-flex w-fit items-center gap-1.5 text-xs text-fg-muted transition-colors hover:text-link-hover"
       >
         <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
         <span>تماشا در {provider}</span>

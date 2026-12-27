@@ -40,7 +40,7 @@ interface Props {
 }
 
 const menuItemClass =
-  'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm text-fg transition-colors hover:bg-surface-hover';
+  'flex w-full items-center gap-2 rounded-sm px-2 py-2 text-start text-sm text-fg transition-colors hover:bg-surface-hover';
 
 interface ItemProps {
   entry: SidebarCollectionEntry;
@@ -192,15 +192,15 @@ function SidebarCollectionItem({
     >
       <button type="button" role="menuitem" class={menuItemClass} onClick={handleTogglePin}>
         {pinned ? (
-          <PinOff size={14} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
+          <PinOff size={20} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
         ) : (
-          <Pin size={14} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
+          <Pin size={20} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
         )}
         <span dir="auto">{pinned ? 'برداشتن پین' : 'پین کردن'}</span>
       </button>
 
       <button type="button" role="menuitem" class={menuItemClass} onClick={handleCopy}>
-        <Link size={14} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
+        <Link size={20} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
         <span>کپی لینک</span>
       </button>
 
@@ -212,20 +212,20 @@ function SidebarCollectionItem({
         class={`${menuItemClass} text-danger`}
         onClick={handleRemove}
       >
-        <Trash2 size={14} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+        <Trash2 size={20} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
         <span>حذف</span>
       </button>
     </div>
   );
 
   const applyRowClass =
-    'flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-sidebar-fg transition-colors hover:bg-surface-hover';
+    'flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-sidebar-fg transition-colors hover:bg-surface-hover';
   const applyContent = (
     <>
       {entry.kind === 'project' ? (
-        <Package size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+        <Package size={20} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
       ) : (
-        <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+        <Hash size={20} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
       )}
       <span class="truncate" dir="auto">
         {label}
@@ -268,7 +268,7 @@ function SidebarCollectionItem({
           aria-expanded={menuOpen}
           onClick={openMenu}
         >
-          <MoreHorizontal size={15} strokeWidth={1.75} aria-hidden="true" />
+          <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
         </button>
 
         {copied && (
@@ -276,7 +276,7 @@ function SidebarCollectionItem({
             role="status"
             class="pointer-events-none absolute inset-0 inline-flex items-center justify-center text-fg-muted"
           >
-            <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+            <Check size={18} strokeWidth={1.75} aria-hidden="true" />
             <span class="sr-only">لینک کپی شد</span>
           </span>
         )}
@@ -316,7 +316,7 @@ export default function SidebarTagSection({
       <button
         type="button"
         dir="ltr"
-        class="flex w-full items-center gap-1.5 rounded-md px-2.5 py-1 text-start text-xs text-fg-muted transition-colors hover:text-fg"
+        class="flex w-full items-center gap-1.5 rounded-md px-2.5 py-1.5 text-start text-xs text-fg-muted transition-colors hover:text-fg"
         aria-expanded={open}
         aria-controls={listId}
         onClick={onToggleOpen}

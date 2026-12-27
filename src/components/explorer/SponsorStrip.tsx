@@ -21,7 +21,7 @@ export default function SponsorStrip({ sponsors }: Props) {
               href={sponsor.url}
               target="_blank"
               rel="noopener noreferrer"
-              class="font-bold text-fg hover:underline"
+              class="font-bold text-fg transition-colors hover:text-link-hover hover:underline"
               title={sponsor.note ?? sponsor.name}
             >
               {sponsor.name}
@@ -34,7 +34,7 @@ export default function SponsorStrip({ sponsors }: Props) {
           <span>حمایت مالی هیچ تأثیری در ترتیب یا امتیاز پروژه‌ها ندارد.</span>
         </span>
       )}
-      <a href={withBase('sponsors')} class="font-bold text-fg hover:underline">
+      <a href={withBase('sponsors')} class="font-bold text-fg transition-colors hover:text-link-hover hover:underline">
         حمایت از sudo98
       </a>
     </aside>

@@ -4,10 +4,19 @@ import { Check, Copy } from 'lucide-preact';
 interface Props {
   text: string;
   label: string;
+  variant?: 'outline' | 'accent';
+  prominent?: boolean;
+  disabled?: boolean;
 }
 
-/** Quiet outline button that copies arbitrary text (draft, YAML template). */
-export default function CopyTextButton({ text, label }: Props) {
+/** Quiet or primary button that copies arbitrary text (prompt, YAML). */
+export default function CopyTextButton({
+  text,
+  label,
+  variant = 'outline',
+  prominent = false,
+  disabled = false,
+}: Props) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
 
@@ -18,6 +27,7 @@ export default function CopyTextButton({ text, label }: Props) {
   }, []);
 
   const copy = async () => {
+    if (disabled) return;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -29,12 +39,20 @@ export default function CopyTextButton({ text, label }: Props) {
   };
 
   const currentLabel = copied ? 'کپی شد' : label;
+  const className = [
+    variant === 'accent' ? 'btn-accent' : 'btn-outline',
+    prominent ? 'min-h-11 w-full px-5 py-2.5 text-base sm:w-auto' : '',
+    'disabled:cursor-not-allowed disabled:opacity-50',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <button
       type="button"
-      class="btn-outline"
+      class={className}
       onClick={copy}
+      disabled={disabled}
       title={currentLabel}
       aria-label={currentLabel}
     >

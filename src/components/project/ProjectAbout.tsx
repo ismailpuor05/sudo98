@@ -27,7 +27,7 @@ const linkIcons = {
 } as const;
 
 const chipClass =
-  'inline-flex items-center rounded-sm border border-border bg-canvas px-2 py-0.5 text-xs text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg';
+  'inline-flex items-center rounded-sm border border-border bg-canvas px-2 py-0.5 text-xs text-fg-muted transition-colors hover:bg-surface-hover hover:text-link-hover';
 const staticChipClass =
   'inline-flex items-center rounded-sm border border-border bg-canvas px-2 py-0.5 text-xs text-fg-muted';
 
@@ -65,7 +65,7 @@ function LinkRow({ link }: { link: AboutLink }) {
         href={link.url}
         target="_blank"
         rel="noopener noreferrer"
-        class="flex min-w-0 items-center gap-2 rounded-sm text-sm text-fg-muted transition-colors hover:text-fg"
+        class="flex min-w-0 items-center gap-2 rounded-sm text-sm text-fg-muted transition-colors hover:text-link-hover"
       >
         <Icon size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
         <span class="min-w-0 truncate" dir="auto">
@@ -132,7 +132,7 @@ function AboutSections({
                 {about.licenseHref ? (
                   <a
                     href={about.licenseHref}
-                    class="rounded-sm text-fg-muted underline decoration-border-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg"
+                    class="rounded-sm text-fg-muted underline decoration-border-strong underline-offset-2 transition-colors hover:text-link-hover hover:decoration-link-hover"
                   >
                     {about.license}
                   </a>
@@ -194,7 +194,7 @@ function AboutSections({
                       {platform.href ? (
                         <a
                           href={platform.href}
-                          class="text-fg-muted transition-colors hover:text-fg hover:underline"
+                          class="text-fg-muted transition-colors hover:text-link-hover hover:underline"
                         >
                           {platform.label}
                         </a>
@@ -229,7 +229,7 @@ function AboutSections({
               href={about.needsSupport.supportUrl}
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex w-fit items-center gap-1 text-xs text-fg-muted transition-colors hover:text-fg"
+              class="inline-flex w-fit items-center gap-1 text-xs text-fg-muted transition-colors hover:text-link-hover"
             >
               <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
               <span dir="auto">حمایت از پروژه</span>
@@ -260,7 +260,7 @@ function AboutSections({
               {about.worksInIranWarning.href ? (
                 <a
                   href={about.worksInIranWarning.href}
-                  class="underline underline-offset-2"
+                  class="underline underline-offset-2 transition-colors hover:text-link-hover"
                   dir="auto"
                 >
                   در ایران کار نمی‌کند.

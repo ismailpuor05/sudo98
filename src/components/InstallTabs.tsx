@@ -70,13 +70,13 @@ export default function InstallTabs({ installs, managerLabels }: Props) {
   return (
     <div
       dir="ltr"
-      class="overflow-hidden rounded-lg border border-border bg-canvas shadow-card"
+      class="overflow-hidden rounded-lg border border-border bg-terminal shadow-card"
     >
-      <div class="flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
+      <div class="flex items-center gap-2 border-b border-border bg-terminal-chrome px-3 py-2">
         <span class="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-          <span class="h-2.5 w-2.5 rounded-full bg-border-strong" />
-          <span class="h-2.5 w-2.5 rounded-full bg-border-strong" />
-          <span class="h-2.5 w-2.5 rounded-full bg-border-strong" />
+          <span class="h-2.5 w-2.5 rounded-full bg-terminal-dot-1" />
+          <span class="h-2.5 w-2.5 rounded-full bg-terminal-dot-2" />
+          <span class="h-2.5 w-2.5 rounded-full bg-terminal-dot-3" />
         </span>
         <div
           role="tablist"
@@ -99,8 +99,8 @@ export default function InstallTabs({ installs, managerLabels }: Props) {
                 tabIndex={selected ? 0 : -1}
                 class={`inline-flex shrink-0 items-center rounded-md border px-2.5 py-1 text-xs font-bold transition-colors ${
                   selected
-                    ? 'border-border bg-canvas text-fg'
-                    : 'border-transparent text-fg-muted hover:bg-surface-hover hover:text-fg'
+                    ? 'border-border bg-terminal text-terminal-tab'
+                    : 'border-transparent text-terminal-muted hover:bg-surface-hover hover:text-terminal-fg'
                 }`}
                 onClick={() => setActive(index)}
                 onKeyDown={(event) => onTabKeyDown(event, index)}
@@ -130,7 +130,7 @@ export default function InstallTabs({ installs, managerLabels }: Props) {
             >
               {install.label && (
                 <span
-                  class="flex items-start gap-1.5 font-mono text-xs text-fg-muted"
+                  class="flex items-start gap-1.5 font-mono text-xs text-terminal-muted"
                   dir="ltr"
                 >
                   <span aria-hidden="true" class="select-none">
@@ -141,11 +141,11 @@ export default function InstallTabs({ installs, managerLabels }: Props) {
               )}
 
               <div class="flex items-start gap-2 font-mono text-xs">
-                <span aria-hidden="true" class="select-none text-fg-muted">
+                <span aria-hidden="true" class="select-none text-terminal-prompt">
                   {promptFor(install)}
                 </span>
                 <code
-                  class="min-w-0 flex-1 overflow-x-auto whitespace-pre text-fg"
+                  class="min-w-0 flex-1 overflow-x-auto whitespace-pre text-terminal-fg"
                   dir="ltr"
                   title={install.command}
                 >
@@ -175,7 +175,7 @@ export default function InstallTabs({ installs, managerLabels }: Props) {
                     href={install.script_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex w-fit items-center gap-1 font-bold underline underline-offset-2"
+                    class="inline-flex w-fit items-center gap-1 font-bold underline underline-offset-2 transition-colors hover:text-link-hover"
                   >
                     <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
                     <span>مشاهدهٔ اسکریپت</span>
@@ -188,7 +188,7 @@ export default function InstallTabs({ installs, managerLabels }: Props) {
                   href={install.guide_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex w-fit items-center gap-1.5 text-xs text-fg-muted transition-colors hover:text-fg"
+                  class="inline-flex w-fit items-center gap-1.5 text-xs text-fg-muted transition-colors hover:text-link-hover"
                 >
                   <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
                   <span dir="auto">{install.guide_label}</span>

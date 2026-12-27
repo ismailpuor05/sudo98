@@ -1,115 +1,102 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { load } from 'js-yaml';
 import {
+  buildAiPrompt,
+  buildAllowedValuesText,
   buildIssueUrl,
-  buildSubmissionDraft,
-  buildSubmissionPreview,
-  emptySubmitForm,
-  parseTopics,
-  type SubmitFormValues,
+  packageManagerIds,
 } from '../src/lib/submit.ts';
+import {
+  installOsValues,
+  interfaceValues,
+  iranLinkValues,
+  linkTypeValues,
+  persianSupportValues,
+  platformValues,
+  worksInIranValues,
+  type Taxonomy,
+} from '../src/lib/types.ts';
 
-function makeValues(partial: Partial<SubmitFormValues> = {}): SubmitFormValues {
-  return {
-    ...emptySubmitForm,
-    name: 'Hazm',
-    repo: 'https://github.com/roshan-research/hazm',
-    summary: 'جعبه‌ابزار پردازش زبان طبیعی فارسی',
-    iran_link: 'iranian_made',
-    persian_support: 'full',
-    works_in_iran: 'yes',
-    topics: 'persian, nlp',
-    ...partial,
-  };
-}
+const template = readFileSync(
+  new URL('../docs/project-template.yml', import.meta.url),
+  'utf8',
+);
+const taxonomy = load(
+  readFileSync(new URL('../src/data/taxonomy.yml', import.meta.url), 'utf8'),
+) as Taxonomy;
+const packageManagers = packageManagerIds(taxonomy);
+const reference = { template, packageManagers };
 
-test('parseTopics splits on commas, Persian commas and newlines and dedupes', () => {
-  assert.deepEqual(parseTopics('persian, nlp، persian\n calendar , '), [
-    'persian',
-    'nlp',
-    'calendar',
-  ]);
-  assert.deepEqual(parseTopics('  '), []);
+test('packageManagerIds reads the real taxonomy package-manager ids', () => {
+  assert.ok(packageManagers.length > 0);
+  assert.equal(packageManagers.includes('npm'), true);
+  assert.equal(packageManagers.includes('f-droid'), true);
+  assert.equal(new Set(packageManagers).size, packageManagers.length);
 });
 
-test('buildSubmissionDraft formats a structured Markdown/YAML draft', () => {
-  const draft = buildSubmissionDraft(
-    makeValues({ summary: 'ابزار "فارسی"', topics: 'persian, nlp, persian' }),
-  );
+test('buildAllowedValuesText emits every enum value from the shared constants', () => {
+  const allowed = buildAllowedValuesText(packageManagers);
 
-  assert.equal(
-    draft,
-    [
-      '## پیش‌نویس پروژهٔ sudo98',
-      '',
-      '```yaml',
-      'name: "Hazm"',
-      'repo: "https://github.com/roshan-research/hazm"',
-      'summary: "ابزار \\"فارسی\\""',
-      'iran_link: iranian_made',
-      'persian_support: full',
-      'works_in_iran: "yes"',
-      'topics: ["persian", "nlp"]',
-      '```',
-    ].join('\n'),
-  );
-  assert.equal(draft.includes('### یادداشت'), false);
+  for (const value of [
+    ...platformValues,
+    ...interfaceValues,
+    ...linkTypeValues,
+    ...installOsValues,
+    ...persianSupportValues,
+    ...worksInIranValues,
+    ...iranLinkValues,
+    ...packageManagers,
+  ]) {
+    assert.equal(allowed.includes(value), true, `missing allowed value ${value}`);
+  }
+  assert.equal(allowed.includes('works_in_iran: "yes" | "no" | unknown'), true);
 });
 
-test('buildSubmissionDraft appends a trimmed note section only when present', () => {
-  const draft = buildSubmissionDraft(makeValues({ note: '  نیاز به بررسی مجوز  ' }));
+test('buildAiPrompt includes the repo, rules, real template and allowed values', () => {
+  const prompt = buildAiPrompt('  https://github.com/owner/repo  ', reference);
 
-  assert.equal(draft.endsWith('\n\n### یادداشت\n\nنیاز به بررسی مجوز'), true);
-  assert.equal(buildSubmissionDraft(makeValues({ note: '   ' })).includes('یادداشت'), false);
+  assert.equal(prompt.includes('https://github.com/owner/repo'), true);
+  assert.equal(prompt.includes('فقط از حقایقی'), true);
+  assert.equal(prompt.includes('به زبان فارسی'), true);
+  assert.equal(prompt.includes('ستاره'), true);
+  assert.equal(prompt.includes('نسخه‌ها'), true);
+  assert.equal(prompt.includes('مجوز'), true);
+  assert.equal(prompt.includes('دستورهای نصب'), true);
+  assert.equal(prompt.includes('فیلدهای اختیاری'), true);
+  assert.equal(prompt.includes('README'), true);
+  assert.equal(prompt.includes('به‌جای حدس زدن'), true);
+  assert.equal(prompt.includes(buildAllowedValuesText(packageManagers)), true);
+  assert.equal(prompt.includes(template.trimEnd()), true);
 });
 
-test('buildSubmissionPreview shows only YAML fields without heading, fences or note', () => {
-  const values = makeValues({ note: 'یادداشت آزمایشی' });
-  const preview = buildSubmissionPreview(values);
+test('buildAiPrompt keeps a calm marker when the optional repo link is blank', () => {
+  const prompt = buildAiPrompt('   ', reference);
 
-  assert.equal(preview.includes('##'), false);
-  assert.equal(preview.includes('```'), false);
-  assert.equal(preview.includes('یادداشت'), false);
-  assert.equal(preview, [
-    'name: "Hazm"',
-    'repo: "https://github.com/roshan-research/hazm"',
-    'summary: "جعبه‌ابزار پردازش زبان طبیعی فارسی"',
-    'iran_link: iranian_made',
-    'persian_support: full',
-    'works_in_iran: "yes"',
-    'topics: ["persian", "nlp"]',
-  ].join('\n'));
-  assert.equal(buildSubmissionDraft(values).includes(preview), true);
+  assert.equal(prompt.includes('لینک مخزن پروژه: (لینک وارد نشده است)'), true);
+  assert.equal(prompt.includes(template.trimEnd()), true);
 });
 
-test('buildIssueUrl encodes Persian title/body safely and strips trailing slashes', () => {
-  const values = makeValues({ name: 'ابزار فارسی', summary: 'توضیح فارسی آزمایشی' });
-  const url = buildIssueUrl(values, 'https://github.com/example/sudo98/');
+test('buildIssueUrl encodes the pasted YAML and strips trailing slashes', () => {
+  const yaml = 'name: "ابزار فارسی"\nsummary: توضیح فارسی آزمایشی';
+  const url = buildIssueUrl(yaml, 'https://github.com/example/sudo98/');
 
   assert.notEqual(url, null);
   assert.equal(url!.startsWith('https://github.com/example/sudo98/issues/new?'), true);
   assert.equal(url!.includes(' '), false);
 
   const parsed = new URL(url!);
-  assert.equal(parsed.searchParams.get('title'), 'پیشنهاد پروژه: ابزار فارسی');
-  assert.equal(parsed.searchParams.get('body'), buildSubmissionDraft(values));
+  assert.equal(parsed.searchParams.get('title'), 'پیشنهاد پروژه برای sudo98');
+  assert.equal(parsed.searchParams.get('body'), yaml);
 });
 
-test('buildIssueUrl returns null when repoUrl is empty or missing', () => {
-  const values = makeValues();
+test('buildIssueUrl returns null when repoUrl is missing or YAML is blank', () => {
+  const yaml = 'name: Test\nsummary: توضیح';
 
-  assert.equal(buildIssueUrl(values, ''), null);
-  assert.equal(buildIssueUrl(values, '   '), null);
-  assert.equal(buildIssueUrl(values, null), null);
-  assert.equal(buildIssueUrl(values, undefined), null);
-});
-
-test('buildIssueUrl uses a calm fallback title when the project name is blank', () => {
-  const url = buildIssueUrl(makeValues({ name: '  ' }), 'https://github.com/example/sudo98');
-
-  assert.notEqual(url, null);
-  assert.equal(
-    new URL(url!).searchParams.get('title'),
-    'پیشنهاد پروژه: پروژهٔ جدید',
-  );
+  assert.equal(buildIssueUrl(yaml, ''), null);
+  assert.equal(buildIssueUrl(yaml, '   '), null);
+  assert.equal(buildIssueUrl(yaml, null), null);
+  assert.equal(buildIssueUrl(yaml, undefined), null);
+  assert.equal(buildIssueUrl('   ', 'https://github.com/example/sudo98'), null);
 });

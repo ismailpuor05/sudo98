@@ -85,7 +85,7 @@ export default function ProjectPage({
                     target="_blank"
                     rel="noopener noreferrer"
                     dir="ltr"
-                    class="font-mono text-xs text-fg transition-colors hover:underline"
+                    class="font-mono text-xs text-fg transition-colors hover:text-link-hover hover:underline"
                   >
                     {owner.name}
                   </a>
@@ -153,10 +153,13 @@ export default function ProjectPage({
                   <a
                     key={item.slug}
                     href={withBase(`p/${item.slug}`)}
-                    class="flex min-w-0 flex-col gap-1.5 rounded-md border border-border bg-surface px-3 py-2 transition-colors hover:border-border-strong"
+                    class="group flex min-w-0 flex-col gap-1.5 rounded-md border border-border bg-surface px-3 py-2 transition-colors hover:border-card-hover"
                   >
                     <span class="flex min-w-0 items-center justify-between gap-3">
-                      <span dir="auto" class="min-w-0 truncate text-sm font-bold text-fg">
+                      <span
+                        dir="auto"
+                        class="min-w-0 truncate text-sm font-bold text-fg transition-colors group-hover:text-link-hover"
+                      >
                         {item.name}
                       </span>
                       {item.stars !== null && (

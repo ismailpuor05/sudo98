@@ -543,7 +543,7 @@ export default function CommandPalette({
     >
       {highlighted ? (
         <span
-          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-accent-soft text-accent-text"
+          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-highlight-soft text-highlight"
           aria-hidden="true"
         >
           <Package size={13} strokeWidth={1.75} />
@@ -637,7 +637,7 @@ export default function CommandPalette({
             <div class="flex shrink-0 justify-start border-b border-border px-1 pb-1.5">
               <a
                 href={withBase('tags')}
-                class="inline-flex items-center gap-1 text-xs text-fg-muted transition-colors hover:text-fg"
+                class="inline-flex items-center gap-1 text-xs text-fg-muted transition-colors hover:text-link-hover"
                 onClick={onClose}
               >
                 <span dir="auto">مشاهده صفحه همه دسته‌ها</span>

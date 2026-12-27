@@ -12,11 +12,13 @@ interface Props {
   topicLabels: Record<string, string>;
   persianSupportLabels: Record<string, string>;
   highlighted?: boolean;
+  /** Inert preview used by the /submit builder (no links or navigation). */
+  preview?: boolean;
 }
 
 const tagBaseClass =
   'relative z-10 inline-flex items-center rounded-sm border border-border px-2 py-0.5 text-xs text-fg-muted';
-const tagLinkClass = `${tagBaseClass} transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-fg`;
+const tagLinkClass = `${tagBaseClass} transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-link-hover`;
 
 /**
  * LTR catalog card. The title anchor stretches over the card via an absolute
@@ -30,22 +32,34 @@ export default function ProjectCard({
   topicLabels,
   persianSupportLabels,
   highlighted = false,
+  preview = false,
 }: Props) {
   const stats = project.stats;
   const website = findProjectLink(project.links, 'website');
-  const installMethods = project.package_managers;
+  const installMethods = project.package_managers.filter((method) => method.trim());
   const persianSupportLabel =
     persianSupportLabels[project.persian_support] ?? project.persian_support;
+  const hasName = project.name.trim().length > 0;
+  const hasSummary = project.summary.trim().length > 0;
+  const hasFooter = Boolean(
+    stats?.stars != null ||
+      stats?.latest_version ||
+      stats?.pushed_at ||
+      website ||
+      project.repo.trim(),
+  );
 
   const tags = [
-    ...project.topics.map((topic) => ({
-      key: `topic:${topic}`,
-      label: topicLabels[topic] ?? topic,
-      href: resolveTagHref(taxonomy, 'topics', topic),
-      mono: false,
-      surface2: false,
-      dir: 'auto' as const,
-    })),
+    ...project.topics
+      .filter((topic) => topic.trim())
+      .map((topic) => ({
+        key: `topic:${topic}`,
+        label: topicLabels[topic] ?? topic,
+        href: resolveTagHref(taxonomy, 'topics', topic),
+        mono: false,
+        surface2: false,
+        dir: 'auto' as const,
+      })),
     {
       key: `persian:${project.persian_support}`,
       label: `پشتیبانی فارسی: ${persianSupportLabel}`,
@@ -54,14 +68,18 @@ export default function ProjectCard({
       surface2: false,
       dir: 'auto' as const,
     },
-    {
-      key: 'license',
-      label: project.license,
-      href: resolveTagHref(taxonomy, 'license', project.license),
-      mono: true,
-      surface2: false,
-      dir: 'ltr' as const,
-    },
+    ...(project.license.trim()
+      ? [
+          {
+            key: 'license',
+            label: project.license,
+            href: resolveTagHref(taxonomy, 'license', project.license),
+            mono: true,
+            surface2: false,
+            dir: 'ltr' as const,
+          },
+        ]
+      : []),
     ...installMethods.map((method) => ({
       key: `manager:${method}`,
       label: method,
@@ -82,24 +100,36 @@ export default function ProjectCard({
     >
       <div class="flex min-w-0 flex-col gap-2">
         {/* Real anchor; its stretched pseudo-element covers the whole card. */}
-        <a
-          href={withBase(`p/${project.slug}`)}
-          dir="auto"
-          class="block min-w-0 break-words text-lg font-bold text-fg transition-colors after:absolute after:inset-0 hover:underline"
-        >
-          {project.name}
-        </a>
+        {preview ? (
+          <span dir="auto" class="block min-w-0 break-words text-lg font-bold text-fg">
+            {hasName ? project.name : <span class="text-fg-muted">نام پروژه</span>}
+          </span>
+        ) : (
+          <a
+            href={withBase(`p/${project.slug}`)}
+            dir="auto"
+            class="block min-w-0 break-words text-lg font-bold text-fg transition-colors after:absolute after:inset-0 hover:text-link-hover hover:underline"
+          >
+            {project.name}
+          </a>
+        )}
 
-        <p dir="auto" class="break-words text-sm text-fg-muted">
-          {project.summary}
-        </p>
+        {hasSummary ? (
+          <p dir="auto" class="break-words text-sm text-fg-muted">
+            {project.summary}
+          </p>
+        ) : preview ? (
+          <p dir="auto" class="break-words text-sm text-fg-muted">
+            خلاصهٔ پروژه
+          </p>
+        ) : null}
 
         <div class="flex flex-wrap gap-1.5">
           {tags.map((tag) => {
             const className = `${tag.mono ? `${tagBaseClass} font-mono` : tagBaseClass} ${
               tag.surface2 ? 'bg-surface-2' : 'bg-canvas'
             }`;
-            if (!tag.href) {
+            if (preview || !tag.href) {
               return (
                 <span key={tag.key} dir={tag.dir} class={className}>
                   {tag.label}
@@ -122,6 +152,7 @@ export default function ProjectCard({
         </div>
       </div>
 
+      {hasFooter && (
       <div class="mt-auto flex min-w-0 flex-wrap items-center justify-start gap-x-3 gap-y-2 border-t border-border pt-2.5">
         <div class="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
           {stats?.stars != null && (
@@ -145,31 +176,54 @@ export default function ProjectCard({
         </div>
 
         <div class="flex items-center gap-0.5">
-          {website && (
-            <a
-              href={website.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="icon-btn relative z-10"
-              title={projectLinkLabels.website}
-              aria-label={`${projectLinkLabels.website} ${project.name}`}
-            >
-              <Globe size={15} strokeWidth={1.75} aria-hidden="true" />
-            </a>
-          )}
-          {/* Real anchor so middle-click natively opens GitHub in a new tab. */}
-          <a
-            href={project.repo}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="icon-btn relative z-10"
-            title="باز کردن در گیت‌هاب"
-            aria-label={`گیت‌هاب ${project.name}`}
-          >
-            <GithubMark size={15} />
-          </a>
+          {website &&
+            (preview ? (
+              <span
+                class="icon-btn relative z-10"
+                title={projectLinkLabels.website}
+                role="img"
+                aria-label={`${projectLinkLabels.website} ${project.name}`}
+              >
+                <Globe size={15} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+            ) : (
+              <a
+                href={website.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="icon-btn relative z-10"
+                title={projectLinkLabels.website}
+                aria-label={`${projectLinkLabels.website} ${project.name}`}
+              >
+                <Globe size={15} strokeWidth={1.75} aria-hidden="true" />
+              </a>
+            ))}
+          {project.repo.trim() &&
+            (preview ? (
+              <span
+                class="icon-btn relative z-10"
+                title="باز کردن در گیت‌هاب"
+                role="img"
+                aria-label={`گیت‌هاب ${project.name}`}
+              >
+                <GithubMark size={15} />
+              </span>
+            ) : (
+              /* Real anchor so middle-click natively opens GitHub in a new tab. */
+              <a
+                href={project.repo}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="icon-btn relative z-10"
+                title="باز کردن در گیت‌هاب"
+                aria-label={`گیت‌هاب ${project.name}`}
+              >
+                <GithubMark size={15} />
+              </a>
+            ))}
         </div>
       </div>
+      )}
     </article>
   );
 }

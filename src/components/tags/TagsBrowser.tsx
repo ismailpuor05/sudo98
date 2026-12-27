@@ -57,7 +57,7 @@ function TagNode({
       {/* Real anchor to the home explorer with the matching URL param. */}
       <a
         href={href}
-        class="flex h-9 items-center justify-between gap-3 rounded-md px-2.5 text-sm text-fg transition-colors hover:bg-surface-hover"
+        class="flex h-9 items-center justify-between gap-3 rounded-md px-2.5 text-sm text-fg transition-colors hover:bg-surface-hover hover:text-link-hover"
         title={node.node.label}
       >
         <span class="min-w-0 flex-1 truncate text-start">
