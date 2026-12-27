@@ -12,7 +12,7 @@ import { withBase } from '../../lib/url';
 
 interface Props {
   about: ProjectAboutData;
-  variant?: 'docked' | 'inline' | 'sheet';
+  variant?: 'docked' | 'sheet';
   onClose?: () => void;
 }
 
@@ -277,9 +277,9 @@ function AboutSections({
 }
 
 /**
- * GitHub-style About panel reused in three variants: docked right rail at
- * lg+, inline mobile section before related projects, and a rounded floating
- * sheet opened from the mobile header details button (no visible backdrop).
+ * GitHub-style About panel reused in two variants: docked right rail at lg+
+ * and the only below-lg presentation, a rounded floating sheet opened from the
+ * header details button (no visible backdrop).
  */
 export default function ProjectAbout({ about, variant = 'docked', onClose }: Props) {
   if (variant === 'sheet') {
@@ -308,18 +308,6 @@ export default function ProjectAbout({ about, variant = 'docked', onClose }: Pro
           <AboutSections about={about} showHeading={false} />
         </div>
       </div>
-    );
-  }
-
-  if (variant === 'inline') {
-    return (
-      <aside
-        id="project-about-inline"
-        aria-label="درباره"
-        class="flex min-w-0 flex-col border-t border-border bg-sidebar"
-      >
-        <AboutSections about={about} showHeading />
-      </aside>
     );
   }
 

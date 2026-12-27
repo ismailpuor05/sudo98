@@ -31,9 +31,9 @@ interface Props {
 /**
  * Project detail body (LTR): main column plus one shared About panel. At lg+
  * it docks to the right edge at full viewport height below the header (open
- * state shared with ProjectHeader and persisted). Below lg the same content
- * renders inline before related projects, and the header details button opens
- * a rounded floating sheet over the page (not persisted).
+ * state shared with ProjectHeader and persisted). Below lg its content appears
+ * only in the rounded floating sheet opened from the header details button
+ * (not persisted).
  */
 export default function ProjectPage({
   project,
@@ -161,10 +161,6 @@ export default function ProjectPage({
               )}
             </div>
           )}
-
-          <div class="lg:hidden">
-            <ProjectAbout about={about} variant="inline" />
-          </div>
 
           {related.length > 0 && (
             <section class="flex flex-col gap-2.5">
