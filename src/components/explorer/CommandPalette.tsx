@@ -37,8 +37,11 @@ import {
 import type { FacetGroupView } from '../../lib/filters';
 import type { Project } from '../../lib/types';
 
-interface Props {
+export interface CommandPaletteProps {
   initialTab?: PaletteTab;
+  initialQuery?: string;
+  /** Let a parent wrapper own focus restoration when it mounted before this dialog. */
+  restoreFocus?: boolean;
   projects: Project[];
   categories: FacetGroupView[];
   searchIndex: ReturnType<typeof createProjectSearch>;
@@ -96,14 +99,16 @@ function Highlight({ text, query }: { text: string; query: string }) {
  */
 export default function CommandPalette({
   initialTab = 'all',
+  initialQuery = '',
+  restoreFocus = true,
   projects,
   categories,
   searchIndex,
   onSelectProject,
   onSelectTag,
   onClose,
-}: Props) {
-  const [query, setQuery] = useState('');
+}: CommandPaletteProps) {
+  const [query, setQuery] = useState(initialQuery);
   const [tab, setTab] = useState<PaletteTab>(initialTab);
   const [activeIndex, setActiveIndex] = useState(0);
   const [recentProjects, setRecentProjects] = useState<string[]>([]);
@@ -121,6 +126,7 @@ export default function CommandPalette({
     inputRef.current?.focus();
 
     return () => {
+      if (!restoreFocus) return;
       const target = previousFocus.current;
       if (target && target.isConnected) target.focus();
     };

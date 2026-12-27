@@ -30,7 +30,6 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/js-yaml": "^4.0.9",
     "@types/sanitize-html": "^2.16.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"

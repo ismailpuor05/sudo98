@@ -1,5 +1,5 @@
-import { useState } from 'preact/hooks';
-import { FilePenLine, TriangleAlert } from 'lucide-preact';
+import { useRef, useState } from 'preact/hooks';
+import { FilePenLine, LoaderCircle, TriangleAlert } from 'lucide-preact';
 import CopyTextButton from '../CopyTextButton';
 import GithubMark from '../icons/GithubMark';
 import {
@@ -16,7 +16,10 @@ interface Props {
   template: SubmitPromptReference['template'];
   packageManagers: readonly string[];
   /** Parse YAML and open it in the manual builder tab. */
-  onOpenInBuilder: (rawYaml: string, overwrite: boolean) => OpenInBuilderResult;
+  onOpenInBuilder: (
+    rawYaml: string,
+    overwrite: boolean,
+  ) => Promise<OpenInBuilderResult>;
 }
 
 /** Three-step submit flow: copy an AI prompt, paste YAML, send or copy it. */
@@ -30,6 +33,9 @@ export default function SubmitForm({
   const [yaml, setYaml] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const [confirmingOverwrite, setConfirmingOverwrite] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const retryOverwriteRef = useRef(false);
 
   const prompt = buildAiPrompt(repo, { template, packageManagers });
   const issueUrl = buildIssueUrl(yaml, repoUrl);
@@ -37,20 +43,31 @@ export default function SubmitForm({
   const hasYaml = yaml.trim().length > 0;
   const repoConfigured = Boolean(repoUrl?.trim());
 
-  const handleOpenInBuilder = (overwrite: boolean) => {
-    const result = onOpenInBuilder(yaml, overwrite);
-    if (result.status === 'error') {
-      setImportError(result.error);
-      setConfirmingOverwrite(false);
-      return;
-    }
-    if (result.status === 'confirm-overwrite') {
-      setImportError(null);
-      setConfirmingOverwrite(true);
-      return;
-    }
+  const handleOpenInBuilder = async (overwrite: boolean) => {
+    retryOverwriteRef.current = overwrite;
+    setImporting(true);
     setImportError(null);
-    setConfirmingOverwrite(false);
+    setLoadFailed(false);
+    try {
+      const result = await onOpenInBuilder(yaml, overwrite);
+      if (result.status === 'error') {
+        setImportError(result.error);
+        setConfirmingOverwrite(false);
+        return;
+      }
+      if (result.status === 'confirm-overwrite') {
+        setImportError(null);
+        setConfirmingOverwrite(true);
+        return;
+      }
+      setImportError(null);
+      setConfirmingOverwrite(false);
+    } catch {
+      setConfirmingOverwrite(false);
+      setLoadFailed(true);
+    } finally {
+      setImporting(false);
+    }
   };
 
   return (
@@ -95,6 +112,7 @@ export default function SubmitForm({
             onInput={(event) => {
               setYaml((event.target as HTMLTextAreaElement).value);
               setImportError(null);
+              setLoadFailed(false);
               setConfirmingOverwrite(false);
             }}
           />
@@ -133,13 +151,48 @@ export default function SubmitForm({
           <button
             type="button"
             class="btn-outline disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={!hasYaml}
-            onClick={() => handleOpenInBuilder(false)}
+            disabled={!hasYaml || importing}
+            onClick={() => {
+              void handleOpenInBuilder(false);
+            }}
           >
             <FilePenLine size={14} strokeWidth={1.75} aria-hidden="true" />
             <span>باز کردن در فرم</span>
           </button>
         </div>
+
+        {importing && (
+          <p
+            role="status"
+            class="flex items-center gap-1.5 text-xs text-fg-muted"
+          >
+            <LoaderCircle
+              size={14}
+              strokeWidth={1.75}
+              class="animate-spin"
+              aria-hidden="true"
+            />
+            <span dir="auto">در حال بارگذاری فرم…</span>
+          </p>
+        )}
+
+        {loadFailed && (
+          <div
+            role="alert"
+            class="flex max-w-xl flex-wrap items-center justify-center gap-2 text-xs text-danger"
+          >
+            <span dir="auto">بارگذاری ابزار ساخت دستی ناموفق بود.</span>
+            <button
+              type="button"
+              class="btn-outline"
+              onClick={() => {
+                void handleOpenInBuilder(retryOverwriteRef.current);
+              }}
+            >
+              تلاش دوباره
+            </button>
+          </div>
+        )}
 
         {repoConfigured && issueTooLong && (
           <p class="flex max-w-xl items-start gap-1.5 text-xs text-warning">
@@ -180,8 +233,11 @@ export default function SubmitForm({
             <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                class="btn-outline hover:border-danger hover:text-danger"
-                onClick={() => handleOpenInBuilder(true)}
+                class="btn-outline hover:border-danger hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={importing}
+                onClick={() => {
+                  void handleOpenInBuilder(true);
+                }}
               >
                 جایگزین کردن
               </button>

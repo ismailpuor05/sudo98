@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
-import CommandPalette from './CommandPalette';
+import LazyCommandPalette from './LazyCommandPalette';
 import ProjectCard from './ProjectCard';
 import EmptyState from './EmptyState';
 import SponsorStrip from './SponsorStrip';
@@ -601,7 +601,7 @@ export default function Explorer({
       </main>
 
       {paletteOpen && (
-        <CommandPalette
+        <LazyCommandPalette
           initialTab={paletteTab}
           projects={projects}
           categories={baselineGroups}

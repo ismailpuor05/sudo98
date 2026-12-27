@@ -68,7 +68,7 @@ type AutofillStatus =
   | { kind: 'success'; fields: AutofillField[] }
   | { kind: 'failure' };
 
-interface Props {
+export interface ManualBuilderProps {
   /** PUBLIC_REPO_URL from build env; null hides the GitHub Issue action. */
   repoUrl: string | null;
   taxonomy: Taxonomy;
@@ -167,7 +167,7 @@ export default function ManualBuilder({
   existingProjects,
   importRequest,
   onContentChange,
-}: Props) {
+}: ManualBuilderProps) {
   const [state, setState] = useState<BuilderState>(createEmptyBuilderState);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [hydrated, setHydrated] = useState(false);

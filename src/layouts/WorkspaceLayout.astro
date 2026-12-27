@@ -3,6 +3,7 @@ import BaseLayout from './BaseLayout.astro';
 import WorkspaceSidebar from '../components/shell/WorkspaceSidebar';
 import { HEADER_OUTER, HEADER_ROW } from '../components/explorer/layout';
 import { getCatalog } from '../lib/data-provider';
+import { computeFacetCounts } from '../lib/filters';
 import { repoLink, repoUrl } from '../lib/config';
 import { withBase } from '../lib/url';
 
@@ -35,6 +36,12 @@ const {
 const catalog = await getCatalog();
 const hasHeader = projectHeader || Astro.slots.has('header');
 
+// The sidebar only needs slug/name for pinned/recents and baseline counts for
+// its tag rows. Keep full projects out of every page's serialized island props;
+// the command palette fetches data/catalog.json on demand instead.
+const sidebarProjects = catalog.projects.map(({ slug, name }) => ({ slug, name }));
+const sidebarFacetCounts = computeFacetCounts(catalog.projects, catalog.taxonomy, {});
+
 // Env-dependent links stay null when PUBLIC_REPO_URL is unset so the sidebar
 // hides them instead of pointing at a fake repository.
 const sidebarProps = {
@@ -57,7 +64,8 @@ const sidebarProps = {
   <div id="app-shell" dir="ltr" class="flex min-h-screen bg-canvas">
     <WorkspaceSidebar
       client:load
-      projects={catalog.projects}
+      projects={sidebarProjects}
+      facetCounts={sidebarFacetCounts}
       taxonomy={catalog.taxonomy}
       {...sidebarProps}
     />

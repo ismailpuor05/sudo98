@@ -2,19 +2,19 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import Sidebar from '../explorer/Sidebar';
 import SidebarToggle from '../explorer/SidebarToggle';
-import CommandPalette from '../explorer/CommandPalette';
+import LazyCommandPalette from '../explorer/LazyCommandPalette';
 import { useSidebarVisibility } from './useSidebarVisibility';
 import { useSidebarTags } from './useSidebarTags';
-import { buildFacetView, computeFacetCounts } from '../../lib/filters';
-import { taxonomyGroupLabels } from '../../lib/facets';
-import { createProjectSearch } from '../../lib/search';
+import { buildFacetView } from '../../lib/filters';
 import { buildSidebarPresetHref, buildSidebarTagHref } from '../../lib/catalog-links';
 import { withBase } from '../../lib/url';
 import type { PaletteTab } from '../../lib/palette';
-import type { Project, Taxonomy } from '../../lib/types';
+import type { Taxonomy } from '../../lib/types';
 
 interface Props {
-  projects: Project[];
+  /** Only slug/name are needed by pinned/recents; the full catalog loads lazily. */
+  projects: readonly { slug: string; name: string }[];
+  facetCounts: Record<string, Record<string, number>>;
   taxonomy: Taxonomy;
   homeHref: string;
   roadmapHref: string;
@@ -41,6 +41,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
  */
 export default function WorkspaceSidebar({
   projects,
+  facetCounts,
   taxonomy,
   homeHref,
   roadmapHref,
@@ -56,15 +57,10 @@ export default function WorkspaceSidebar({
   const { collapsed, drawerOpen, setDrawerOpen, toggleSidebar, closeSidebar } =
     useSidebarVisibility({ paletteOpen });
 
-  const topicLabels = useMemo(() => taxonomyGroupLabels(taxonomy, 'topics'), [taxonomy]);
-  const searchIndex = useMemo(
-    () => createProjectSearch(projects, topicLabels),
-    [projects, topicLabels],
+  const baselineGroups = useMemo(
+    () => buildFacetView(taxonomy, facetCounts, ''),
+    [taxonomy, facetCounts],
   );
-  const baselineGroups = useMemo(() => {
-    const counts = computeFacetCounts(projects, taxonomy, {});
-    return buildFacetView(taxonomy, counts, '');
-  }, [projects, taxonomy]);
   const {
     pinnedEntries,
     recentEntries,
@@ -203,11 +199,8 @@ export default function WorkspaceSidebar({
         )}
 
       {paletteOpen && (
-        <CommandPalette
+        <LazyCommandPalette
           initialTab={paletteTab}
-          projects={projects}
-          categories={baselineGroups}
-          searchIndex={searchIndex}
           onSelectProject={(slug) => {
             setPaletteOpen(false);
             setDrawerOpen(false);

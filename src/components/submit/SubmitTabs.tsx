@@ -1,14 +1,13 @@
-import { useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentType } from 'preact';
+import { LoaderCircle } from 'lucide-preact';
 import SubmitForm from './SubmitForm';
-import ManualBuilder from './ManualBuilder';
+import type { ManualBuilderProps } from './ManualBuilder';
 import type { SubmitPromptReference } from '../../lib/submit';
-import {
-  hasBuilderContent,
-  loadBuilderDraft,
-  parseYamlForBuilder,
-  type BuilderImportRequest,
-  type ExistingProjectRef,
-  type OpenInBuilderResult,
+import type {
+  BuilderImportRequest,
+  ExistingProjectRef,
+  OpenInBuilderResult,
 } from '../../lib/submit-builder';
 import type { Taxonomy } from '../../lib/types';
 
@@ -44,6 +43,11 @@ export default function SubmitTabs({
   const [active, setActive] = useState<TabId>('ai');
   const [importRequest, setImportRequest] =
     useState<BuilderImportRequest | null>(null);
+  const [manualRequested, setManualRequested] = useState(false);
+  const [ManualBuilderComponent, setManualBuilderComponent] =
+    useState<ComponentType<ManualBuilderProps> | null>(null);
+  const [manualLoadFailed, setManualLoadFailed] = useState(false);
+  const [manualAttempt, setManualAttempt] = useState(0);
   const importIdRef = useRef(0);
   const builderHasContentRef = useRef(false);
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({
@@ -51,21 +55,55 @@ export default function SubmitTabs({
     manual: null,
   });
 
+  // Load the builder (and its js-yaml/zod chunk) only once it is requested.
+  // Once mounted it stays mounted behind `hidden`, so tab switches never drop
+  // the draft or form state.
+  useEffect(() => {
+    if (!manualRequested || ManualBuilderComponent) return;
+    let cancelled = false;
+    setManualLoadFailed(false);
+
+    void import('./ManualBuilder')
+      .then((module) => {
+        if (!cancelled) setManualBuilderComponent(() => module.default);
+      })
+      .catch(() => {
+        if (!cancelled) setManualLoadFailed(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [manualRequested, manualAttempt, ManualBuilderComponent]);
+
   const selectTab = (id: TabId, focus = false) => {
+    if (id === 'manual') setManualRequested(true);
     setActive(id);
     if (focus) tabRefs.current[id]?.focus();
   };
+
+  const retryManualLoad = () => {
+    setManualLoadFailed(false);
+    setManualAttempt((value) => value + 1);
+  };
+
+  const handleContentChange = useCallback((hasContent: boolean) => {
+    builderHasContentRef.current = hasContent;
+  }, []);
 
   /**
    * Parse pasted AI YAML and feed it to the manual builder. Parse failures
    * stay on the AI tab; schema errors still open in the builder so its normal
    * inline validation can show them. A non-empty draft is never replaced
-   * until the user confirms in SubmitForm.
+   * until the user confirms in SubmitForm. The YAML/draft helpers load on
+   * demand with the builder chunk.
    */
-  const openInBuilder = (
+  const openInBuilder = async (
     rawYaml: string,
     overwrite: boolean,
-  ): OpenInBuilderResult => {
+  ): Promise<OpenInBuilderResult> => {
+    const { hasBuilderContent, loadBuilderDraft, parseYamlForBuilder } =
+      await import('../../lib/submit-builder');
     const parsed = parseYamlForBuilder(rawYaml, { licenseOptions });
     if (!parsed.ok) {
       return { status: 'error', error: parsed.error, line: parsed.line };
@@ -161,17 +199,42 @@ export default function SubmitTabs({
         aria-labelledby={tabId('manual')}
         hidden={active !== 'manual'}
       >
-        <ManualBuilder
-          repoUrl={repoUrl}
-          taxonomy={taxonomy}
-          licenseOptions={licenseOptions}
-          packageManagers={packageManagers}
-          existingProjects={existingProjects}
-          importRequest={importRequest}
-          onContentChange={(hasContent) => {
-            builderHasContentRef.current = hasContent;
-          }}
-        />
+        {ManualBuilderComponent ? (
+          <ManualBuilderComponent
+            repoUrl={repoUrl}
+            taxonomy={taxonomy}
+            licenseOptions={licenseOptions}
+            packageManagers={packageManagers}
+            existingProjects={existingProjects}
+            importRequest={importRequest}
+            onContentChange={handleContentChange}
+          />
+        ) : manualLoadFailed ? (
+          <div
+            role="alert"
+            class="flex flex-col items-center gap-3 py-10 text-center"
+          >
+            <p class="text-sm text-fg-muted" dir="auto">
+              بارگذاری فرم دستی ناموفق بود.
+            </p>
+            <button type="button" class="btn-outline" onClick={retryManualLoad}>
+              تلاش دوباره
+            </button>
+          </div>
+        ) : (
+          <p
+            role="status"
+            class="flex items-center justify-center gap-2 py-10 text-sm text-fg-muted"
+          >
+            <LoaderCircle
+              size={15}
+              strokeWidth={1.75}
+              class="animate-spin"
+              aria-hidden="true"
+            />
+            <span dir="auto">در حال بارگذاری فرم…</span>
+          </p>
+        )}
       </section>
     </div>
   );
