@@ -1,25 +1,29 @@
 import SidebarTagSection from './SidebarTagSection';
-import type { FacetTagRef } from '../../../lib/filters';
+import type { SidebarCollectionEntry } from '../../../lib/sidebar-collections';
 
 interface Props {
   open: boolean;
   onToggleOpen: () => void;
-  items: FacetTagRef[];
+  entries: SidebarCollectionEntry[];
   onApplyTag: (groupId: string, nodeId: string) => void;
   onTogglePin: (groupId: string, nodeId: string) => void;
   onRemoveTag: (groupId: string, nodeId: string) => void;
+  onTogglePinProject: (slug: string) => void;
+  onRemoveProject: (slug: string) => void;
   getTagHref: (groupId: string, nodeId: string) => string;
   getApplyHref?: (groupId: string, nodeId: string) => string;
 }
 
-/** Pinned tags section; only rendered by the sidebar when at least one exists. */
+/** Pinned projects/tags; only rendered by the sidebar when at least one exists. */
 export default function SidebarPinned({
   open,
   onToggleOpen,
-  items,
+  entries,
   onApplyTag,
   onTogglePin,
   onRemoveTag,
+  onTogglePinProject,
+  onRemoveProject,
   getTagHref,
   getApplyHref,
 }: Props) {
@@ -29,11 +33,13 @@ export default function SidebarPinned({
       title="پین‌شده‌ها"
       open={open}
       onToggleOpen={onToggleOpen}
-      items={items}
+      entries={entries}
       pinned
       onApplyTag={onApplyTag}
       onTogglePin={onTogglePin}
       onRemoveTag={onRemoveTag}
+      onTogglePinProject={onTogglePinProject}
+      onRemoveProject={onRemoveProject}
       getTagHref={getTagHref}
       getApplyHref={getApplyHref}
     />

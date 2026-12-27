@@ -7,6 +7,7 @@ import {
   Send,
   Star,
   TriangleAlert,
+  X,
 } from 'lucide-preact';
 import { formatNumber } from '../../lib/format';
 import type { AboutChip, AboutLink, ProjectAboutData } from '../../lib/project-detail';
@@ -14,6 +15,8 @@ import { withBase } from '../../lib/url';
 
 interface Props {
   about: ProjectAboutData;
+  variant?: 'docked' | 'inline' | 'sheet';
+  onClose?: () => void;
 }
 
 const linkIcons = {
@@ -75,10 +78,16 @@ function LinkRow({ link }: { link: AboutLink }) {
 }
 
 /**
- * GitHub-style About panel: links, topic chips and verified facts. Unknown or
+ * Shared About content: links, topic chips and verified facts. Unknown or
  * empty facts are omitted; the works-in-Iran warning only appears for "no".
  */
-export default function ProjectAbout({ about }: Props) {
+function AboutSections({
+  about,
+  showHeading,
+}: {
+  about: ProjectAboutData;
+  showHeading: boolean;
+}) {
   const hasFacts =
     about.stars !== null ||
     about.latestVersion !== null ||
@@ -91,13 +100,9 @@ export default function ProjectAbout({ about }: Props) {
   const releaseDate = about.releasedAt?.slice(0, 10) ?? null;
 
   return (
-    <aside
-      id="project-about"
-      aria-label="درباره"
-      class="flex min-w-0 flex-col border-t border-border bg-sidebar lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:w-64 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-s lg:border-t-0"
-    >
+    <>
       <section class="flex flex-col gap-3 p-4">
-        <h2 class="text-base font-bold text-fg">درباره</h2>
+        {showHeading && <h2 class="text-base font-bold text-fg">درباره</h2>}
 
         {about.links.length > 0 && (
           <ul class="flex flex-col gap-2">
@@ -274,6 +279,64 @@ export default function ProjectAbout({ about }: Props) {
           )}
         </section>
       )}
+    </>
+  );
+}
+
+/**
+ * GitHub-style About panel reused in three variants: docked right rail at
+ * lg+, inline mobile section before related projects, and a rounded floating
+ * sheet opened from the mobile header details button (no visible backdrop).
+ */
+export default function ProjectAbout({ about, variant = 'docked', onClose }: Props) {
+  if (variant === 'sheet') {
+    return (
+      <div
+        id="project-about-sheet"
+        dir="ltr"
+        role="dialog"
+        aria-modal="true"
+        aria-label="درباره"
+        class="fixed inset-x-3 bottom-3 top-16 z-50 flex min-h-0 flex-col overflow-hidden rounded-lg border border-border-strong bg-surface shadow-panel sm:inset-x-auto sm:end-4 sm:w-96 lg:hidden"
+      >
+        <div class="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <h2 class="text-base font-bold text-fg">درباره</h2>
+          <button
+            type="button"
+            class="icon-btn h-7 w-7"
+            title="بستن"
+            aria-label="بستن"
+            onClick={() => onClose?.()}
+          >
+            <X size={16} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
+        <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <AboutSections about={about} showHeading={false} />
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === 'inline') {
+    return (
+      <aside
+        id="project-about-inline"
+        aria-label="درباره"
+        class="flex min-w-0 flex-col border-t border-border bg-sidebar"
+      >
+        <AboutSections about={about} showHeading />
+      </aside>
+    );
+  }
+
+  return (
+    <aside
+      id="project-about"
+      aria-label="درباره"
+      class="hidden min-w-0 flex-col border-border bg-sidebar lg:sticky lg:top-12 lg:flex lg:h-[calc(100vh-3rem)] lg:w-64 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-s"
+    >
+      <AboutSections about={about} showHeading />
     </aside>
   );
 }

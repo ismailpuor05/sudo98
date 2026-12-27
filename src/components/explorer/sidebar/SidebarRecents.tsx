@@ -1,31 +1,35 @@
 import { Hash } from 'lucide-preact';
 import SidebarTagSection from './SidebarTagSection';
-import type { FacetTagRef } from '../../../lib/filters';
+import type { SidebarCollectionEntry } from '../../../lib/sidebar-collections';
 import { withBase } from '../../../lib/url';
 
 interface Props {
   open: boolean;
   onToggleOpen: () => void;
-  items: FacetTagRef[];
+  entries: SidebarCollectionEntry[];
   onApplyTag: (groupId: string, nodeId: string) => void;
   onTogglePin: (groupId: string, nodeId: string) => void;
   onRemoveTag: (groupId: string, nodeId: string) => void;
+  onTogglePinProject: (slug: string) => void;
+  onRemoveProject: (slug: string) => void;
   getTagHref: (groupId: string, nodeId: string) => string;
   getApplyHref?: (groupId: string, nodeId: string) => string;
 }
 
 /**
- * Flat "اخیرها" section: only tags the user actually applied before, never an
- * auto-generated fallback. The bottom row links directly to the /tags catalog
- * page (BASE_URL aware), not the search dialog.
+ * Flat "اخیرها" section mixing recently visited projects and recently applied
+ * tags/categories newest-first. The bottom row links directly to the /tags
+ * catalog page (BASE_URL aware), not the search dialog.
  */
 export default function SidebarRecents({
   open,
   onToggleOpen,
-  items,
+  entries,
   onApplyTag,
   onTogglePin,
   onRemoveTag,
+  onTogglePinProject,
+  onRemoveProject,
   getTagHref,
   getApplyHref,
 }: Props) {
@@ -35,12 +39,14 @@ export default function SidebarRecents({
       title="اخیرها"
       open={open}
       onToggleOpen={onToggleOpen}
-      items={items}
+      entries={entries}
       pinned={false}
-      emptyText="هنوز دسته‌ای بازدید نکرده‌ای"
+      emptyText="هنوز پروژه یا دسته‌ای بازدید نکرده‌ای"
       onApplyTag={onApplyTag}
       onTogglePin={onTogglePin}
       onRemoveTag={onRemoveTag}
+      onTogglePinProject={onTogglePinProject}
+      onRemoveProject={onRemoveProject}
       getTagHref={getTagHref}
       getApplyHref={getApplyHref}
       footer={

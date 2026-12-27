@@ -145,13 +145,15 @@ export default function Explorer({
   const { collapsed, drawerOpen, setDrawerOpen, toggleSidebar, closeSidebar } =
     useSidebarVisibility({ paletteOpen });
   const {
-    pinnedItems,
-    recentItems,
+    pinnedEntries,
+    recentEntries,
     addRecent,
     addRecentFromFacets,
     togglePin,
     removeTag,
-  } = useSidebarTags(facetGroups);
+    togglePinProject,
+    removeProject,
+  } = useSidebarTags(facetGroups, projects);
 
   // Baseline counts (no filters) power Command Palette category browsing.
   const baselineGroups = useMemo(() => {
@@ -498,8 +500,8 @@ export default function Explorer({
       )}
 
       <Sidebar
-        pinnedItems={pinnedItems}
-        recentItems={recentItems}
+        pinnedEntries={pinnedEntries}
+        recentEntries={recentEntries}
         activePreset={activePreset}
         collapsed={collapsed}
         drawerOpen={drawerOpen}
@@ -526,6 +528,8 @@ export default function Explorer({
         }}
         onTogglePin={togglePin}
         onRemoveTag={removeTag}
+        onTogglePinProject={togglePinProject}
+        onRemoveProject={removeProject}
         getTagHref={getTagHref}
         onClose={closeSidebar}
         homeHref={homeHref}

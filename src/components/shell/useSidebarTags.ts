@@ -1,11 +1,25 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import {
   addRecentTag,
+  isRecordableRecentTag,
   loadRecentTags,
   removeRecentTag,
   saveRecentTags,
   type RecentTag,
 } from '../../lib/recent-tags';
+import {
+  loadRecentProjects,
+  recordRecentProject,
+  removeRecentProject,
+  saveRecentProjects,
+} from '../../lib/recent-projects';
+import {
+  loadPinnedProjects,
+  partitionPinnedProjects,
+  removePinnedProject,
+  savePinnedProjects,
+  togglePinnedProject,
+} from '../../lib/pinned-projects';
 import {
   loadPinnedTags,
   partitionPinnedTags,
@@ -13,29 +27,67 @@ import {
   savePinnedTags,
   togglePinnedTag,
 } from '../../lib/pinned-tags';
+import {
+  loadRecentOrder,
+  mergeRecentCollections,
+  notifySidebarCollectionsChanged,
+  resolveProjectRefs,
+  SIDEBAR_COLLECTIONS_EVENT,
+  touchRecentOrder,
+  type RecentOrderEntry,
+  type SidebarCollectionEntry,
+  type SidebarProjectRef,
+} from '../../lib/sidebar-collections';
 import type { FacetGroupView, FacetTagRef } from '../../lib/filters';
+import type { Project } from '../../lib/types';
 
 export interface SidebarTagsState {
-  pinnedItems: FacetTagRef[];
-  recentItems: FacetTagRef[];
+  pinnedEntries: SidebarCollectionEntry[];
+  recentEntries: SidebarCollectionEntry[];
   addRecent: (groupId: string, nodeId: string) => void;
   addRecentFromFacets: (facets: Record<string, string[]>) => void;
   togglePin: (groupId: string, nodeId: string) => void;
   removeTag: (groupId: string, nodeId: string) => void;
+  togglePinProject: (slug: string) => void;
+  removeProject: (slug: string) => void;
 }
 
 /**
- * Shared pinned/recents tag state for the sidebar. Lists persist in
- * localStorage and resolve against the current facet view so labels and counts
- * stay live; both Explorer and the secondary-page shell use the same logic.
+ * Shared pinned/recents collections for the sidebar: pinned/recent tags plus
+ * pinned/recent projects. Lists persist in localStorage, resolve against the
+ * current catalog so stale tags/slugs disappear, and refresh across islands
+ * through the sidebar-collections event.
  */
-export function useSidebarTags(facetGroups: FacetGroupView[]): SidebarTagsState {
+export function useSidebarTags(
+  facetGroups: FacetGroupView[],
+  projects: readonly Pick<Project, 'slug' | 'name'>[],
+): SidebarTagsState {
   const [recentTags, setRecentTags] = useState<RecentTag[]>([]);
   const [pinnedTags, setPinnedTags] = useState<RecentTag[]>([]);
+  const [recentProjects, setRecentProjects] = useState<string[]>([]);
+  const [pinnedProjects, setPinnedProjects] = useState<string[]>([]);
+  const [recentOrder, setRecentOrder] = useState<RecentOrderEntry[]>([]);
 
   useEffect(() => {
-    setRecentTags(loadRecentTags());
-    setPinnedTags(loadPinnedTags());
+    const reload = () => {
+      setRecentTags(loadRecentTags());
+      setPinnedTags(loadPinnedTags());
+      setRecentProjects(loadRecentProjects());
+      setPinnedProjects(loadPinnedProjects());
+      setRecentOrder(loadRecentOrder());
+    };
+
+    reload();
+
+    const onCollections = () => reload();
+    const onStorage = () => reload();
+
+    window.addEventListener(SIDEBAR_COLLECTIONS_EVENT, onCollections);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(SIDEBAR_COLLECTIONS_EVENT, onCollections);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
   const tagLookup = useMemo(() => {
@@ -57,72 +109,138 @@ export function useSidebarTags(facetGroups: FacetGroupView[]): SidebarTagsState 
     return map;
   }, [facetGroups]);
 
-  const { pinnedItems, recentItems } = useMemo(() => {
+  const catalogProjects = useMemo<SidebarProjectRef[]>(
+    () => projects.map((project) => ({ slug: project.slug, name: project.name })),
+    [projects],
+  );
+
+  const { pinnedEntries, recentEntries } = useMemo(() => {
     const { pinned, recents } = partitionPinnedTags(pinnedTags, recentTags);
-    const resolve = (tags: RecentTag[]): FacetTagRef[] =>
+    const resolveTag = (tags: RecentTag[]): FacetTagRef[] =>
       tags
         .map((tag) => tagLookup.get(`${tag.groupId}:${tag.nodeId}`))
         .filter((item): item is FacetTagRef => Boolean(item));
-    return { pinnedItems: resolve(pinned), recentItems: resolve(recents) };
-  }, [pinnedTags, recentTags, tagLookup]);
+
+    const pinnedTagItems = resolveTag(pinned);
+    const recentTagItems = resolveTag(recents);
+
+    const projectSplit = partitionPinnedProjects(pinnedProjects, recentProjects);
+    const pinnedProjectItems = resolveProjectRefs(projectSplit.pinned, catalogProjects);
+    const recentProjectItems = resolveProjectRefs(projectSplit.recents, catalogProjects);
+
+    const pinnedList: SidebarCollectionEntry[] = [
+      ...pinnedProjectItems.map((project) => ({ kind: 'project' as const, project })),
+      ...pinnedTagItems.map((tag) => ({ kind: 'tag' as const, tag })),
+    ];
+    const recentList = mergeRecentCollections(
+      recentProjectItems,
+      recentTagItems,
+      recentOrder,
+    );
+
+    return { pinnedEntries: pinnedList, recentEntries: recentList };
+  }, [
+    pinnedTags,
+    recentTags,
+    pinnedProjects,
+    recentProjects,
+    recentOrder,
+    tagLookup,
+    catalogProjects,
+  ]);
 
   const addRecent = (groupId: string, nodeId: string) => {
-    setRecentTags((previous) => {
-      const next = addRecentTag(previous, { groupId, nodeId });
-      saveRecentTags(next);
-      return next;
-    });
+    const tag = { groupId, nodeId };
+    if (!isRecordableRecentTag(tag)) return;
+
+    const next = addRecentTag(loadRecentTags(), tag);
+    saveRecentTags(next);
+    setRecentTags(next);
+    touchRecentOrder({ kind: 'tag', groupId, nodeId });
+    notifySidebarCollectionsChanged();
   };
 
   const addRecentFromFacets = (facets: Record<string, string[]>) => {
     const entries = Object.entries(facets).flatMap(([groupId, nodeIds]) =>
-      nodeIds.map((nodeId) => ({ groupId, nodeId })),
+      nodeIds
+        .map((nodeId) => ({ groupId, nodeId }))
+        .filter((tag) => isRecordableRecentTag(tag)),
     );
     if (entries.length === 0) return;
 
-    setRecentTags((previous) => {
-      let next = [...previous];
-      for (const tag of entries) next = addRecentTag(next, tag);
-      saveRecentTags(next);
-      return next;
-    });
+    let next = loadRecentTags();
+    for (const tag of entries) next = addRecentTag(next, tag);
+    saveRecentTags(next);
+    setRecentTags(next);
+    for (const tag of entries) {
+      touchRecentOrder({ kind: 'tag', groupId: tag.groupId, nodeId: tag.nodeId });
+    }
+    notifySidebarCollectionsChanged();
   };
 
   const togglePin = (groupId: string, nodeId: string) => {
     const tag = { groupId, nodeId };
-    const wasPinned = pinnedTags.some(
+    const current = loadPinnedTags();
+    const wasPinned = current.some(
       (item) => item.groupId === groupId && item.nodeId === nodeId,
     );
-
-    setPinnedTags((previous) => {
-      const next = togglePinnedTag(previous, tag);
-      savePinnedTags(next);
-      return next;
-    });
+    const next = togglePinnedTag(current, tag);
+    savePinnedTags(next);
+    setPinnedTags(next);
 
     // Restore an unpinned tag to recents even if it had been evicted there.
     if (wasPinned) addRecent(groupId, nodeId);
+    else notifySidebarCollectionsChanged();
   };
 
   const removeTag = (groupId: string, nodeId: string) => {
-    setRecentTags((previous) => {
-      const next = removeRecentTag(previous, groupId, nodeId);
-      saveRecentTags(next);
-      return next;
-    });
-    setPinnedTags((previous) => {
-      const next = removePinnedTag(previous, groupId, nodeId);
-      savePinnedTags(next);
-      return next;
-    });
+    const nextRecent = removeRecentTag(loadRecentTags(), groupId, nodeId);
+    const nextPinned = removePinnedTag(loadPinnedTags(), groupId, nodeId);
+    saveRecentTags(nextRecent);
+    savePinnedTags(nextPinned);
+    setRecentTags(nextRecent);
+    setPinnedTags(nextPinned);
+    notifySidebarCollectionsChanged();
+  };
+
+  const togglePinProject = (slug: string) => {
+    const trimmed = slug.trim();
+    if (!trimmed) return;
+    const current = loadPinnedProjects();
+    const wasPinned = current.includes(trimmed);
+    const next = togglePinnedProject(current, trimmed);
+    savePinnedProjects(next);
+    setPinnedProjects(next);
+
+    // Unpinning returns the project to Recents; pinning hides it via partition.
+    if (wasPinned) {
+      const nextRecent = recordRecentProject(trimmed);
+      setRecentProjects(nextRecent);
+    } else {
+      notifySidebarCollectionsChanged();
+    }
+  };
+
+  const removeProject = (slug: string) => {
+    const trimmed = slug.trim();
+    if (!trimmed) return;
+    const nextPinned = removePinnedProject(loadPinnedProjects(), trimmed);
+    const nextRecent = removeRecentProject(loadRecentProjects(), trimmed);
+    savePinnedProjects(nextPinned);
+    saveRecentProjects(nextRecent);
+    setPinnedProjects(nextPinned);
+    setRecentProjects(nextRecent);
+    notifySidebarCollectionsChanged();
   };
 
   return {
-    pinnedItems,
-    recentItems,
+    pinnedEntries,
+    recentEntries,
     addRecent,
     addRecentFromFacets,
     togglePin,
     removeTag,
+    togglePinProject,
+    removeProject,
   };
 }

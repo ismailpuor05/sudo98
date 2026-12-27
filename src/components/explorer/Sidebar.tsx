@@ -4,7 +4,7 @@ import SidebarPrimaryNav, { type PrimaryNavId } from './sidebar/SidebarPrimaryNa
 import SidebarPinned from './sidebar/SidebarPinned';
 import SidebarRecents from './sidebar/SidebarRecents';
 import SidebarFooter from './sidebar/SidebarFooter';
-import type { FacetTagRef } from '../../lib/filters';
+import type { SidebarCollectionEntry } from '../../lib/sidebar-collections';
 import {
   SIDEBAR_WIDTH_DEFAULT,
   SIDEBAR_WIDTH_MAX,
@@ -19,8 +19,8 @@ import {
 } from '../../lib/prefs';
 
 interface Props {
-  pinnedItems: FacetTagRef[];
-  recentItems: FacetTagRef[];
+  pinnedEntries: SidebarCollectionEntry[];
+  recentEntries: SidebarCollectionEntry[];
   activePreset: PrimaryNavId | null;
   collapsed: boolean;
   drawerOpen: boolean;
@@ -32,6 +32,8 @@ interface Props {
   onApplyTag: (groupId: string, nodeId: string) => void;
   onTogglePin: (groupId: string, nodeId: string) => void;
   onRemoveTag: (groupId: string, nodeId: string) => void;
+  onTogglePinProject: (slug: string) => void;
+  onRemoveProject: (slug: string) => void;
   getTagHref: (groupId: string, nodeId: string) => string;
   getApplyHref?: (groupId: string, nodeId: string) => string;
   presetHrefs?: Partial<Record<PrimaryNavId, string>>;
@@ -51,8 +53,8 @@ interface Props {
  * property so the left edge header/toggle never moves while resizing.
  */
 export default function Sidebar({
-  pinnedItems,
-  recentItems,
+  pinnedEntries,
+  recentEntries,
   activePreset,
   collapsed,
   drawerOpen,
@@ -64,6 +66,8 @@ export default function Sidebar({
   onApplyTag,
   onTogglePin,
   onRemoveTag,
+  onTogglePinProject,
+  onRemoveProject,
   getTagHref,
   getApplyHref,
   presetHrefs,
@@ -192,15 +196,17 @@ export default function Sidebar({
           presetHrefs={presetHrefs}
         />
 
-        {pinnedItems.length > 0 && (
+        {pinnedEntries.length > 0 && (
           <div class="border-t border-border pt-3">
             <SidebarPinned
               open={openSections.pinned}
               onToggleOpen={() => toggleSection('pinned')}
-              items={pinnedItems}
+              entries={pinnedEntries}
               onApplyTag={onApplyTag}
               onTogglePin={onTogglePin}
               onRemoveTag={onRemoveTag}
+              onTogglePinProject={onTogglePinProject}
+              onRemoveProject={onRemoveProject}
               getTagHref={getTagHref}
               getApplyHref={getApplyHref}
             />
@@ -211,10 +217,12 @@ export default function Sidebar({
           <SidebarRecents
             open={openSections.recents}
             onToggleOpen={() => toggleSection('recents')}
-            items={recentItems}
+            entries={recentEntries}
             onApplyTag={onApplyTag}
             onTogglePin={onTogglePin}
             onRemoveTag={onRemoveTag}
+            onTogglePinProject={onTogglePinProject}
+            onRemoveProject={onRemoveProject}
             getTagHref={getTagHref}
             getApplyHref={getApplyHref}
           />

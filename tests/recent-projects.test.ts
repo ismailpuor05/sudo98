@@ -4,6 +4,8 @@ import {
   MAX_RECENT_PROJECTS,
   addRecentProject,
   parseRecentProjects,
+  recordRecentProject,
+  removeRecentProject,
 } from '../src/lib/recent-projects.ts';
 
 test('addRecentProject moves the slug first, dedupes and caps at 5', () => {
@@ -27,4 +29,10 @@ test('parseRecentProjects drops malformed and duplicate entries', () => {
   );
   assert.deepEqual(parseRecentProjects('not json'), []);
   assert.deepEqual(parseRecentProjects(JSON.stringify({ a: 1 })), []);
+});
+
+test('removeRecentProject drops a slug and recordRecentProject still works safely', () => {
+  assert.deepEqual(removeRecentProject(['a', 'b', 'c'], 'b'), ['a', 'c']);
+  assert.deepEqual(removeRecentProject(['a', 'b'], '  '), ['a', 'b']);
+  assert.deepEqual(recordRecentProject('demo'), ['demo']);
 });

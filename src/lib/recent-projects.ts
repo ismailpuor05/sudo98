@@ -1,6 +1,11 @@
 // Recently opened projects, stored in localStorage. Every storage access is
 // wrapped in try/catch so private mode or blocked storage never breaks the UI.
 
+import {
+  notifySidebarCollectionsChanged,
+  touchRecentOrder,
+} from './sidebar-collections.ts';
+
 export const RECENT_PROJECTS_KEY = 'sudo98-recent-projects';
 export const MAX_RECENT_PROJECTS = 5;
 
@@ -52,9 +57,19 @@ export function saveRecentProjects(slugs: readonly string[]): void {
   }
 }
 
+export function removeRecentProject(list: readonly string[], slug: string): string[] {
+  const trimmed = slug.trim();
+  if (!trimmed) return [...list];
+  return list.filter((item) => item !== trimmed);
+}
+
 /** Record one project visit without throwing when storage is unavailable. */
 export function recordRecentProject(slug: string): string[] {
-  const next = addRecentProject(loadRecentProjects(), slug);
+  const trimmed = slug.trim();
+  const next = addRecentProject(loadRecentProjects(), trimmed);
+  if (!trimmed) return next;
   saveRecentProjects(next);
+  touchRecentOrder({ kind: 'project', slug: trimmed });
+  notifySidebarCollectionsChanged();
   return next;
 }

@@ -65,8 +65,14 @@ export default function WorkspaceSidebar({
     const counts = computeFacetCounts(projects, taxonomy, {});
     return buildFacetView(taxonomy, counts, '');
   }, [projects, taxonomy]);
-  const { pinnedItems, recentItems, togglePin, removeTag } =
-    useSidebarTags(baselineGroups);
+  const {
+    pinnedEntries,
+    recentEntries,
+    togglePin,
+    removeTag,
+    togglePinProject,
+    removeProject,
+  } = useSidebarTags(baselineGroups, projects);
 
   const presetHrefs = useMemo(
     () => ({
@@ -158,8 +164,8 @@ export default function WorkspaceSidebar({
       )}
 
       <Sidebar
-        pinnedItems={pinnedItems}
-        recentItems={recentItems}
+        pinnedEntries={pinnedEntries}
+        recentEntries={recentEntries}
         activePreset={null}
         collapsed={collapsed}
         drawerOpen={drawerOpen}
@@ -171,6 +177,8 @@ export default function WorkspaceSidebar({
         onApplyTag={(groupId, nodeId) => navigate(getApplyHref(groupId, nodeId))}
         onTogglePin={togglePin}
         onRemoveTag={removeTag}
+        onTogglePinProject={togglePinProject}
+        onRemoveProject={removeProject}
         getTagHref={getTagHref}
         getApplyHref={getApplyHref}
         presetHrefs={presetHrefs}

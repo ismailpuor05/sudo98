@@ -20,16 +20,20 @@ import { withBase } from '../../lib/url';
 import {
   MAX_RECENT_TAGS,
   addRecentTag,
+  isRecordableRecentTag,
   loadRecentTags,
   saveRecentTags,
   type RecentTag,
 } from '../../lib/recent-tags';
 import {
   MAX_RECENT_PROJECTS,
-  addRecentProject,
   loadRecentProjects,
-  saveRecentProjects,
+  recordRecentProject,
 } from '../../lib/recent-projects';
+import {
+  notifySidebarCollectionsChanged,
+  touchRecentOrder,
+} from '../../lib/sidebar-collections';
 import type { FacetGroupView } from '../../lib/filters';
 import type { Project } from '../../lib/types';
 
@@ -368,8 +372,7 @@ export default function CommandPalette({
   };
 
   const rememberProject = (slug: string) => {
-    const next = addRecentProject(loadRecentProjects(), slug);
-    saveRecentProjects(next);
+    const next = recordRecentProject(slug);
     setRecentProjects(next);
   };
 
@@ -377,6 +380,10 @@ export default function CommandPalette({
     const next = addRecentTag(loadRecentTags(), { groupId, nodeId });
     saveRecentTags(next);
     setRecentTags(next);
+    if (isRecordableRecentTag({ groupId, nodeId })) {
+      touchRecentOrder({ kind: 'tag', groupId, nodeId });
+      notifySidebarCollectionsChanged();
+    }
   };
 
   const clearOrClose = () => {

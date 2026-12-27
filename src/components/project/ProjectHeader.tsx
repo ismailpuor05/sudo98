@@ -7,15 +7,27 @@ import {
   Link2,
   PanelRightClose,
   PanelRightOpen,
+  Pin,
+  PinOff,
   Send,
   Share2,
 } from 'lucide-preact';
 import GithubMark from '../icons/GithubMark';
 import { copyText } from '../../lib/clipboard';
 import { buildTelegramShareUrl } from '../../lib/project-detail';
+import {
+  loadPinnedProjects,
+  savePinnedProjects,
+  togglePinnedProject,
+} from '../../lib/pinned-projects';
+import {
+  notifySidebarCollectionsChanged,
+  SIDEBAR_COLLECTIONS_EVENT,
+} from '../../lib/sidebar-collections';
 import { useProjectAbout } from './useProjectAbout';
 
 interface Props {
+  slug: string;
   name: string;
   summary: string;
   repoUrl: string;
@@ -32,7 +44,7 @@ const menuItemClass =
   'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm text-fg transition-colors hover:bg-surface-hover';
 
 function placeMenu(trigger: HTMLElement, kind: MenuKind, reportUrl: string | null) {
-  const estimatedHeight = kind === 'share' ? 96 : reportUrl ? 164 : 116;
+  const estimatedHeight = kind === 'share' ? 96 : reportUrl ? 184 : 136;
   const rect = trigger.getBoundingClientRect();
   const left = Math.min(
     Math.max(MENU_MARGIN, rect.left),
@@ -70,8 +82,15 @@ function focusMenuItem(direction: 1 | -1, menu: HTMLElement | null): void {
  * the body for viewport clamping and close on Esc, outside pointerdown,
  * scroll, resize or action selection.
  */
-export default function ProjectHeader({ name, summary, repoUrl, reportUrl }: Props) {
-  const [aboutOpen, setAboutOpen] = useProjectAbout();
+export default function ProjectHeader({ slug, name, summary, repoUrl, reportUrl }: Props) {
+  const {
+    open: aboutOpen,
+    setOpen: setAboutOpen,
+    sheetOpen,
+    setSheetOpen,
+  } = useProjectAbout();
+  const [isDesktop, setIsDesktop] = useState(true);
+  const [pinned, setPinned] = useState(false);
   const [menu, setMenu] = useState<MenuKind | null>(null);
   const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
   const [shareLink, setShareLink] = useState('');
@@ -89,6 +108,25 @@ export default function ProjectHeader({ name, summary, repoUrl, reportUrl }: Pro
     },
     [],
   );
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const updateDesktop = () => setIsDesktop(media.matches);
+    updateDesktop();
+    media.addEventListener('change', updateDesktop);
+    return () => media.removeEventListener('change', updateDesktop);
+  }, []);
+
+  useEffect(() => {
+    const syncPinned = () => setPinned(loadPinnedProjects().includes(slug));
+    syncPinned();
+    window.addEventListener(SIDEBAR_COLLECTIONS_EVENT, syncPinned);
+    window.addEventListener('storage', syncPinned);
+    return () => {
+      window.removeEventListener(SIDEBAR_COLLECTIONS_EVENT, syncPinned);
+      window.removeEventListener('storage', syncPinned);
+    };
+  }, [slug]);
 
   const closeMenu = useCallback((focusTrigger: boolean) => {
     const current = menu;
@@ -165,6 +203,16 @@ export default function ProjectHeader({ name, summary, repoUrl, reportUrl }: Pro
     copyTimer.current = window.setTimeout(() => setCopied(false), 1600);
   };
 
+  const handleTogglePin = () => {
+    const current = loadPinnedProjects();
+    const nextPinned = !current.includes(slug);
+    savePinnedProjects(togglePinnedProject(current, slug));
+    setPinned(nextPinned);
+    setStatus(nextPinned ? 'پروژه پین شد' : 'پین پروژه برداشته شد');
+    notifySidebarCollectionsChanged();
+    closeMenu(true);
+  };
+
   const handleShare = async (trigger: HTMLButtonElement) => {
     if (menu === 'share') {
       closeMenu(true);
@@ -230,6 +278,14 @@ export default function ProjectHeader({ name, summary, repoUrl, reportUrl }: Pro
           <button type="button" role="menuitem" class={menuItemClass} onClick={handleCopy}>
             <Link2 size={14} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
             <span dir="auto">کپی لینک</span>
+          </button>
+          <button type="button" role="menuitem" class={menuItemClass} onClick={handleTogglePin}>
+            {pinned ? (
+              <PinOff size={14} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
+            ) : (
+              <Pin size={14} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
+            )}
+            <span dir="auto">{pinned ? 'برداشتن پین' : 'پین کردن'}</span>
           </button>
           <a
             role="menuitem"
@@ -342,13 +398,23 @@ export default function ProjectHeader({ name, summary, repoUrl, reportUrl }: Pro
           <button
             type="button"
             class="icon-btn h-8 w-8"
-            title={aboutOpen ? 'بستن پنل جزئیات' : 'نمایش پنل جزئیات'}
-            aria-label={aboutOpen ? 'بستن پنل جزئیات' : 'نمایش پنل جزئیات'}
-            aria-expanded={aboutOpen}
-            aria-controls="project-about"
-            onClick={() => setAboutOpen(!aboutOpen)}
+            title={
+              (isDesktop ? aboutOpen : sheetOpen) ? 'بستن پنل جزئیات' : 'نمایش پنل جزئیات'
+            }
+            aria-label={
+              (isDesktop ? aboutOpen : sheetOpen) ? 'بستن پنل جزئیات' : 'نمایش پنل جزئیات'
+            }
+            aria-expanded={isDesktop ? aboutOpen : sheetOpen}
+            aria-controls={isDesktop ? 'project-about' : 'project-about-sheet'}
+            onClick={() => {
+              if (window.matchMedia('(min-width: 1024px)').matches) {
+                setAboutOpen(!aboutOpen);
+              } else {
+                setSheetOpen(!sheetOpen);
+              }
+            }}
           >
-            {aboutOpen ? (
+            {(isDesktop ? aboutOpen : sheetOpen) ? (
               <PanelRightClose size={16} strokeWidth={1.75} aria-hidden="true" />
             ) : (
               <PanelRightOpen size={16} strokeWidth={1.75} aria-hidden="true" />

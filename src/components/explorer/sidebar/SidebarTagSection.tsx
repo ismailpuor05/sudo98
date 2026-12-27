@@ -8,19 +8,23 @@ import {
   Hash,
   Link,
   MoreHorizontal,
+  Package,
   Pin,
   PinOff,
   Trash2,
 } from 'lucide-preact';
-import type { FacetTagRef } from '../../../lib/filters';
 import { copyText } from '../../../lib/clipboard';
+import { withBase } from '../../../lib/url';
+import type {
+  SidebarCollectionEntry,
+} from '../../../lib/sidebar-collections';
 
 interface Props {
   id: string;
   title: string;
   open: boolean;
   onToggleOpen: () => void;
-  items: FacetTagRef[];
+  entries: SidebarCollectionEntry[];
   /** True for the pinned section: the menu offers unpin instead of pin. */
   pinned: boolean;
   emptyText?: string;
@@ -28,6 +32,8 @@ interface Props {
   onApplyTag: (groupId: string, nodeId: string) => void;
   onTogglePin: (groupId: string, nodeId: string) => void;
   onRemoveTag: (groupId: string, nodeId: string) => void;
+  onTogglePinProject: (slug: string) => void;
+  onRemoveProject: (slug: string) => void;
   getTagHref: (groupId: string, nodeId: string) => string;
   /** When set, tag rows become real catalog anchors instead of apply buttons. */
   getApplyHref?: (groupId: string, nodeId: string) => string;
@@ -37,26 +43,30 @@ const menuItemClass =
   'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm text-fg transition-colors hover:bg-surface-hover';
 
 interface ItemProps {
-  item: FacetTagRef;
+  entry: SidebarCollectionEntry;
   pinned: boolean;
   onApplyTag: Props['onApplyTag'];
   onTogglePin: Props['onTogglePin'];
   onRemoveTag: Props['onRemoveTag'];
+  onTogglePinProject: Props['onTogglePinProject'];
+  onRemoveProject: Props['onRemoveProject'];
   getTagHref: Props['getTagHref'];
   getApplyHref?: Props['getApplyHref'];
 }
 
 /**
- * One tag row with a hover/focus `...` menu. The popover renders through a
- * portal with fixed viewport coordinates from the trigger rect, so the
- * sidebar's `overflow-y-auto` container can never clip it.
+ * One tag or project row with a hover/focus `...` menu. The popover renders
+ * through a portal with fixed viewport coordinates from the trigger rect, so
+ * the sidebar's `overflow-y-auto` container can never clip it.
  */
-function SidebarTagItem({
-  item,
+function SidebarCollectionItem({
+  entry,
   pinned,
   onApplyTag,
   onTogglePin,
   onRemoveTag,
+  onTogglePinProject,
+  onRemoveProject,
   getTagHref,
   getApplyHref,
 }: ItemProps) {
@@ -140,8 +150,17 @@ function SidebarTagItem({
     setMenuOpen(true);
   };
 
+  const label = entry.kind === 'project' ? entry.project.name : entry.tag.label;
+  const applyHref =
+    entry.kind === 'project'
+      ? withBase(`p/${entry.project.slug}`)
+      : getApplyHref?.(entry.tag.groupId, entry.tag.nodeId);
+
   const handleCopy = async () => {
-    const href = getTagHref(item.groupId, item.nodeId);
+    const href =
+      entry.kind === 'project'
+        ? `${window.location.origin}${withBase(`p/${entry.project.slug}`)}`
+        : getTagHref(entry.tag.groupId, entry.tag.nodeId);
     setMenuOpen(false);
     const ok = await copyText(href);
     if (!ok) return;
@@ -151,23 +170,27 @@ function SidebarTagItem({
     copyTimer.current = window.setTimeout(() => setCopied(false), 1500);
   };
 
+  const handleTogglePin = () => {
+    setMenuOpen(false);
+    if (entry.kind === 'project') onTogglePinProject(entry.project.slug);
+    else onTogglePin(entry.tag.groupId, entry.tag.nodeId);
+  };
+
+  const handleRemove = () => {
+    setMenuOpen(false);
+    if (entry.kind === 'project') onRemoveProject(entry.project.slug);
+    else onRemoveTag(entry.tag.groupId, entry.tag.nodeId);
+  };
+
   const menu = menuOpen && menuPos && (
     <div
       ref={menuRef}
       role="menu"
-      aria-label={`گزینه‌های ${item.label}`}
+      aria-label={`گزینه‌های ${label}`}
       class="fixed z-50 flex w-44 flex-col gap-0.5 rounded-md border border-border-strong bg-surface p-1 shadow-panel"
       style={{ top: `${menuPos.top}px`, left: `${menuPos.left}px` }}
     >
-      <button
-        type="button"
-        role="menuitem"
-        class={menuItemClass}
-        onClick={() => {
-          setMenuOpen(false);
-          onTogglePin(item.groupId, item.nodeId);
-        }}
-      >
+      <button type="button" role="menuitem" class={menuItemClass} onClick={handleTogglePin}>
         {pinned ? (
           <PinOff size={14} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
         ) : (
@@ -187,10 +210,7 @@ function SidebarTagItem({
         type="button"
         role="menuitem"
         class={`${menuItemClass} text-danger`}
-        onClick={() => {
-          setMenuOpen(false);
-          onRemoveTag(item.groupId, item.nodeId);
-        }}
+        onClick={handleRemove}
       >
         <Trash2 size={14} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
         <span>حذف</span>
@@ -198,14 +218,17 @@ function SidebarTagItem({
     </div>
   );
 
-  const applyHref = getApplyHref?.(item.groupId, item.nodeId);
   const applyRowClass =
     'flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-sidebar-fg transition-colors hover:bg-surface-hover';
   const applyContent = (
     <>
-      <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+      {entry.kind === 'project' ? (
+        <Package size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+      ) : (
+        <Hash size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+      )}
       <span class="truncate" dir="auto">
-        {item.label}
+        {label}
       </span>
     </>
   );
@@ -213,12 +236,7 @@ function SidebarTagItem({
   return (
     <div dir="ltr" class="group flex items-center gap-0.5">
       {applyHref ? (
-        <a
-          href={applyHref}
-          dir="ltr"
-          class={applyRowClass}
-          title={item.label}
-        >
+        <a href={applyHref} dir="ltr" class={applyRowClass} title={label}>
           {applyContent}
         </a>
       ) : (
@@ -226,8 +244,10 @@ function SidebarTagItem({
           type="button"
           dir="ltr"
           class={applyRowClass}
-          title={item.label}
-          onClick={() => onApplyTag(item.groupId, item.nodeId)}
+          title={label}
+          onClick={() => {
+            if (entry.kind === 'tag') onApplyTag(entry.tag.groupId, entry.tag.nodeId);
+          }}
         >
           {applyContent}
         </button>
@@ -242,8 +262,8 @@ function SidebarTagItem({
               ? 'opacity-100'
               : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100'
           } ${copied ? 'invisible' : ''}`}
-          title={`گزینه‌های ${item.label}`}
-          aria-label={`گزینه‌های ${item.label}`}
+          title={`گزینه‌های ${label}`}
+          aria-label={`گزینه‌های ${label}`}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           onClick={openMenu}
@@ -268,21 +288,24 @@ function SidebarTagItem({
 }
 
 /**
- * Collapsible sidebar tag section («پین‌شده‌ها» / «اخیرها»): quiet heading
- * with a chevron directly beside it, flat item rows and optional footer.
+ * Collapsible sidebar collection («پین‌شده‌ها» / «اخیرها»): quiet heading
+ * with a chevron directly beside it, flat mixed project/tag rows and an
+ * optional footer.
  */
 export default function SidebarTagSection({
   id,
   title,
   open,
   onToggleOpen,
-  items,
+  entries,
   pinned,
   emptyText,
   footer,
   onApplyTag,
   onTogglePin,
   onRemoveTag,
+  onTogglePinProject,
+  onRemoveProject,
   getTagHref,
   getApplyHref,
 }: Props) {
@@ -308,19 +331,27 @@ export default function SidebarTagSection({
 
       {open && (
         <div id={listId} class="flex flex-col gap-0.5">
-          {items.length > 0 ? (
-            items.map((item) => (
-              <SidebarTagItem
-                key={`${item.groupId}:${item.nodeId}`}
-                item={item}
-                pinned={pinned}
-                onApplyTag={onApplyTag}
-                onTogglePin={onTogglePin}
-                onRemoveTag={onRemoveTag}
-                getTagHref={getTagHref}
-                getApplyHref={getApplyHref}
-              />
-            ))
+          {entries.length > 0 ? (
+            entries.map((entry) => {
+              const key =
+                entry.kind === 'project'
+                  ? `project:${entry.project.slug}`
+                  : `tag:${entry.tag.groupId}:${entry.tag.nodeId}`;
+              return (
+                <SidebarCollectionItem
+                  key={key}
+                  entry={entry}
+                  pinned={pinned}
+                  onApplyTag={onApplyTag}
+                  onTogglePin={onTogglePin}
+                  onRemoveTag={onRemoveTag}
+                  onTogglePinProject={onTogglePinProject}
+                  onRemoveProject={onRemoveProject}
+                  getTagHref={getTagHref}
+                  getApplyHref={getApplyHref}
+                />
+              );
+            })
           ) : emptyText ? (
             <p class="px-2.5 py-1.5 text-start text-xs text-fg-muted" dir="ltr">
               {emptyText}

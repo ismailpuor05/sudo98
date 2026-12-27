@@ -27,10 +27,11 @@ interface Props {
 }
 
 /**
- * Project detail body (LTR): main column plus a flat About panel docked to
- * the right edge at lg+, full viewport height below the header. Below lg the
- * panel stacks under the main column as a flat full-width section. The panel
- * open state is shared with ProjectHeader and persisted.
+ * Project detail body (LTR): main column plus one shared About panel. At lg+
+ * it docks to the right edge at full viewport height below the header (open
+ * state shared with ProjectHeader and persisted). Below lg the same content
+ * renders inline before related projects, and the header details button opens
+ * a rounded floating sheet over the page (not persisted).
  */
 export default function ProjectPage({
   project,
@@ -40,11 +41,24 @@ export default function ProjectPage({
   about,
   owner,
 }: Props) {
-  const [aboutOpen] = useProjectAbout();
+  const { open: aboutOpen, sheetOpen, setSheetOpen } = useProjectAbout();
 
   useEffect(() => {
     recordRecentProject(project.slug);
   }, [project.slug]);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== 'Escape') return;
+      if (window.matchMedia('(min-width: 1024px)').matches) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setSheetOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [sheetOpen, setSheetOpen]);
 
   return (
     <div dir="ltr" class="flex min-w-0 flex-1 flex-col lg:flex-row">
@@ -127,6 +141,10 @@ export default function ProjectPage({
             </div>
           )}
 
+          <div class="lg:hidden">
+            <ProjectAbout about={about} variant="inline" />
+          </div>
+
           {related.length > 0 && (
             <section class="flex flex-col gap-2.5">
               <h2 class="text-base font-bold text-fg">پروژه‌های مرتبط</h2>
@@ -169,7 +187,22 @@ export default function ProjectPage({
         </div>
       </div>
 
-      {aboutOpen && <ProjectAbout about={about} />}
+      {aboutOpen && <ProjectAbout about={about} variant="docked" />}
+
+      {sheetOpen && (
+        <>
+          <div
+            class="fixed inset-0 z-40 bg-transparent lg:hidden"
+            aria-hidden="true"
+            onClick={() => setSheetOpen(false)}
+          />
+          <ProjectAbout
+            about={about}
+            variant="sheet"
+            onClose={() => setSheetOpen(false)}
+          />
+        </>
+      )}
     </div>
   );
 }
