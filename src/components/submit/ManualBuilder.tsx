@@ -5,18 +5,24 @@ import GithubMark from '../icons/GithubMark';
 import ProjectCard from '../explorer/ProjectCard';
 import { buildIssueUrl, isIssueUrlTooLong } from '../../lib/submit';
 import {
+  applyGitHubAutofill,
+  autofillFieldLabels,
   builderFileName,
   buildPreviewProject,
   clearBuilderDraft,
   createEmptyBuilderState,
   createEmptyInstallRow,
   createEmptyLinkRow,
+  fetchGitHubRepoInfo,
   findDuplicateRepo,
   hasBuilderContent,
   loadBuilderDraft,
+  parseGitHubRepo,
   saveBuilderDraft,
+  slugifyName,
   toggleArrayValue,
   validateBuilderState,
+  type AutofillField,
   type BuilderState,
   type ExistingProjectRef,
   type FieldIssue,
@@ -44,6 +50,10 @@ import {
   type Taxonomy,
   type WorksInIran,
 } from '../../lib/types';
+
+type AutofillStatus =
+  | { kind: 'success'; fields: AutofillField[] }
+  | { kind: 'failure' };
 
 interface Props {
   /** PUBLIC_REPO_URL from build env; null hides the GitHub Issue action. */
@@ -142,6 +152,9 @@ export default function ManualBuilder({
   const [state, setState] = useState<BuilderState>(createEmptyBuilderState);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [hydrated, setHydrated] = useState(false);
+  const [autofill, setAutofill] = useState<AutofillStatus | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const sectionRefs = useRef<Record<string, HTMLDetailsElement | null>>({});
   const installAdvancedRefs = useRef<Record<number, HTMLDetailsElement | null>>({});
@@ -157,6 +170,46 @@ export default function ManualBuilder({
     if (hasBuilderContent(state)) saveBuilderDraft(state);
     else clearBuilderDraft();
   }, [state, hydrated]);
+
+  // Fill only empty name/license/website from a pasted GitHub repo link.
+  useEffect(() => {
+    setAutofill(null);
+    if (!hydrated) return;
+    const repoInput = state.repo;
+    const repoRef = parseGitHubRepo(repoInput);
+    if (!repoRef) return;
+
+    const repoKey = `${repoRef.owner.toLowerCase()}/${repoRef.repo.toLowerCase()}`;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      const info = await fetchGitHubRepoInfo(repoInput, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+
+      const current = stateRef.current;
+      const currentRef = parseGitHubRepo(current.repo);
+      const currentKey = currentRef
+        ? `${currentRef.owner.toLowerCase()}/${currentRef.repo.toLowerCase()}`
+        : '';
+      if (currentKey !== repoKey) return;
+
+      if (!info) {
+        setAutofill({ kind: 'failure' });
+        return;
+      }
+      const applied = applyGitHubAutofill(current, info, { licenseOptions });
+      if (applied.filled.length > 0) {
+        setState(applied.state);
+        setAutofill({ kind: 'success', fields: applied.filled });
+      }
+    }, 450);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [state.repo, hydrated]);
 
   const topicLabels = useMemo(() => taxonomyGroupLabels(taxonomy, 'topics'), [taxonomy]);
   const platformLabels = useMemo(
@@ -194,18 +247,24 @@ export default function ManualBuilder({
     value,
     label: platformLabels[value] ?? value,
   }));
-  const persianSupportOptions = persianSupportValues.map((value) => ({
-    value,
-    label: persianSupportLabels[value] ?? value,
-  }));
-  const worksInIranOptions = worksInIranValues.map((value) => ({
-    value,
-    label: worksInIranLabels[value] ?? value,
-  }));
-  const iranLinkOptions = iranLinkValues.map((value) => ({
-    value,
-    label: iranLinkLabels[value] ?? value,
-  }));
+  const persianSupportOptions = persianSupportValues
+    .filter((value) => value !== 'unknown')
+    .map((value) => ({
+      value,
+      label: persianSupportLabels[value] ?? value,
+    }));
+  const worksInIranOptions = worksInIranValues
+    .filter((value) => value !== 'unknown')
+    .map((value) => ({
+      value,
+      label: worksInIranLabels[value] ?? value,
+    }));
+  const iranLinkOptions = iranLinkValues
+    .filter((value) => value !== 'unknown')
+    .map((value) => ({
+      value,
+      label: iranLinkLabels[value] ?? value,
+    }));
 
   const validation = useMemo(
     () => validateBuilderState(state, { packageManagers }),
@@ -230,14 +289,9 @@ export default function ManualBuilder({
     validation.valid && issueUrl !== null && !issueTooLong ? issueUrl : null;
 
   const hasAnyContent = hasBuilderContent(state);
+  const needsSlugField =
+    state.name.trim() !== '' && slugifyName(state.name) === '';
   const slugPath = `src/content/projects/${validation.slug || '…'}.yml`;
-  const slugHint = state.slugEdited
-    ? ''
-    : validation.slug
-      ? 'از نام پروژه ساخته شده؛ می‌توانی ویرایش کنی.'
-      : state.name.trim()
-        ? 'نام فارسی خودکار به انگلیسی تبدیل نمی‌شود؛ اسلاگ انگلیسی را وارد کن.'
-        : 'برای نام لاتین خودکار ساخته می‌شود؛ برای نام فارسی خودت وارد کن.';
 
   const errorText = (key: string): string | undefined =>
     touched[key] ? validation.errors[key] : undefined;
@@ -315,6 +369,7 @@ export default function ManualBuilder({
   const clearAll = () => {
     setState(createEmptyBuilderState());
     setTouched({});
+    setAutofill(null);
     clearBuilderDraft();
   };
 
@@ -345,64 +400,6 @@ export default function ManualBuilder({
     <div class="grid w-full gap-6 lg:grid-cols-5">
       <div class="flex min-w-0 flex-col gap-6 lg:col-span-3">
         <div class="flex flex-col gap-5">
-          <div id={fieldDomId('name')} class="flex flex-col gap-1.5">
-            <label for="builder-name" class="text-sm font-bold text-fg">
-              نام پروژه
-            </label>
-            <input
-              id="builder-name"
-              type="text"
-              class={`input ${errorText('name') ? 'border-danger' : ''}`}
-              dir="auto"
-              placeholder="نام پروژه"
-              value={state.name}
-              onInput={(event) =>
-                setState((previous) => ({
-                  ...previous,
-                  name: (event.target as HTMLInputElement).value,
-                }))
-              }
-              onBlur={() => markTouched('name')}
-              aria-invalid={errorText('name') ? 'true' : undefined}
-              aria-describedby={errorText('name') ? errorDomId('name') : undefined}
-            />
-            {errorText('name') && (
-              <p id={errorDomId('name')} class="text-xs text-danger">
-                {errorText('name')}
-              </p>
-            )}
-          </div>
-
-          <div id={fieldDomId('summary')} class="flex flex-col gap-1.5">
-            <label for="builder-summary" class="text-sm font-bold text-fg">
-              خلاصهٔ فارسی
-            </label>
-            <textarea
-              id="builder-summary"
-              rows={3}
-              class={`input resize-y ${errorText('summary') ? 'border-danger' : ''}`}
-              dir="auto"
-              placeholder="یک یا دو جملهٔ واقعی دربارهٔ پروژه"
-              value={state.summary}
-              onInput={(event) =>
-                setState((previous) => ({
-                  ...previous,
-                  summary: (event.target as HTMLTextAreaElement).value,
-                }))
-              }
-              onBlur={() => markTouched('summary')}
-              aria-invalid={errorText('summary') ? 'true' : undefined}
-              aria-describedby={
-                errorText('summary') ? errorDomId('summary') : undefined
-              }
-            />
-            {errorText('summary') && (
-              <p id={errorDomId('summary')} class="text-xs text-danger">
-                {errorText('summary')}
-              </p>
-            )}
-          </div>
-
           <div id={fieldDomId('repo')} class="flex flex-col gap-1.5">
             <label for="builder-repo" class="text-sm font-bold text-fg">
               لینک مخزن پروژه
@@ -446,8 +443,72 @@ export default function ManualBuilder({
                 </span>
               </p>
             )}
+            {autofill && (
+              <p
+                role="status"
+                class={`flex items-start gap-1.5 text-xs ${
+                  autofill.kind === 'failure' ? 'text-warning' : 'text-fg-muted'
+                }`}
+              >
+                {autofill.kind === 'failure' ? (
+                  <>
+                    <TriangleAlert
+                      size={14}
+                      strokeWidth={1.75}
+                      class="mt-0.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      دریافت اطلاعات مخزن ممکن نشد؛ فیلدها را دستی پر کن.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Check
+                      size={14}
+                      strokeWidth={1.75}
+                      class="mt-0.5 shrink-0 text-accent-text"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      از گیت‌هاب پر شد:{' '}
+                      {autofill.fields
+                        .map((field) => autofillFieldLabels[field])
+                        .join('، ')}
+                    </span>
+                  </>
+                )}
+              </p>
+            )}
           </div>
-
+          <div id={fieldDomId('name')} class="flex flex-col gap-1.5">
+            <label for="builder-name" class="text-sm font-bold text-fg">
+              نام پروژه
+            </label>
+            <input
+              id="builder-name"
+              type="text"
+              class={`input ${errorText('name') ? 'border-danger' : ''}`}
+              dir="auto"
+              placeholder="نام پروژه"
+              value={state.name}
+              onInput={(event) =>
+                setState((previous) => ({
+                  ...previous,
+                  name: (event.target as HTMLInputElement).value,
+                }))
+              }
+              onBlur={() => markTouched('name')}
+              aria-invalid={errorText('name') ? 'true' : undefined}
+              aria-describedby={errorText('name') ? errorDomId('name') : undefined}
+            />
+            {errorText('name') && (
+              <p id={errorDomId('name')} class="text-xs text-danger">
+                {errorText('name')}
+              </p>
+            )}
+          </div>
+          {needsSlugField && (
           <div id={fieldDomId('slug')} class="flex flex-col gap-1.5">
             <label for="builder-slug" class="text-sm font-bold text-fg">
               نام فایل (اسلاگ)
@@ -463,7 +524,6 @@ export default function ManualBuilder({
                 setState((previous) => ({
                   ...previous,
                   slug: (event.target as HTMLInputElement).value,
-                  slugEdited: true,
                 }))
               }
               onBlur={() => markTouched('slug')}
@@ -475,14 +535,46 @@ export default function ManualBuilder({
             <p class="text-xs text-fg-muted">
               مسیر فایل: <bdi dir="ltr" class="font-mono">{slugPath}</bdi>
             </p>
-            {slugHint && <p class="text-xs text-fg-muted">{slugHint}</p>}
+            <p class="text-xs text-fg-muted">
+              نام فارسی خودکار به انگلیسی تبدیل نمی‌شود؛ نام فایل انگلیسی را
+              وارد کن.
+            </p>
             {errorText('slug') && (
               <p id={errorDomId('slug')} class="text-xs text-danger">
                 {errorText('slug')}
               </p>
             )}
           </div>
-
+          )}
+          <div id={fieldDomId('summary')} class="flex flex-col gap-1.5">
+            <label for="builder-summary" class="text-sm font-bold text-fg">
+              خلاصهٔ فارسی
+            </label>
+            <textarea
+              id="builder-summary"
+              rows={3}
+              class={`input resize-y ${errorText('summary') ? 'border-danger' : ''}`}
+              dir="auto"
+              placeholder="یک یا دو جملهٔ واقعی دربارهٔ پروژه"
+              value={state.summary}
+              onInput={(event) =>
+                setState((previous) => ({
+                  ...previous,
+                  summary: (event.target as HTMLTextAreaElement).value,
+                }))
+              }
+              onBlur={() => markTouched('summary')}
+              aria-invalid={errorText('summary') ? 'true' : undefined}
+              aria-describedby={
+                errorText('summary') ? errorDomId('summary') : undefined
+              }
+            />
+            {errorText('summary') && (
+              <p id={errorDomId('summary')} class="text-xs text-danger">
+                {errorText('summary')}
+              </p>
+            )}
+          </div>
           <fieldset
             id={fieldDomId('topics')}
             class="flex min-w-0 flex-col gap-2 border-0 p-0"
@@ -537,285 +629,18 @@ export default function ManualBuilder({
               </p>
             )}
           </fieldset>
-
-          <fieldset
-            id={fieldDomId('license')}
-            class="flex min-w-0 flex-col gap-2 border-0 p-0"
-          >
-            <legend class="mb-1 p-0 text-sm font-bold text-fg">مجوز</legend>
-            <div class="flex flex-wrap gap-1.5">
-              {licenseOptions.map((license) => {
-                const selected =
-                  !state.licenseOtherActive && state.license === license;
-                return (
-                  <button
-                    key={license}
-                    type="button"
-                    class={chipClass(selected)}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setState((previous) => ({
-                        ...previous,
-                        license,
-                        licenseOtherActive: false,
-                      }));
-                      markTouched('license');
-                    }}
-                  >
-                    {selected && (
-                      <Check size={12} strokeWidth={1.75} aria-hidden="true" />
-                    )}
-                    <span dir="ltr" class="font-mono">
-                      {license}
-                    </span>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                class={chipClass(state.licenseOtherActive)}
-                aria-pressed={state.licenseOtherActive}
-                onClick={() => {
-                  setState((previous) => ({
-                    ...previous,
-                    licenseOtherActive: true,
-                  }));
-                  markTouched('license');
-                }}
-              >
-                {state.licenseOtherActive && (
-                  <Check size={12} strokeWidth={1.75} aria-hidden="true" />
-                )}
-                <span>مجوز دیگر</span>
-              </button>
-            </div>
-            {state.licenseOtherActive && (
-              <input
-                type="text"
-                class={`input font-mono ${
-                  errorText('license') ? 'border-danger' : ''
-                }`}
-                dir="ltr"
-                placeholder="مثلاً MIT"
-                value={state.licenseOther}
-                onInput={(event) =>
-                  setState((previous) => ({
-                    ...previous,
-                    licenseOther: (event.target as HTMLInputElement).value,
-                    licenseOtherActive: true,
-                  }))
-                }
-                onBlur={() => markTouched('license')}
-                aria-invalid={errorText('license') ? 'true' : undefined}
-                aria-describedby={
-                  errorText('license') ? errorDomId('license') : undefined
-                }
-              />
-            )}
-            {errorText('license') && (
-              <p id={errorDomId('license')} class="text-xs text-danger">
-                {errorText('license')}
-              </p>
-            )}
-          </fieldset>
-
-          <fieldset
-            id={fieldDomId('platforms')}
-            class="flex min-w-0 flex-col gap-2 border-0 p-0"
-          >
-            <legend class="mb-1 p-0 text-sm font-bold text-fg">پلتفرم‌ها</legend>
-            <div class="flex flex-wrap gap-1.5">
-              {platformOptions.map((option) => {
-                const selected = state.platforms.includes(
-                  option.value as Platform,
-                );
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    class={chipClass(selected)}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setState((previous) => ({
-                        ...previous,
-                        platforms: toggleArrayValue(
-                          previous.platforms,
-                          option.value as Platform,
-                        ),
-                      }));
-                      markTouched('platforms');
-                    }}
-                  >
-                    {selected && (
-                      <Check size={12} strokeWidth={1.75} aria-hidden="true" />
-                    )}
-                    <span dir="auto">{option.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {errorText('platforms') && (
-              <p id={errorDomId('platforms')} class="text-xs text-danger">
-                {errorText('platforms')}
-              </p>
-            )}
-          </fieldset>
-
-          <SingleChoiceField
-            fieldKey="persian_support"
-            legend="پشتیبانی فارسی"
-            options={persianSupportOptions}
-            value={state.persianSupport}
-            error={errorText('persian_support')}
-            onChange={(value) => {
-              setState((previous) => ({
-                ...previous,
-                persianSupport: value as PersianSupport,
-              }));
-              markTouched('persian_support');
-            }}
-          />
-          <SingleChoiceField
-            fieldKey="works_in_iran"
-            legend="کارکرد در ایران"
-            options={worksInIranOptions}
-            value={state.worksInIran}
-            error={errorText('works_in_iran')}
-            onChange={(value) => {
-              setState((previous) => ({
-                ...previous,
-                worksInIran: value as WorksInIran,
-              }));
-              markTouched('works_in_iran');
-            }}
-          />
-          <SingleChoiceField
-            fieldKey="iran_link"
-            legend="ارتباط با ایران"
-            options={iranLinkOptions}
-            value={state.iranLink}
-            error={errorText('iran_link')}
-            onChange={(value) => {
-              setState((previous) => ({
-                ...previous,
-                iranLink: value as IranLink,
-              }));
-              markTouched('iran_link');
-            }}
-          />
         </div>
 
-        <div class="flex flex-col gap-4">
-          <details
-            ref={(element) => {
-              sectionRefs.current.extras = element;
-            }}
-            class="border-t border-border pt-4"
-          >
-            <summary class="cursor-pointer select-none text-sm font-bold text-fg">
-              محیط‌ها و جایگزین‌ها
-            </summary>
-            <div class="mt-4 flex flex-col gap-4">
-              <fieldset
-                id={fieldDomId('interfaces')}
-                class="flex min-w-0 flex-col gap-2 border-0 p-0"
-              >
-                <legend class="mb-1 p-0 text-xs text-fg-muted">محیط‌ها</legend>
-                <div class="flex flex-wrap gap-1.5">
-                  {interfaceValues.map((value) => {
-                    const selected = state.interfaces.includes(
-                      value as Interface,
-                    );
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        class={chipClass(selected)}
-                        aria-pressed={selected}
-                        onClick={() => {
-                          setState((previous) => ({
-                            ...previous,
-                            interfaces: toggleArrayValue(
-                              previous.interfaces,
-                              value as Interface,
-                            ),
-                          }));
-                          markTouched('interfaces');
-                        }}
-                      >
-                        {selected && (
-                          <Check
-                            size={12}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span dir="auto">{interfaceLabels[value]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {errorText('interfaces') && (
-                  <p id={errorDomId('interfaces')} class="text-xs text-danger">
-                    {errorText('interfaces')}
-                  </p>
-                )}
-              </fieldset>
-
-              <div id={fieldDomId('alternative_to')} class="flex flex-col gap-1.5">
-                <label for="builder-alternatives" class="text-xs text-fg-muted">
-                  جایگزین برای
-                </label>
-                <input
-                  id="builder-alternatives"
-                  type="text"
-                  class={`input ${
-                    errorText('alternative_to') ? 'border-danger' : ''
-                  }`}
-                  dir="auto"
-                  placeholder="Evernote, Notion"
-                  value={state.alternatives}
-                  onInput={(event) =>
-                    setState((previous) => ({
-                      ...previous,
-                      alternatives: (event.target as HTMLInputElement).value,
-                    }))
-                  }
-                  onBlur={() => markTouched('alternative_to')}
-                  aria-invalid={
-                    errorText('alternative_to') ? 'true' : undefined
-                  }
-                  aria-describedby={
-                    errorText('alternative_to')
-                      ? errorDomId('alternative_to')
-                      : undefined
-                  }
-                />
-                <p class="text-xs text-fg-muted">نام‌ها را با ویرگول جدا کن.</p>
-                {errorText('alternative_to') && (
-                  <p id={errorDomId('alternative_to')} class="text-xs text-danger">
-                    {errorText('alternative_to')}
-                  </p>
-                )}
-              </div>
-            </div>
-          </details>
-
-          <details
-            ref={(element) => {
-              sectionRefs.current.installs = element;
-            }}
-            class="border-t border-border pt-4"
-          >
-            <summary class="cursor-pointer select-none text-sm font-bold text-fg">
-              دستورهای نصب{' '}
-              {state.installs.length > 0 && (
-                <span class="font-mono text-xs text-fg-muted">
-                  ({toPersianDigits(state.installs.length)})
-                </span>
-              )}
-            </summary>
-            <div class="mt-4 flex flex-col gap-4">
+        <div class="flex flex-col gap-4 border-t border-border pt-5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-fg">دستورهای نصب</h2>
+            {state.installs.length > 0 && (
+              <span class="font-mono text-xs text-fg-muted">
+                ({toPersianDigits(state.installs.length)})
+              </span>
+            )}
+          </div>
+          <div class="flex flex-col gap-4">
               {state.installs.length === 0 && (
                 <p class="text-xs text-fg-muted">
                   هنوز دستور نصبی اضافه نشده است.
@@ -1272,24 +1097,292 @@ export default function ManualBuilder({
                 <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
                 <span>افزودن دستور نصب</span>
               </button>
-            </div>
-          </details>
-
+          </div>
+        </div>
+        <div class="flex flex-col gap-4">
           <details
             ref={(element) => {
-              sectionRefs.current.links = element;
+              sectionRefs.current.extras = element;
             }}
             class="border-t border-border pt-4"
           >
             <summary class="cursor-pointer select-none text-sm font-bold text-fg">
+              بیشتر
+            </summary>
+            <div class="mt-4 flex flex-col gap-6">
+          <fieldset
+            id={fieldDomId('license')}
+            class="flex min-w-0 flex-col gap-2 border-0 p-0"
+          >
+            <legend class="mb-1 p-0 text-sm font-bold text-fg">مجوز</legend>
+            <div class="flex flex-wrap gap-1.5">
+              {licenseOptions.map((license) => {
+                const selected =
+                  !state.licenseOtherActive && state.license === license;
+                return (
+                  <button
+                    key={license}
+                    type="button"
+                    class={chipClass(selected)}
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setState((previous) => {
+                        const wasSelected =
+                          !previous.licenseOtherActive &&
+                          previous.license === license;
+                        return {
+                          ...previous,
+                          license: wasSelected ? '' : license,
+                          licenseOtherActive: false,
+                        };
+                      });
+                      markTouched('license');
+                    }}
+                  >
+                    {selected && (
+                      <Check size={12} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                    <span dir="ltr" class="font-mono">
+                      {license}
+                    </span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                class={chipClass(state.licenseOtherActive)}
+                aria-pressed={state.licenseOtherActive}
+                onClick={() => {
+                  setState((previous) => ({
+                    ...previous,
+                    licenseOtherActive: !previous.licenseOtherActive,
+                  }));
+                  markTouched('license');
+                }}
+              >
+                {state.licenseOtherActive && (
+                  <Check size={12} strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span>مجوز دیگر</span>
+              </button>
+            </div>
+            {state.licenseOtherActive && (
+              <input
+                type="text"
+                class={`input font-mono ${
+                  errorText('license') ? 'border-danger' : ''
+                }`}
+                dir="ltr"
+                placeholder="مثلاً MIT"
+                value={state.licenseOther}
+                onInput={(event) =>
+                  setState((previous) => ({
+                    ...previous,
+                    licenseOther: (event.target as HTMLInputElement).value,
+                    licenseOtherActive: true,
+                  }))
+                }
+                onBlur={() => markTouched('license')}
+                aria-invalid={errorText('license') ? 'true' : undefined}
+                aria-describedby={
+                  errorText('license') ? errorDomId('license') : undefined
+                }
+              />
+            )}
+            {errorText('license') && (
+              <p id={errorDomId('license')} class="text-xs text-danger">
+                {errorText('license')}
+              </p>
+            )}
+          </fieldset>
+          <fieldset
+            id={fieldDomId('platforms')}
+            class="flex min-w-0 flex-col gap-2 border-0 p-0"
+          >
+            <legend class="mb-1 p-0 text-sm font-bold text-fg">پلتفرم‌ها</legend>
+            <div class="flex flex-wrap gap-1.5">
+              {platformOptions.map((option) => {
+                const selected = state.platforms.includes(
+                  option.value as Platform,
+                );
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    class={chipClass(selected)}
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setState((previous) => ({
+                        ...previous,
+                        platforms: toggleArrayValue(
+                          previous.platforms,
+                          option.value as Platform,
+                        ),
+                      }));
+                      markTouched('platforms');
+                    }}
+                  >
+                    {selected && (
+                      <Check size={12} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                    <span dir="auto">{option.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {errorText('platforms') && (
+              <p id={errorDomId('platforms')} class="text-xs text-danger">
+                {errorText('platforms')}
+              </p>
+            )}
+          </fieldset>
+              <div class="flex flex-col gap-4">
+          <SingleChoiceField
+            fieldKey="persian_support"
+            legend="پشتیبانی فارسی"
+            options={persianSupportOptions}
+            value={state.persianSupport}
+            error={errorText('persian_support')}
+            onChange={(value) => {
+              setState((previous) => ({
+                ...previous,
+                persianSupport:
+                  previous.persianSupport === value
+                    ? 'unknown'
+                    : (value as PersianSupport),
+              }));
+              markTouched('persian_support');
+            }}
+          />
+          <SingleChoiceField
+            fieldKey="works_in_iran"
+            legend="کارکرد در ایران"
+            options={worksInIranOptions}
+            value={state.worksInIran}
+            error={errorText('works_in_iran')}
+            onChange={(value) => {
+              setState((previous) => ({
+                ...previous,
+                worksInIran:
+                  previous.worksInIran === value
+                    ? 'unknown'
+                    : (value as WorksInIran),
+              }));
+              markTouched('works_in_iran');
+            }}
+          />
+          <SingleChoiceField
+            fieldKey="iran_link"
+            legend="ارتباط با ایران"
+            options={iranLinkOptions}
+            value={state.iranLink}
+            error={errorText('iran_link')}
+            onChange={(value) => {
+              setState((previous) => ({
+                ...previous,
+                iranLink:
+                  previous.iranLink === value
+                    ? 'unknown'
+                    : (value as IranLink),
+              }));
+              markTouched('iran_link');
+            }}
+          />
+              </div>
+              <div class="flex flex-col gap-4 border-t border-border pt-4">
+              <fieldset
+                id={fieldDomId('interfaces')}
+                class="flex min-w-0 flex-col gap-2 border-0 p-0"
+              >
+                <legend class="mb-1 p-0 text-xs text-fg-muted">محیط‌ها</legend>
+                <div class="flex flex-wrap gap-1.5">
+                  {interfaceValues.map((value) => {
+                    const selected = state.interfaces.includes(
+                      value as Interface,
+                    );
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        class={chipClass(selected)}
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setState((previous) => ({
+                            ...previous,
+                            interfaces: toggleArrayValue(
+                              previous.interfaces,
+                              value as Interface,
+                            ),
+                          }));
+                          markTouched('interfaces');
+                        }}
+                      >
+                        {selected && (
+                          <Check
+                            size={12}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span dir="auto">{interfaceLabels[value]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {errorText('interfaces') && (
+                  <p id={errorDomId('interfaces')} class="text-xs text-danger">
+                    {errorText('interfaces')}
+                  </p>
+                )}
+              </fieldset>
+
+              <div id={fieldDomId('alternative_to')} class="flex flex-col gap-1.5">
+                <label for="builder-alternatives" class="text-xs text-fg-muted">
+                  جایگزین برای
+                </label>
+                <input
+                  id="builder-alternatives"
+                  type="text"
+                  class={`input ${
+                    errorText('alternative_to') ? 'border-danger' : ''
+                  }`}
+                  dir="auto"
+                  placeholder="Evernote, Notion"
+                  value={state.alternatives}
+                  onInput={(event) =>
+                    setState((previous) => ({
+                      ...previous,
+                      alternatives: (event.target as HTMLInputElement).value,
+                    }))
+                  }
+                  onBlur={() => markTouched('alternative_to')}
+                  aria-invalid={
+                    errorText('alternative_to') ? 'true' : undefined
+                  }
+                  aria-describedby={
+                    errorText('alternative_to')
+                      ? errorDomId('alternative_to')
+                      : undefined
+                  }
+                />
+                <p class="text-xs text-fg-muted">نام‌ها را با ویرگول جدا کن.</p>
+                {errorText('alternative_to') && (
+                  <p id={errorDomId('alternative_to')} class="text-xs text-danger">
+                    {errorText('alternative_to')}
+                  </p>
+                )}
+              </div>
+              </div>
+          <div class="flex flex-col gap-3 border-t border-border pt-4">
+            <h3 class="text-sm font-bold text-fg">
               پیوندها{' '}
               {state.links.length > 0 && (
                 <span class="font-mono text-xs text-fg-muted">
                   ({toPersianDigits(state.links.length)})
                 </span>
               )}
-            </summary>
-            <div class="mt-4 flex flex-col gap-4">
+            </h3>
+            <div class="flex flex-col gap-4">
               {state.links.length === 0 && (
                 <p class="text-xs text-fg-muted">
                   هنوز پیوندی اضافه نشده است.
@@ -1420,23 +1513,17 @@ export default function ManualBuilder({
                 <span>افزودن پیوند</span>
               </button>
             </div>
-          </details>
-
-          <details
-            ref={(element) => {
-              sectionRefs.current.videos = element;
-            }}
-            class="border-t border-border pt-4"
-          >
-            <summary class="cursor-pointer select-none text-sm font-bold text-fg">
+          </div>
+          <div class="flex flex-col gap-3 border-t border-border pt-4">
+            <h3 class="text-sm font-bold text-fg">
               ویدیوها{' '}
               {state.videos.length > 0 && (
                 <span class="font-mono text-xs text-fg-muted">
                   ({toPersianDigits(state.videos.length)})
                 </span>
               )}
-            </summary>
-            <div class="mt-4 flex flex-col gap-3">
+            </h3>
+            <div class="flex flex-col gap-3">
               {state.videos.length === 0 && (
                 <p class="text-xs text-fg-muted">
                   هنوز ویدیویی اضافه نشده است.
@@ -1530,18 +1617,10 @@ export default function ManualBuilder({
                 <span>افزودن ویدیو</span>
               </button>
             </div>
-          </details>
-
-          <details
-            ref={(element) => {
-              sectionRefs.current.support = element;
-            }}
-            class="border-t border-border pt-4"
-          >
-            <summary class="cursor-pointer select-none text-sm font-bold text-fg">
-              نیاز به حمایت
-            </summary>
-            <div class="mt-4 flex flex-col gap-4">
+          </div>
+          <div class="flex flex-col gap-3 border-t border-border pt-4">
+            <h3 class="text-sm font-bold text-fg">نیاز به حمایت</h3>
+            <div class="flex flex-col gap-4">
               <label class="flex w-fit cursor-pointer items-center gap-2 text-sm text-fg">
                 <input
                   type="checkbox"
@@ -1631,9 +1710,10 @@ export default function ManualBuilder({
                 )}
               </div>
             </div>
+          </div>
+            </div>
           </details>
         </div>
-
         <div class="flex flex-col gap-3 border-t border-border pt-5">
           {!validation.valid && validation.issues.length > 0 && (
             <div class="flex flex-col gap-2">
@@ -1726,7 +1806,6 @@ export default function ManualBuilder({
           )}
         </div>
       </div>
-
       <aside class="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6 lg:col-span-2 lg:self-start">
         <h2 class="text-sm font-bold text-fg">پیش‌نمایش زنده</h2>
         {hasAnyContent ? (
@@ -1738,20 +1817,22 @@ export default function ManualBuilder({
               persianSupportLabels={persianSupportLabels}
               preview
             />
-            <div class="flex flex-col gap-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs text-fg-muted">YAML</span>
+            <details class="border-t border-border pt-3">
+              <summary class="cursor-pointer select-none text-xs text-fg-muted">
+                نمایش YAML
+              </summary>
+              <div class="mt-2 flex flex-col gap-2">
                 <span class="font-mono text-xs text-fg-muted" dir="ltr">
                   {builderFileName(validation.slug)}
                 </span>
+                <pre
+                  dir="ltr"
+                  class="max-h-80 overflow-auto rounded-md border border-border bg-surface-2 p-3 text-start font-mono text-xs text-fg"
+                >
+                  {validation.yaml}
+                </pre>
               </div>
-              <pre
-                dir="ltr"
-                class="max-h-80 overflow-auto rounded-md border border-border bg-surface-2 p-3 text-start font-mono text-xs text-fg"
-              >
-                {validation.yaml}
-              </pre>
-            </div>
+            </details>
           </>
         ) : (
           <p class="rounded-lg border border-border bg-surface px-4 py-6 text-center text-sm text-fg-muted">

@@ -1,6 +1,6 @@
-// Pure helpers for the manual YAML builder on /submit. Form state is the only
-// source: state -> raw object (empty/unselected values omitted) -> YAML, and the
-// same projectSchema used by the content collection validates the raw object.
+// Pure helpers for the simplified manual YAML builder on /submit. Form state
+// is the only source: state -> raw object (empty/unknown values omitted) ->
+// YAML, validated by the same projectSchema used by the content collection.
 // No DOM/Astro imports so Node tests can load it directly.
 
 import { dump } from 'js-yaml';
@@ -47,7 +47,6 @@ export interface LinkRow {
 export interface BuilderState {
   name: string;
   slug: string;
-  slugEdited: boolean;
   summary: string;
   repo: string;
   license: string;
@@ -78,7 +77,7 @@ export interface FieldIssue {
   key: string;
   label: string;
   message: string;
-  section: 'extras' | 'installs' | 'links' | 'videos' | 'support' | null;
+  section: 'extras' | null;
 }
 
 export interface BuilderValidation {
@@ -114,7 +113,6 @@ export function createEmptyBuilderState(): BuilderState {
   return {
     name: '',
     slug: '',
-    slugEdited: false,
     summary: '',
     repo: '',
     license: '',
@@ -153,8 +151,9 @@ export function slugifyName(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** Automatic for Latin names; otherwise the manually entered value is used. */
 export function resolveBuilderSlug(state: BuilderState): string {
-  return state.slugEdited ? state.slug : slugifyName(state.name);
+  return slugifyName(state.name) || state.slug.trim();
 }
 
 /** File-name rule for src/content/projects/<slug>.yml. */
@@ -251,8 +250,8 @@ function buildRaw(state: BuilderState): RawBuildResult {
   if (summary) raw.summary = summary;
   if (repo) raw.repo = repo;
   if (license) raw.license = license;
-  if (state.platforms.length > 0) raw.platforms = [...state.platforms];
-  if (state.interfaces.length > 0) raw.interfaces = [...state.interfaces];
+  if (state.platforms.length > 0) raw.platforms = uniqueStrings(state.platforms);
+  if (state.interfaces.length > 0) raw.interfaces = uniqueStrings(state.interfaces);
 
   const installs = state.installs
     .map((row, index) => ({ row, index }))
@@ -264,7 +263,8 @@ function buildRaw(state: BuilderState): RawBuildResult {
     });
   }
 
-  if (state.topics.length > 0) raw.topics = [...state.topics];
+  const topics = uniqueStrings(state.topics);
+  if (topics.length > 0) raw.topics = topics;
 
   const alternatives = splitAlternatives(state.alternatives);
   if (alternatives.length > 0) raw.alternative_to = alternatives;
@@ -289,21 +289,23 @@ function buildRaw(state: BuilderState): RawBuildResult {
     });
   }
 
-  // These three required enums are always preselected (default: unknown).
-  raw.persian_support = state.persianSupport;
-  raw.works_in_iran = state.worksInIran;
-  raw.iran_link = state.iranLink;
+  // Optional enums: internal defaults are "unknown", never written to YAML.
+  if (state.persianSupport !== 'unknown') raw.persian_support = state.persianSupport;
+  if (state.worksInIran !== 'unknown') raw.works_in_iran = state.worksInIran;
+  if (state.iranLink !== 'unknown') raw.iran_link = state.iranLink;
 
-  if (state.needsSupport) raw.needs_support = true;
-  const supportNote = state.supportNote.trim();
-  if (supportNote) raw.support_note = supportNote;
-  const supportUrl = state.supportUrl.trim();
-  if (supportUrl) raw.support_url = supportUrl;
+  if (state.needsSupport) {
+    raw.needs_support = true;
+    const supportNote = state.supportNote.trim();
+    if (supportNote) raw.support_note = supportNote;
+    const supportUrl = state.supportUrl.trim();
+    if (supportUrl) raw.support_url = supportUrl;
+  }
 
   return { raw, installToState, linkToState, videoToState };
 }
 
-/** Object passed to projectSchema and dumped as YAML; only chosen fields. */
+/** Object passed to projectSchema and dumped as YAML; never empty/unknown. */
 export function buildProjectRaw(state: BuilderState): Record<string, unknown> {
   return buildRaw(state).raw;
 }
@@ -363,16 +365,12 @@ function fieldLabel(key: string): string {
   return topLabels[top] ?? 'فرم';
 }
 
+const VISIBLE_FORM_FIELDS = new Set(['name', 'summary', 'repo', 'topics', 'installs']);
+
 function sectionForField(key: string): FieldIssue['section'] {
   const top = key.split('.')[0];
-  if (top === 'interfaces' || top === 'alternative_to') return 'extras';
-  if (top === 'installs') return 'installs';
-  if (top === 'links') return 'links';
-  if (top === 'videos') return 'videos';
-  if (top === 'needs_support' || top === 'support_note' || top === 'support_url') {
-    return 'support';
-  }
-  return null;
+  if (top === 'slug' || VISIBLE_FORM_FIELDS.has(top)) return null;
+  return 'extras';
 }
 
 function persianIssueMessage(
@@ -393,9 +391,9 @@ function persianIssueMessage(
         ? 'لینک مخزن باید آدرس معتبر با http یا https باشد.'
         : 'لینک مخزن پروژه را وارد کن.';
     case 'license':
-      return 'مجوز پروژه را انتخاب یا وارد کن.';
+      return 'مقدار مجوز معتبر نیست.';
     case 'platforms':
-      return 'حداقل یک پلتفرم انتخاب کن.';
+      return 'پلتفرم‌های انتخاب‌شده معتبر نیستند.';
     case 'topics':
       return 'حداقل یک موضوع انتخاب کن.';
     case 'interfaces':
@@ -403,11 +401,11 @@ function persianIssueMessage(
     case 'alternative_to':
       return 'فهرست جایگزین‌ها معتبر نیست.';
     case 'persian_support':
-      return 'پشتیبانی فارسی را انتخاب کن.';
+      return 'گزینهٔ پشتیبانی فارسی معتبر نیست.';
     case 'works_in_iran':
-      return 'وضعیت کارکرد در ایران را انتخاب کن.';
+      return 'گزینهٔ کارکرد در ایران معتبر نیست.';
     case 'iran_link':
-      return 'ارتباط با ایران را انتخاب کن.';
+      return 'گزینهٔ ارتباط با ایران معتبر نیست.';
     case 'needs_support':
       return 'مقدار نیاز به حمایت معتبر نیست.';
     case 'support_note':
@@ -480,10 +478,10 @@ function persianIssueMessage(
 
 const FIELD_ORDER = [
   'name',
-  'slug',
   'summary',
   'repo',
   'topics',
+  'slug',
   'license',
   'platforms',
   'persian_support',
@@ -623,7 +621,9 @@ export function validateBuilderState(
 ): BuilderValidation {
   const built = buildRaw(state);
   const slug = resolveBuilderSlug(state);
-  const slugError = validateSlug(slug);
+  // A slug only needs to be shown/validated when it cannot be auto-generated
+  // from a Latin name.
+  const slugError = state.name.trim() ? validateSlug(slug) : null;
   const yaml = dumpProjectYaml(built.raw);
 
   return validateWithContext(state, options, {
@@ -664,6 +664,185 @@ export function findDuplicateRepo(
   return (
     existing.find((project) => normalizeRepoUrl(project.repo) === key) ?? null
   );
+}
+
+// ── GitHub repo autofill ──────────────────────────────────────────────────
+
+export interface GitHubRepoRef {
+  owner: string;
+  repo: string;
+}
+
+export type AutofillField = 'name' | 'license' | 'homepage';
+
+/** Persian labels shown in the autofill status note. */
+export const autofillFieldLabels: Record<AutofillField, string> = {
+  name: 'نام',
+  license: 'مجوز',
+  homepage: 'وب‌سایت',
+};
+
+export interface GitHubRepoInfo {
+  name: string | null;
+  license: string | null;
+  homepage: string | null;
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** Parse owner/repository from a github.com URL; null for any other host. */
+export function parseGitHubRepo(input: string): GitHubRepoRef | null {
+  try {
+    const url = new URL(input.trim());
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    if (host !== 'github.com') return null;
+    const segments = url.pathname.split('/').filter(Boolean);
+    if (segments.length < 2) return null;
+    const owner = segments[0];
+    const repo = segments[1].replace(/\.git$/i, '');
+    if (!owner || !repo) return null;
+    return { owner, repo };
+  } catch {
+    return null;
+  }
+}
+
+export function githubRepoApiUrl(input: string): string | null {
+  const ref = parseGitHubRepo(input);
+  if (!ref) return null;
+  return `https://api.github.com/repos/${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}`;
+}
+
+/** Read only the fields the public GitHub repository endpoint provides. */
+export function parseGitHubRepoResponse(data: unknown): GitHubRepoInfo {
+  const empty: GitHubRepoInfo = { name: null, license: null, homepage: null };
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return empty;
+  const source = data as Record<string, unknown>;
+
+  const rawName = typeof source.name === 'string' ? source.name.trim() : '';
+  const name = rawName || null;
+
+  let license: string | null = null;
+  const rawLicense = source.license;
+  if (rawLicense && typeof rawLicense === 'object' && !Array.isArray(rawLicense)) {
+    const spdx = (rawLicense as Record<string, unknown>).spdx_id;
+    if (typeof spdx === 'string') {
+      const trimmed = spdx.trim();
+      if (trimmed && !/^(NOASSERTION|NONE)$/i.test(trimmed)) license = trimmed;
+    }
+  }
+
+  const rawHomepage = typeof source.homepage === 'string' ? source.homepage.trim() : '';
+  const homepage = rawHomepage && isHttpUrl(rawHomepage) ? rawHomepage : null;
+
+  return { name, license, homepage };
+}
+
+/**
+ * Fill only empty fields from the GitHub API response: name, license and the
+ * website link (homepage). Existing user input and platforms are untouched.
+ */
+export function applyGitHubAutofill(
+  state: BuilderState,
+  info: GitHubRepoInfo,
+  options: { licenseOptions?: readonly string[] } = {},
+): { state: BuilderState; filled: AutofillField[] } {
+  const filled: AutofillField[] = [];
+  const next: BuilderState = {
+    ...state,
+    links: state.links.map((row) => ({ ...row })),
+  };
+
+  if (!next.name.trim() && info.name) {
+    next.name = info.name;
+    filled.push('name');
+  }
+
+  if (!effectiveLicense(next) && info.license) {
+    const license = info.license.trim();
+    if (license) {
+      const known = options.licenseOptions ?? [];
+      if (known.includes(license)) {
+        next.license = license;
+        next.licenseOtherActive = false;
+      } else {
+        next.licenseOtherActive = true;
+        next.licenseOther = license;
+        next.license = '';
+      }
+      filled.push('license');
+    }
+  }
+
+  if (info.homepage) {
+    const hasWebsite = next.links.some(
+      (row) => row.type === 'website' && row.url.trim() !== '',
+    );
+    if (!hasWebsite) {
+      const blankIndex = next.links.findIndex(
+        (row) => row.type === 'website' && row.url.trim() === '',
+      );
+      if (blankIndex >= 0) {
+        next.links[blankIndex] = { ...next.links[blankIndex], url: info.homepage };
+      } else {
+        next.links = [...next.links, { type: 'website', url: info.homepage }];
+      }
+      filled.push('homepage');
+    }
+  }
+
+  return { state: filled.length > 0 ? next : state, filled };
+}
+
+export interface GitHubFetchResponse {
+  ok: boolean;
+  json(): Promise<unknown>;
+}
+
+export type GitHubFetch = (
+  input: string,
+  init?: { signal?: AbortSignal; headers?: Record<string, string> },
+) => Promise<GitHubFetchResponse>;
+
+export interface FetchGitHubOptions {
+  signal?: AbortSignal;
+  /** Injectable fetch for tests; defaults to the global fetch. */
+  fetchImpl?: GitHubFetch;
+}
+
+/**
+ * Fetch public GitHub repository facts. Returns null for non-GitHub URLs,
+ * network/rate-limit failures or malformed responses; the form stays usable.
+ */
+export async function fetchGitHubRepoInfo(
+  input: string,
+  options: FetchGitHubOptions = {},
+): Promise<GitHubRepoInfo | null> {
+  const apiUrl = githubRepoApiUrl(input);
+  if (!apiUrl) return null;
+  const fetchImpl =
+    options.fetchImpl ??
+    (typeof fetch === 'function' ? (fetch as unknown as GitHubFetch) : null);
+  if (!fetchImpl) return null;
+
+  try {
+    const response = await fetchImpl(apiUrl, {
+      signal: options.signal,
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (!response.ok) return null;
+    return parseGitHubRepoResponse(await response.json());
+  } catch {
+    return null;
+  }
 }
 
 /** Lightweight project object for the real ProjectCard live preview. */
@@ -717,8 +896,12 @@ export function buildPreviewProject(state: BuilderState, slug: string): Project 
     works_in_iran: state.worksInIran,
     iran_link: state.iranLink,
     needs_support: state.needsSupport,
-    ...(state.supportNote.trim() ? { support_note: state.supportNote.trim() } : {}),
-    ...(state.supportUrl.trim() ? { support_url: state.supportUrl.trim() } : {}),
+    ...(state.needsSupport && state.supportNote.trim()
+      ? { support_note: state.supportNote.trim() }
+      : {}),
+    ...(state.needsSupport && state.supportUrl.trim()
+      ? { support_url: state.supportUrl.trim() }
+      : {}),
   };
 }
 
@@ -811,7 +994,6 @@ export function parseBuilderState(raw: string | null): BuilderState | null {
   return {
     name: asString(source.name),
     slug: asString(source.slug),
-    slugEdited: asBoolean(source.slugEdited),
     summary: asString(source.summary),
     repo: asString(source.repo),
     license: asString(source.license),
@@ -851,7 +1033,7 @@ export function serializeBuilderState(state: BuilderState): string {
 export function hasBuilderContent(state: BuilderState): boolean {
   return Boolean(
     state.name.trim() ||
-      (state.slugEdited && state.slug.trim()) ||
+      state.slug.trim() ||
       state.summary.trim() ||
       state.repo.trim() ||
       state.license.trim() ||

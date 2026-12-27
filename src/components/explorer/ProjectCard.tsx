@@ -38,7 +38,9 @@ export default function ProjectCard({
   const website = findProjectLink(project.links, 'website');
   const installMethods = project.package_managers.filter((method) => method.trim());
   const persianSupportLabel =
-    persianSupportLabels[project.persian_support] ?? project.persian_support;
+    project.persian_support !== 'unknown'
+      ? persianSupportLabels[project.persian_support] ?? project.persian_support
+      : null;
   const hasName = project.name.trim().length > 0;
   const hasSummary = project.summary.trim().length > 0;
   const hasFooter = Boolean(
@@ -60,14 +62,18 @@ export default function ProjectCard({
         surface2: false,
         dir: 'auto' as const,
       })),
-    {
-      key: `persian:${project.persian_support}`,
-      label: `پشتیبانی فارسی: ${persianSupportLabel}`,
-      href: resolveTagHref(taxonomy, 'persian-support', project.persian_support),
-      mono: false,
-      surface2: false,
-      dir: 'auto' as const,
-    },
+    ...(persianSupportLabel
+      ? [
+          {
+            key: `persian:${project.persian_support}`,
+            label: `پشتیبانی فارسی: ${persianSupportLabel}`,
+            href: resolveTagHref(taxonomy, 'persian-support', project.persian_support),
+            mono: false,
+            surface2: false,
+            dir: 'auto' as const,
+          },
+        ]
+      : []),
     ...(project.license.trim()
       ? [
           {

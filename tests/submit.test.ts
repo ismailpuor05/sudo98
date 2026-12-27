@@ -36,7 +36,7 @@ test('packageManagerIds reads the real taxonomy package-manager ids', () => {
   assert.equal(new Set(packageManagers).size, packageManagers.length);
 });
 
-test('buildAllowedValuesText emits every enum value from the shared constants', () => {
+test('buildAllowedValuesText emits known enum values and never advertises unknown', () => {
   const allowed = buildAllowedValuesText(packageManagers);
 
   for (const value of [
@@ -44,14 +44,15 @@ test('buildAllowedValuesText emits every enum value from the shared constants', 
     ...interfaceValues,
     ...linkTypeValues,
     ...installOsValues,
-    ...persianSupportValues,
-    ...worksInIranValues,
-    ...iranLinkValues,
+    ...persianSupportValues.filter((value) => value !== 'unknown'),
+    ...worksInIranValues.filter((value) => value !== 'unknown'),
+    ...iranLinkValues.filter((value) => value !== 'unknown'),
     ...packageManagers,
   ]) {
     assert.equal(allowed.includes(value), true, `missing allowed value ${value}`);
   }
-  assert.equal(allowed.includes('works_in_iran: "yes" | "no" | unknown'), true);
+  assert.equal(allowed.includes('unknown'), false);
+  assert.equal(allowed.includes('works_in_iran: "yes" | "no"'), true);
 });
 
 test('buildAiPrompt includes the repo, rules, real template and allowed values', () => {
@@ -65,6 +66,7 @@ test('buildAiPrompt includes the repo, rules, real template and allowed values',
   assert.equal(prompt.includes('مجوز'), true);
   assert.equal(prompt.includes('دستورهای نصب'), true);
   assert.equal(prompt.includes('فیلدهای اختیاری'), true);
+  assert.equal(prompt.includes('هرگز unknown یا مقدار خالی ننویس'), true);
   assert.equal(prompt.includes('README'), true);
   assert.equal(prompt.includes('به‌جای حدس زدن'), true);
   assert.equal(prompt.includes(buildAllowedValuesText(packageManagers)), true);

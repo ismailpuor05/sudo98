@@ -88,7 +88,9 @@ function AboutSections({
   about: ProjectAboutData;
   showHeading: boolean;
 }) {
+  const hasLicense = about.license.trim().length > 0;
   const hasFacts =
+    hasLicense ||
     about.stars !== null ||
     about.latestVersion !== null ||
     about.releasedAt !== null ||
@@ -123,24 +125,26 @@ function AboutSections({
       {hasFacts && (
         <section class="border-t border-border p-4">
           <dl class="flex flex-col gap-3 text-sm">
-            <div class="flex items-center justify-between gap-2">
-              <dt class="inline-flex items-center gap-1.5 text-xs text-fg-muted">
-                <Scale size={14} strokeWidth={1.75} aria-hidden="true" />
-                مجوز
-              </dt>
-              <dd class="min-w-0 truncate font-mono text-xs text-fg" dir="ltr">
-                {about.licenseHref ? (
-                  <a
-                    href={about.licenseHref}
-                    class="rounded-sm text-fg-muted underline decoration-border-strong underline-offset-2 transition-colors hover:text-link-hover hover:decoration-link-hover"
-                  >
-                    {about.license}
-                  </a>
-                ) : (
-                  about.license
-                )}
-              </dd>
-            </div>
+            {hasLicense && (
+              <div class="flex items-center justify-between gap-2">
+                <dt class="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+                  <Scale size={14} strokeWidth={1.75} aria-hidden="true" />
+                  مجوز
+                </dt>
+                <dd class="min-w-0 truncate font-mono text-xs text-fg" dir="ltr">
+                  {about.licenseHref ? (
+                    <a
+                      href={about.licenseHref}
+                      class="rounded-sm text-fg-muted underline decoration-border-strong underline-offset-2 transition-colors hover:text-link-hover hover:decoration-link-hover"
+                    >
+                      {about.license}
+                    </a>
+                  ) : (
+                    about.license
+                  )}
+                </dd>
+              </div>
+            )}
 
             {about.stars !== null && (
               <div class="flex items-center justify-between gap-2">

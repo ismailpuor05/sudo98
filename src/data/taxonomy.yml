@@ -119,9 +119,6 @@ groups:
       - id: none
         label: ندارد
         match: { persian_support: [none] }
-      - id: unknown
-        label: نامشخص
-        match: { persian_support: [unknown] }
 
   - id: works-in-iran
     label: کارکرد در ایران
@@ -134,9 +131,6 @@ groups:
       - id: 'no'
         label: خیر
         match: { works_in_iran: ['no'] }
-      - id: unknown
-        label: نامشخص
-        match: { works_in_iran: [unknown] }
 
   - id: iran-link
     label: ارتباط با ایران
@@ -155,9 +149,6 @@ groups:
       - id: general
         label: عمومی
         match: { iran_link: [general] }
-      - id: unknown
-        label: نامشخص
-        match: { iran_link: [unknown] }
 
   - id: alternatives
     label: جایگزین برای

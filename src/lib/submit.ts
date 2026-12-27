@@ -30,8 +30,9 @@ export interface SubmitPromptReference {
 
 /** Allowed enum values, generated from the same constants the schema uses. */
 export function buildAllowedValuesText(packageManagers: readonly string[]): string {
-  const worksInIran = worksInIranValues
-    .map((value) => (value === 'unknown' ? value : JSON.stringify(value)))
+  const known = (values: readonly string[]) => values.filter((value) => value !== 'unknown');
+  const worksInIran = known(worksInIranValues)
+    .map((value) => JSON.stringify(value))
     .join(' | ');
 
   return [
@@ -40,9 +41,9 @@ export function buildAllowedValuesText(packageManagers: readonly string[]): stri
     `links[].type: ${linkTypeValues.join(' | ')}`,
     `installs[].manager: ${packageManagers.join(' | ')}`,
     `installs[].os: ${installOsValues.join(' | ')}`,
-    `persian_support: ${persianSupportValues.join(' | ')}`,
+    `persian_support: ${known(persianSupportValues).join(' | ')}`,
     `works_in_iran: ${worksInIran}`,
-    `iran_link: ${iranLinkValues.join(' | ')}`,
+    `iran_link: ${known(iranLinkValues).join(' | ')}`,
   ].join('\n');
 }
 
@@ -62,7 +63,7 @@ export function buildAiPrompt(repo: string, reference: SubmitPromptReference): s
     '- فقط از حقایقی استفاده کن که در مخزن پروژه یا مستندات رسمی آن پیدا می‌شود.',
     '- خلاصه (summary) را به زبان فارسی بنویس.',
     '- تعداد ستاره، نسخه‌ها، مجوز و دستورهای نصب را هرگز حدس نزن یا نساز.',
-    '- فیلدهای اختیاری را اگر مقدارشان نامشخص است حذف کن.',
+    '- فیلدهای اختیاری را اگر مقدار قطعی‌شان را نمی‌دانی حذف کن؛ هرگز unknown یا مقدار خالی ننویس.',
     '- اگر نتوانستی لینک را باز کنی یا به مخزن دسترسی نداشتی، به‌جای حدس زدن از کاربر README پروژه را بخواه.',
     '- خروجی فقط یک فایل YAML مطابق قالب و مقادیر مجاز زیر باشد.',
     '',

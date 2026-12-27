@@ -221,3 +221,38 @@ test('requires an OS list and a review URL for script installs', () => {
   });
   assert.equal(partialGuide.success, false);
 });
+
+test('optional project fields can be omitted and default internally without visible placeholders', () => {
+  const minimal = {
+    name: 'Minimal',
+    summary: 'خلاصهٔ نمونه',
+    repo: 'https://github.com/example/minimal',
+    topics: ['cli'],
+  };
+  const parsed = projectSchema.parse(minimal);
+
+  assert.equal(parsed.license, '');
+  assert.deepEqual(parsed.platforms, []);
+  assert.deepEqual(parsed.interfaces, []);
+  assert.deepEqual(parsed.installs, []);
+  assert.deepEqual(parsed.links, []);
+  assert.deepEqual(parsed.videos, []);
+  assert.equal(parsed.persian_support, 'unknown');
+  assert.equal(parsed.works_in_iran, 'unknown');
+  assert.equal(parsed.iran_link, 'unknown');
+  assert.equal(parsed.needs_support, false);
+
+  const withUnknown = projectSchema.parse({
+    ...minimal,
+    persian_support: 'unknown',
+    works_in_iran: 'unknown',
+    iran_link: 'unknown',
+    platforms: [],
+  });
+  assert.equal(withUnknown.persian_support, 'unknown');
+  assert.equal(withUnknown.license, '');
+  assert.deepEqual(withUnknown.platforms, []);
+
+  // Omitted optional fields are accepted; blank values still fail validation.
+  assert.equal(projectSchema.safeParse({ ...minimal, license: '' }).success, false);
+});

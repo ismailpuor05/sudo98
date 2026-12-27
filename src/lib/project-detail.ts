@@ -261,7 +261,9 @@ export function buildProjectAbout(
       chipFor(taxonomy, 'alternatives', id, labels.alternatives, base),
     ),
     license: project.license,
-    licenseHref: resolveTagHref(taxonomy, 'license', project.license, base),
+    licenseHref: project.license.trim()
+      ? resolveTagHref(taxonomy, 'license', project.license, base)
+      : null,
     stars: stats?.stars ?? null,
     latestVersion: cleanText(stats?.latest_version),
     releasedAt: cleanText(stats?.released_at),

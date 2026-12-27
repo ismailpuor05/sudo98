@@ -83,7 +83,9 @@ function dynamicNodes(
   for (const project of projects) {
     const valuesForSource: readonly string[] =
       source === 'license' ? [project.license] : project[source];
-    for (const value of valuesForSource) values.add(value);
+    for (const value of valuesForSource) {
+      if (value.trim()) values.add(value);
+    }
   }
 
   return [...values]

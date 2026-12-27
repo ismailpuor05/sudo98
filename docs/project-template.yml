@@ -6,6 +6,11 @@
 # Optional long description: add src/content/projects/<slug>.md (same slug, no
 # frontmatter) with sanitized Markdown. See docs/project-description-example.md.
 
+# Required: name, summary, repo and at least one topic.
+# Optional fields: include only facts you can verify from the repository or
+# official docs. Omit any optional field you do not know; never write
+# `unknown` or empty values.
+#
 # name: Project name
 # summary: One or two factual sentences in Persian.
 # repo: https://github.com/owner/repo
@@ -21,9 +26,9 @@
 # videos:                                  # optional; watch URLs only
 #   - https://www.youtube.com/watch?v=XXXXXXXXXXX
 #   - https://www.aparat.com/v/XXXXXXXXX
-# license: MIT                             # SPDX identifier from the repo
-# platforms: [linux, windows, macos, android, ios, web]
-# interfaces: [cli, tui, gui, web, library, font]
+# license: MIT                             # optional SPDX identifier from the repo
+# platforms: [linux, windows, macos, android, ios, web]   # optional
+# interfaces: [cli, tui, gui, web, library, font]         # optional
 # installs:
 #   - manager: npm                         # npm | yarn | pip | uv | nuget | script | cargo | go | winget | pacman | aur | apt | dnf | f-droid
 #     command: npm install example
@@ -40,9 +45,9 @@
 #     guide_url: https://example.com/docs  # optional; e.g. Docker instructions
 # topics: [persian, nlp]                   # topic ids; add labels in src/data/taxonomy.yml
 # alternative_to: []                       # e.g. [Evernote, Notion]
-# persian_support: unknown                 # full | partial | none | unknown
-# works_in_iran: unknown                   # "yes" | "no" | unknown  (quote yes/no)
-# iran_link: unknown                       # iranian_made | iranian_contributors | serves_iranians | general | unknown
-# needs_support: false
+# persian_support: full                   # optional: full | partial | none
+# works_in_iran: "yes"                    # optional: "yes" | "no" (keep quotes)
+# iran_link: iranian_made                 # optional: iranian_made | iranian_contributors | serves_iranians | general
+# needs_support: true                     # optional; omit when false
 # support_note: Only when needs_support is true: what kind of help is needed?
 # support_url: https://github.com/owner/repo/issues/123   # optional

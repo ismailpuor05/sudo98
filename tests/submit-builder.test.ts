@@ -13,11 +13,16 @@ import {
   createEmptyLinkRow,
   dumpProjectYaml,
   effectiveLicense,
+  fetchGitHubRepoInfo,
   findDuplicateRepo,
+  githubRepoApiUrl,
   hasBuilderContent,
   isIssueUrlTooLong,
   normalizeRepoUrl,
   parseBuilderState,
+  parseGitHubRepo,
+  parseGitHubRepoResponse,
+  applyGitHubAutofill,
   resolveBuilderSlug,
   serializeBuilderState,
   slugifyName,
@@ -52,7 +57,7 @@ function validate(state: BuilderState) {
   return validateBuilderState(state, { packageManagers });
 }
 
-test('builder defaults preselect unknown for the three required enums and emit nothing else', () => {
+test('builder starts with internal unknown defaults but emits no empty or unknown fields', () => {
   const state = createEmptyBuilderState();
 
   assert.equal(state.persianSupport, 'unknown');
@@ -68,37 +73,84 @@ test('builder defaults preselect unknown for the three required enums and emit n
   assert.equal(BUILDER_DRAFT_KEY, 'sudo98-submit-builder');
 
   const raw = buildProjectRaw(state);
-  assert.deepEqual(raw, {
-    persian_support: 'unknown',
-    works_in_iran: 'unknown',
-    iran_link: 'unknown',
-  });
-  assert.equal('interfaces' in raw, false);
-  assert.equal('installs' in raw, false);
-  assert.equal('links' in raw, false);
-  assert.equal('videos' in raw, false);
-  assert.equal('needs_support' in raw, false);
-  assert.equal('alternative_to' in raw, false);
+  assert.deepEqual(raw, {});
+  const yaml = dumpProjectYaml(raw).trim();
+  assert.equal(yaml, '{}');
+  assert.equal(yaml.includes('unknown'), false);
 });
 
-test('empty state validation lists every required field and the slug', () => {
+test('empty state validation only requires name, summary, repo and topics', () => {
   const result = validate(createEmptyBuilderState());
 
   assert.equal(result.valid, false);
   assert.equal(result.data, null);
-  for (const key of [
-    'name',
-    'summary',
-    'repo',
+  assert.deepEqual(Object.keys(result.errors), ['name', 'summary', 'repo', 'topics']);
+  assert.deepEqual(
+    result.issues.map((issue) => issue.key),
+    ['name', 'summary', 'repo', 'topics'],
+  );
+  for (const key of ['license', 'platforms', 'slug', 'persian_support', 'works_in_iran']) {
+    assert.equal(key in result.errors, false, `unexpected error for ${key}`);
+  }
+});
+
+test('optional fields are omitted from YAML and only defaulted internally by the schema', () => {
+  const state = createEmptyBuilderState();
+  state.name = 'Minimal App';
+  state.summary = 'یک ابزار آزمایشی برای بررسی.';
+  state.repo = 'https://github.com/example/minimal-app';
+  state.topics = ['cli'];
+
+  const result = validate(state);
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+  assert.equal(result.slug, 'minimal-app');
+  assert.equal(result.slugError, null);
+
+  const raw = buildProjectRaw(state);
+  assert.deepEqual(raw, {
+    name: 'Minimal App',
+    summary: 'یک ابزار آزمایشی برای بررسی.',
+    repo: 'https://github.com/example/minimal-app',
+    topics: ['cli'],
+  });
+  const yaml = dumpProjectYaml(raw);
+  for (const field of [
     'license',
     'platforms',
-    'topics',
-    'slug',
+    'persian_support',
+    'works_in_iran',
+    'iran_link',
+    'installs',
+    'links',
+    'videos',
+    'interfaces',
+    'alternative_to',
+    'needs_support',
+    'unknown',
   ]) {
-    assert.ok(result.errors[key], `expected an error for ${key}`);
-    assert.ok(result.issues.some((issue) => issue.key === key), `expected issue chip for ${key}`);
+    assert.equal(yaml.includes(field), false, `YAML should omit ${field}`);
   }
-  assert.equal(result.issues[0].key, 'name');
+  assert.ok(result.data);
+  assert.equal(result.data.license, '');
+  assert.deepEqual(result.data.platforms, []);
+  assert.equal(result.data.persian_support, 'unknown');
+  assert.equal(result.data.works_in_iran, 'unknown');
+  assert.equal(result.data.iran_link, 'unknown');
+  assert.deepEqual(result.data.installs, []);
+  assert.deepEqual(result.data.links, []);
+});
+
+test('chosen optional values are emitted, and unknown enum values never are', () => {
+  const state = validState({
+    persianSupport: 'unknown',
+    worksInIran: 'yes',
+    iranLink: 'unknown',
+  });
+  const raw = buildProjectRaw(state);
+
+  assert.equal('persian_support' in raw, false);
+  assert.equal(raw.works_in_iran, 'yes');
+  assert.equal('iran_link' in raw, false);
 });
 
 test('slugifyName only creates slugs for Latin names', () => {
@@ -109,17 +161,23 @@ test('slugifyName only creates slugs for Latin names', () => {
   assert.equal(slugifyName('!!!'), '');
 });
 
-test('builder slug auto-generates for Latin names and respects manual edits', () => {
-  const auto = validState({ name: 'My Cool App', slug: '', slugEdited: false });
+test('builder slug auto-generates for Latin names and uses manual slugs only when needed', () => {
+  const auto = validState({ name: 'My Cool App', slug: '' });
   assert.equal(resolveBuilderSlug(auto), 'my-cool-app');
 
-  const persian = validState({ name: 'ابزار فارسی', slug: '', slugEdited: false });
+  const latinWithStoredSlug = validState({ name: 'My Cool App', slug: 'custom-file' });
+  assert.equal(resolveBuilderSlug(latinWithStoredSlug), 'my-cool-app');
+  assert.equal(validate(latinWithStoredSlug).slug, 'my-cool-app');
+
+  const persian = validState({ name: 'ابزار فارسی', slug: '' });
   assert.equal(resolveBuilderSlug(persian), '');
+  assert.ok(validate(persian).errors.slug);
 
-  const mixed = validState({ name: 'ابزار CLI', slug: '', slugEdited: false });
+  const mixed = validState({ name: 'ابزار CLI', slug: '' });
   assert.equal(resolveBuilderSlug(mixed), '');
+  assert.ok(validate(mixed).errors.slug);
 
-  const manual = validState({ name: 'My Cool App', slug: 'custom-file', slugEdited: true });
+  const manual = validState({ name: 'ابزار فارسی', slug: 'custom-file' });
   assert.equal(resolveBuilderSlug(manual), 'custom-file');
   assert.equal(validate(manual).valid, true);
 
@@ -163,6 +221,8 @@ test('valid state builds YAML from raw chosen values and round-trips through the
   assert.equal(result.yaml.includes('installs'), false);
   assert.equal(result.yaml.includes('links'), false);
   assert.equal(result.yaml.includes('needs_support'), false);
+  assert.equal(result.yaml.includes('unknown'), false);
+  assert.equal('persian_support' in raw, false);
   assert.deepEqual(projectSchema.parse(parsed), result.data);
 });
 
@@ -238,14 +298,18 @@ test('optional rows emit only filled keys and blank rows are ignored', () => {
   assert.equal(raw.needs_support, true);
   assert.equal(raw.support_note, 'کمک برای ترجمه');
   assert.equal(raw.support_url, 'https://example.com/support');
+  assert.equal('persian_support' in raw, false);
+  assert.equal('works_in_iran' in raw, false);
+  assert.equal('iran_link' in raw, false);
+  assert.equal(result.yaml.includes('unknown'), false);
   assert.deepEqual(load(result.yaml), raw);
 });
 
 test('invalid fields map to simple Persian errors with the right state keys', () => {
   const invalid = validState({
+    name: 'ابزار فارسی',
     repo: 'ftp://example.com/repo',
     slug: 'Bad Slug',
-    slugEdited: true,
     installs: [
       {
         ...createEmptyInstallRow(),
@@ -429,7 +493,6 @@ test('duplicate repo normalization matches GitHub URL variants without blocking'
 test('draft serialization round-trips and malformed or partial drafts are safe', () => {
   const state = validState({
     slug: 'custom-slug',
-    slugEdited: true,
     licenseOtherActive: true,
     licenseOther: 'Custom',
     interfaces: ['tui'],
@@ -466,6 +529,30 @@ test('draft serialization round-trips and malformed or partial drafts are safe',
   assert.equal(parseBuilderState('{bad json'), null);
   assert.equal(parseBuilderState('[]'), null);
   assert.equal(parseBuilderState('null'), null);
+
+  const savedGuide = parseBuilderState(
+    JSON.stringify({
+      name: 'App',
+      installs: [
+        {
+          manager: 'script',
+          command: 'run',
+          os: ['linux'],
+          script_url: 'https://example.com/install.sh',
+          tab: 'tab-a',
+          label: 'label',
+          guide_label: 'Guide',
+          guide_url: 'https://example.com/guide',
+        },
+      ],
+    }),
+  );
+  assert.ok(savedGuide);
+  assert.equal(savedGuide.installs[0].scriptUrl, 'https://example.com/install.sh');
+  assert.equal(savedGuide.installs[0].tab, 'tab-a');
+  assert.equal(savedGuide.installs[0].label, 'label');
+  assert.equal(savedGuide.installs[0].guideLabel, 'Guide');
+  assert.equal(savedGuide.installs[0].guideUrl, 'https://example.com/guide');
 
   const partial = parseBuilderState(
     JSON.stringify({
@@ -560,4 +647,171 @@ test('dumpProjectYaml uses block YAML and issue URLs detect the 8 KiB limit', ()
   assert.ok(longIssue);
   assert.equal(longIssue.length > MAX_ISSUE_URL_LENGTH, true);
   assert.equal(isIssueUrlTooLong(longIssue), true);
+});
+
+test('parseGitHubRepo accepts github.com URLs and rejects other hosts or protocols', () => {
+  assert.deepEqual(parseGitHubRepo('https://github.com/Owner/Repo'), {
+    owner: 'Owner',
+    repo: 'Repo',
+  });
+  assert.deepEqual(parseGitHubRepo(' https://www.github.com/Owner/Repo.git/ '), {
+    owner: 'Owner',
+    repo: 'Repo',
+  });
+  assert.deepEqual(parseGitHubRepo('https://github.com/Owner/Repo/tree/main'), {
+    owner: 'Owner',
+    repo: 'Repo',
+  });
+
+  assert.equal(parseGitHubRepo(''), null);
+  assert.equal(parseGitHubRepo('not-a-url'), null);
+  assert.equal(parseGitHubRepo('https://gitlab.com/Owner/Repo'), null);
+  assert.equal(parseGitHubRepo('ftp://github.com/Owner/Repo'), null);
+  assert.equal(parseGitHubRepo('https://github.com/Owner'), null);
+  assert.equal(githubRepoApiUrl('https://github.com/Owner/Repo'), 'https://api.github.com/repos/Owner/Repo');
+  assert.equal(githubRepoApiUrl('https://gitlab.com/Owner/Repo'), null);
+});
+
+test('parseGitHubRepoResponse reads only empty-fillable facts and ignores invalid values', () => {
+  const parsed = parseGitHubRepoResponse({
+    name: '  my-app  ',
+    license: { spdx_id: 'MIT' },
+    homepage: 'https://example.com',
+  });
+  assert.deepEqual(parsed, {
+    name: 'my-app',
+    license: 'MIT',
+    homepage: 'https://example.com',
+  });
+
+  assert.deepEqual(
+    parseGitHubRepoResponse({
+      name: '',
+      license: { spdx_id: 'NOASSERTION' },
+      homepage: 'javascript:alert(1)',
+    }),
+    { name: null, license: null, homepage: null },
+  );
+  assert.deepEqual(
+    parseGitHubRepoResponse({ license: { spdx_id: 'NONE' }, homepage: 'ftp://example.com' }),
+    { name: null, license: null, homepage: null },
+  );
+  assert.deepEqual(parseGitHubRepoResponse(null), {
+    name: null,
+    license: null,
+    homepage: null,
+  });
+});
+
+test('applyGitHubAutofill fills only empty name, license and website fields', () => {
+  const state = validState({
+    name: '',
+    license: '',
+    platforms: [],
+    links: [],
+  });
+  const info = {
+    name: 'fetched-app',
+    license: 'MIT',
+    homepage: 'https://example.com',
+  };
+  const applied = applyGitHubAutofill(state, info, { licenseOptions: ['MIT', 'Apache-2.0'] });
+
+  assert.deepEqual(applied.filled, ['name', 'license', 'homepage']);
+  assert.equal(applied.state.name, 'fetched-app');
+  assert.equal(applied.state.license, 'MIT');
+  assert.equal(applied.state.licenseOtherActive, false);
+  assert.deepEqual(applied.state.platforms, []);
+  assert.deepEqual(applied.state.links, [
+    { type: 'website', url: 'https://example.com' },
+  ]);
+
+  const existing = validState({
+    name: 'Typed Name',
+    license: 'Apache-2.0',
+    platforms: ['linux'],
+    links: [{ type: 'website', url: 'https://typed.example' }],
+  });
+  const untouched = applyGitHubAutofill(existing, info, { licenseOptions: ['MIT'] });
+  assert.deepEqual(untouched.filled, []);
+  assert.equal(untouched.state, existing);
+
+  const blankWebsite = validState({
+    links: [{ type: 'website', url: '' }],
+  });
+  const filledBlank = applyGitHubAutofill(blankWebsite, info, { licenseOptions: ['MIT'] });
+  assert.deepEqual(filledBlank.filled, ['homepage']);
+  assert.deepEqual(filledBlank.state.links, [
+    { type: 'website', url: 'https://example.com' },
+  ]);
+
+  const customLicense = applyGitHubAutofill(
+    validState({ name: 'App', license: '', links: [] }),
+    { name: 'App', license: 'BSD-3-Clause', homepage: null },
+    { licenseOptions: ['MIT'] },
+  );
+  assert.deepEqual(customLicense.filled, ['license']);
+  assert.equal(customLicense.state.license, '');
+  assert.equal(customLicense.state.licenseOtherActive, true);
+  assert.equal(customLicense.state.licenseOther, 'BSD-3-Clause');
+  assert.equal(effectiveLicense(customLicense.state), 'BSD-3-Clause');
+});
+
+test('fetchGitHubRepoInfo returns parsed fields on success and null on failures', async () => {
+  const calls: { url: string; headers?: Record<string, string> }[] = [];
+  const success = await fetchGitHubRepoInfo('https://github.com/Owner/Repo', {
+    fetchImpl: async (url, init) => {
+      calls.push({ url, headers: init?.headers });
+      return {
+        ok: true,
+        async json() {
+          return {
+            name: 'Repo',
+            license: { spdx_id: 'MIT' },
+            homepage: 'https://repo.example',
+          };
+        },
+      };
+    },
+  });
+  assert.deepEqual(success, {
+    name: 'Repo',
+    license: 'MIT',
+    homepage: 'https://repo.example',
+  });
+  assert.deepEqual(calls, [
+    {
+      url: 'https://api.github.com/repos/Owner/Repo',
+      headers: { Accept: 'application/vnd.github+json' },
+    },
+  ]);
+
+  const rateLimited = await fetchGitHubRepoInfo('https://github.com/Owner/Repo', {
+    fetchImpl: async () => ({ ok: false, json: async () => ({}) }),
+  });
+  assert.equal(rateLimited, null);
+
+  const networkError = await fetchGitHubRepoInfo('https://github.com/Owner/Repo', {
+    fetchImpl: async () => {
+      throw new Error('offline');
+    },
+  });
+  assert.equal(networkError, null);
+
+  const badJson = await fetchGitHubRepoInfo('https://github.com/Owner/Repo', {
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => {
+        throw new Error('bad json');
+      },
+    }),
+  });
+  assert.equal(badJson, null);
+
+  const nonGitHub = await fetchGitHubRepoInfo('https://gitlab.com/Owner/Repo', {
+    fetchImpl: async () => {
+      throw new Error('should not be called');
+    },
+  });
+  assert.equal(nonGitHub, null);
 });
