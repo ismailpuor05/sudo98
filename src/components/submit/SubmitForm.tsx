@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { TriangleAlert } from 'lucide-preact';
+import { FilePenLine, TriangleAlert } from 'lucide-preact';
 import CopyTextButton from '../CopyTextButton';
 import GithubMark from '../icons/GithubMark';
 import {
@@ -8,24 +8,50 @@ import {
   isIssueUrlTooLong,
   type SubmitPromptReference,
 } from '../../lib/submit';
+import type { OpenInBuilderResult } from '../../lib/submit-builder';
 
 interface Props {
   /** PUBLIC_REPO_URL from build env; null switches step 3 to copy-only. */
   repoUrl: string | null;
   template: SubmitPromptReference['template'];
   packageManagers: readonly string[];
+  /** Parse YAML and open it in the manual builder tab. */
+  onOpenInBuilder: (rawYaml: string, overwrite: boolean) => OpenInBuilderResult;
 }
 
 /** Three-step submit flow: copy an AI prompt, paste YAML, send or copy it. */
-export default function SubmitForm({ repoUrl, template, packageManagers }: Props) {
+export default function SubmitForm({
+  repoUrl,
+  template,
+  packageManagers,
+  onOpenInBuilder,
+}: Props) {
   const [repo, setRepo] = useState('');
   const [yaml, setYaml] = useState('');
+  const [importError, setImportError] = useState<string | null>(null);
+  const [confirmingOverwrite, setConfirmingOverwrite] = useState(false);
 
   const prompt = buildAiPrompt(repo, { template, packageManagers });
   const issueUrl = buildIssueUrl(yaml, repoUrl);
   const issueTooLong = isIssueUrlTooLong(issueUrl);
   const hasYaml = yaml.trim().length > 0;
   const repoConfigured = Boolean(repoUrl?.trim());
+
+  const handleOpenInBuilder = (overwrite: boolean) => {
+    const result = onOpenInBuilder(yaml, overwrite);
+    if (result.status === 'error') {
+      setImportError(result.error);
+      setConfirmingOverwrite(false);
+      return;
+    }
+    if (result.status === 'confirm-overwrite') {
+      setImportError(null);
+      setConfirmingOverwrite(true);
+      return;
+    }
+    setImportError(null);
+    setConfirmingOverwrite(false);
+  };
 
   return (
     <ol class="flex w-full list-none flex-col items-center gap-6 p-0">
@@ -66,52 +92,108 @@ export default function SubmitForm({ repoUrl, template, packageManagers }: Props
             spellcheck={false}
             placeholder={'name: ...\nsummary: ...\nrepo: https://github.com/owner/repo'}
             value={yaml}
-            onInput={(event) => setYaml((event.target as HTMLTextAreaElement).value)}
+            onInput={(event) => {
+              setYaml((event.target as HTMLTextAreaElement).value);
+              setImportError(null);
+              setConfirmingOverwrite(false);
+            }}
           />
         </label>
 
-        {repoConfigured ? (
-          <>
-            {issueUrl && !issueTooLong ? (
-              <a
-                href={issueUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-accent"
-              >
-                <GithubMark size={15} />
-                <span>ارسال به‌عنوان Issue در گیت‌هاب</span>
-              </a>
-            ) : (
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          {repoConfigured ? (
+            <>
+              {issueUrl && !issueTooLong ? (
+                <a
+                  href={issueUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-accent"
+                >
+                  <GithubMark size={15} />
+                  <span>ارسال به‌عنوان Issue در گیت‌هاب</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  class="btn-accent disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled
+                >
+                  <GithubMark size={15} />
+                  <span>ارسال به‌عنوان Issue در گیت‌هاب</span>
+                </button>
+              )}
+              {issueTooLong && hasYaml && (
+                <CopyTextButton text={yaml} label="کپی YAML" />
+              )}
+            </>
+          ) : (
+            <CopyTextButton text={yaml} label="کپی YAML" disabled={!hasYaml} />
+          )}
+          <button
+            type="button"
+            class="btn-outline disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!hasYaml}
+            onClick={() => handleOpenInBuilder(false)}
+          >
+            <FilePenLine size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>باز کردن در فرم</span>
+          </button>
+        </div>
+
+        {repoConfigured && issueTooLong && (
+          <p class="flex max-w-xl items-start gap-1.5 text-xs text-warning">
+            <TriangleAlert
+              size={14}
+              strokeWidth={1.75}
+              class="mt-0.5 shrink-0"
+              aria-hidden="true"
+            />
+            <span>
+              لینک Issue برای این حجم YAML طولانی است؛ فایل را کپی کن و مستقیم
+              در گیت‌هاب بچسبان.
+            </span>
+          </p>
+        )}
+
+        {importError && (
+          <p
+            role="alert"
+            class="flex max-w-xl items-start gap-1.5 text-xs text-danger"
+          >
+            <TriangleAlert
+              size={14}
+              strokeWidth={1.75}
+              class="mt-0.5 shrink-0"
+              aria-hidden="true"
+            />
+            <span dir="auto">{importError}</span>
+          </p>
+        )}
+
+        {confirmingOverwrite && (
+          <div class="flex max-w-xl flex-col gap-2 border-s-2 border-warning ps-3 text-start text-xs text-warning">
+            <p dir="auto">
+              در فرم دستی از قبل پیش‌نویس/محتوایی ذخیره شده است؛ باز کردن این
+              YAML آن را جایگزین می‌کند.
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                class="btn-accent disabled:cursor-not-allowed disabled:opacity-50"
-                disabled
+                class="btn-outline hover:border-danger hover:text-danger"
+                onClick={() => handleOpenInBuilder(true)}
               >
-                <GithubMark size={15} />
-                <span>ارسال به‌عنوان Issue در گیت‌هاب</span>
+                جایگزین کردن
               </button>
-            )}
-            {issueTooLong && (
-              <>
-                <p class="flex max-w-xl items-start gap-1.5 text-xs text-warning">
-                  <TriangleAlert
-                    size={14}
-                    strokeWidth={1.75}
-                    class="mt-0.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    لینک Issue برای این حجم YAML طولانی است؛ فایل را کپی کن و
-                    مستقیم در گیت‌هاب بچسبان.
-                  </span>
-                </p>
-                {hasYaml && <CopyTextButton text={yaml} label="کپی YAML" />}
-              </>
-            )}
-          </>
-        ) : (
-          <CopyTextButton text={yaml} label="کپی YAML" disabled={!hasYaml} />
+              <button
+                type="button"
+                class="btn-outline"
+                onClick={() => setConfirmingOverwrite(false)}
+              >
+                انصراف
+              </button>
+            </div>
+          </div>
         )}
       </li>
     </ol>

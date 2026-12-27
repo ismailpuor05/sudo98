@@ -15,6 +15,7 @@ import {
   linkTypeValues,
   persianSupportValues,
   platformValues,
+  storeLinkTypeValues,
   worksInIranValues,
   type Taxonomy,
 } from '../src/lib/types.ts';
@@ -43,6 +44,7 @@ test('buildAllowedValuesText emits known enum values and never advertises unknow
     ...platformValues,
     ...interfaceValues,
     ...linkTypeValues,
+    ...storeLinkTypeValues,
     ...installOsValues,
     ...persianSupportValues.filter((value) => value !== 'unknown'),
     ...worksInIranValues.filter((value) => value !== 'unknown'),
@@ -51,6 +53,7 @@ test('buildAllowedValuesText emits known enum values and never advertises unknow
   ]) {
     assert.equal(allowed.includes(value), true, `missing allowed value ${value}`);
   }
+  assert.equal(allowed.includes('links[].store types'), true);
   assert.equal(allowed.includes('unknown'), false);
   assert.equal(allowed.includes('works_in_iran: "yes" | "no"'), true);
 });
@@ -67,6 +70,16 @@ test('buildAiPrompt includes the repo, rules, real template and allowed values',
   assert.equal(prompt.includes('دستورهای نصب'), true);
   assert.equal(prompt.includes('فیلدهای اختیاری'), true);
   assert.equal(prompt.includes('هرگز unknown یا مقدار خالی ننویس'), true);
+  assert.equal(prompt.includes('name، summary، repo و topics'), true);
+  for (const storeType of storeLinkTypeValues) {
+    assert.equal(prompt.includes(storeType), true, `missing store type ${storeType}`);
+  }
+  assert.equal(prompt.includes('primary: true'), true);
+  assert.equal(prompt.includes('script_url'), true);
+  assert.equal(prompt.includes('tab مشترک'), true);
+  assert.equal(prompt.includes('guide_label و guide_url'), true);
+  assert.equal(prompt.includes('https://t.me/'), true);
+  assert.equal(prompt.includes('needs_support'), true);
   assert.equal(prompt.includes('README'), true);
   assert.equal(prompt.includes('به‌جای حدس زدن'), true);
   assert.equal(prompt.includes(buildAllowedValuesText(packageManagers)), true);

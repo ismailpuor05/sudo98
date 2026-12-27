@@ -2,7 +2,14 @@ import { useRef, useState } from 'preact/hooks';
 import SubmitForm from './SubmitForm';
 import ManualBuilder from './ManualBuilder';
 import type { SubmitPromptReference } from '../../lib/submit';
-import type { ExistingProjectRef } from '../../lib/submit-builder';
+import {
+  hasBuilderContent,
+  loadBuilderDraft,
+  parseYamlForBuilder,
+  type BuilderImportRequest,
+  type ExistingProjectRef,
+  type OpenInBuilderResult,
+} from '../../lib/submit-builder';
 import type { Taxonomy } from '../../lib/types';
 
 interface Props {
@@ -35,6 +42,10 @@ export default function SubmitTabs({
   existingProjects,
 }: Props) {
   const [active, setActive] = useState<TabId>('ai');
+  const [importRequest, setImportRequest] =
+    useState<BuilderImportRequest | null>(null);
+  const importIdRef = useRef(0);
+  const builderHasContentRef = useRef(false);
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({
     ai: null,
     manual: null,
@@ -43,6 +54,37 @@ export default function SubmitTabs({
   const selectTab = (id: TabId, focus = false) => {
     setActive(id);
     if (focus) tabRefs.current[id]?.focus();
+  };
+
+  /**
+   * Parse pasted AI YAML and feed it to the manual builder. Parse failures
+   * stay on the AI tab; schema errors still open in the builder so its normal
+   * inline validation can show them. A non-empty draft is never replaced
+   * until the user confirms in SubmitForm.
+   */
+  const openInBuilder = (
+    rawYaml: string,
+    overwrite: boolean,
+  ): OpenInBuilderResult => {
+    const parsed = parseYamlForBuilder(rawYaml, { licenseOptions });
+    if (!parsed.ok) {
+      return { status: 'error', error: parsed.error, line: parsed.line };
+    }
+
+    const storedDraft = loadBuilderDraft();
+    const occupied =
+      builderHasContentRef.current ||
+      Boolean(storedDraft && hasBuilderContent(storedDraft));
+    if (occupied && !overwrite) return { status: 'confirm-overwrite' };
+
+    importIdRef.current += 1;
+    setImportRequest({
+      id: importIdRef.current,
+      state: parsed.state,
+      unknownKeys: parsed.unknownKeys,
+    });
+    selectTab('manual');
+    return { status: 'opened' };
   };
 
   const onTabKeyDown = (event: KeyboardEvent) => {
@@ -109,6 +151,7 @@ export default function SubmitTabs({
           repoUrl={repoUrl}
           template={template}
           packageManagers={packageManagers}
+          onOpenInBuilder={openInBuilder}
         />
       </section>
 
@@ -124,6 +167,10 @@ export default function SubmitTabs({
           licenseOptions={licenseOptions}
           packageManagers={packageManagers}
           existingProjects={existingProjects}
+          importRequest={importRequest}
+          onContentChange={(hasContent) => {
+            builderHasContentRef.current = hasContent;
+          }}
         />
       </section>
     </div>

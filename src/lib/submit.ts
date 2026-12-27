@@ -8,6 +8,7 @@ import {
   linkTypeValues,
   persianSupportValues,
   platformValues,
+  storeLinkTypeValues,
   worksInIranValues,
 } from './types.ts';
 import type { Taxonomy } from './types.ts';
@@ -39,6 +40,7 @@ export function buildAllowedValuesText(packageManagers: readonly string[]): stri
     `platforms: ${platformValues.join(' | ')}`,
     `interfaces: ${interfaceValues.join(' | ')}`,
     `links[].type: ${linkTypeValues.join(' | ')}`,
+    `links[].store types (https official domains only): ${storeLinkTypeValues.join(' | ')}`,
     `installs[].manager: ${packageManagers.join(' | ')}`,
     `installs[].os: ${installOsValues.join(' | ')}`,
     `persian_support: ${known(persianSupportValues).join(' | ')}`,
@@ -63,7 +65,11 @@ export function buildAiPrompt(repo: string, reference: SubmitPromptReference): s
     '- فقط از حقایقی استفاده کن که در مخزن پروژه یا مستندات رسمی آن پیدا می‌شود.',
     '- خلاصه (summary) را به زبان فارسی بنویس.',
     '- تعداد ستاره، نسخه‌ها، مجوز و دستورهای نصب را هرگز حدس نزن یا نساز.',
-    '- فیلدهای اختیاری را اگر مقدار قطعی‌شان را نمی‌دانی حذف کن؛ هرگز unknown یا مقدار خالی ننویس.',
+    '- فقط فیلدهای قالب را بنویس؛ همهٔ فیلدها به‌جز name، summary، repo و topics اختیاری‌اند. فیلدهای اختیاری را اگر مقدار قطعی‌شان را نمی‌دانی حذف کن؛ هرگز unknown یا مقدار خالی ننویس.',
+    `- لینک‌ها حداکثر یکی از هر نوع باشند؛ لینک تلگرام فقط https://t.me/... و لینک‌های استور فقط https روی دامنهٔ رسمی باشند: ${storeLinkTypeValues.join(' | ')}.`,
+    '- هر دستور نصب باید manager، command و حداقل یک os داشته باشد؛ حداکثر یک دستور primary: true باشد. برای manager: script، script_url اجباری است. دستورهای جایگزین یک تب با tab مشترک و label کوتاه (انگلیسی) نوشته شوند؛ guide_label و guide_url فقط با هم بیایند.',
+    '- videos فقط لینک استاندارد watch یوتیوب یا آپارات باشد.',
+    '- needs_support فقط وقتی true باشد که واقعاً نیاز به حمایت مستند است؛ در آن صورت support_note اجباری است و support_url باید لینک معتبر http/https باشد.',
     '- اگر نتوانستی لینک را باز کنی یا به مخزن دسترسی نداشتی، به‌جای حدس زدن از کاربر README پروژه را بخواه.',
     '- خروجی فقط یک فایل YAML مطابق قالب و مقادیر مجاز زیر باشد.',
     '',

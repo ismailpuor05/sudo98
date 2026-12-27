@@ -3,7 +3,7 @@
 // YAML, validated by the same projectSchema used by the content collection.
 // No DOM/Astro imports so Node tests can load it directly.
 
-import { dump } from 'js-yaml';
+import { dump, load } from 'js-yaml';
 import { projectSchema } from './schemas.ts';
 import {
   isStoreLinkType,
@@ -77,6 +77,31 @@ export interface ExistingProjectRef {
   name: string;
   repo: string;
 }
+
+export interface BuilderImportRequest {
+  id: number;
+  state: BuilderState;
+  unknownKeys: string[];
+}
+
+export interface BuilderImportFailure {
+  ok: false;
+  error: string;
+  line: number | null;
+}
+
+export interface BuilderImportSuccess {
+  ok: true;
+  state: BuilderState;
+  unknownKeys: string[];
+}
+
+export type BuilderImportResult = BuilderImportFailure | BuilderImportSuccess;
+
+export type OpenInBuilderResult =
+  | { status: 'opened' }
+  | { status: 'confirm-overwrite' }
+  | { status: 'error'; error: string; line: number | null };
 
 export interface FieldIssue {
   key: string;
@@ -537,7 +562,11 @@ function persianIssueMessage(
           : 'مدیر نصب را انتخاب کن.';
       }
       if (field === 'command') return 'دستور نصب را وارد کن.';
-      if (field === 'os') return 'حداقل یک سیستم‌عامل انتخاب کن.';
+      if (field === 'os') {
+        return row && row.os.length > 0
+          ? 'سیستم‌عامل انتخاب‌شده معتبر نیست.'
+          : 'حداقل یک سیستم‌عامل انتخاب کن.';
+      }
       if (field === 'script_url') {
         if (row?.manager.trim() === 'script' && !row.scriptUrl.trim()) {
           return 'برای نصب با اسکریپت، لینک اسکریپت را وارد کن.';
@@ -674,7 +703,15 @@ function validateWithContext(
       if (!key) continue;
 
       const top = rawPath[0];
-      if (top === 'installs' && rawPath.length >= 3) {
+      if (
+        top === 'platforms' ||
+        top === 'interfaces' ||
+        top === 'topics' ||
+        top === 'alternative_to'
+      ) {
+        // Array item errors still belong to the single chip field.
+        key = top;
+      } else if (top === 'installs' && rawPath.length >= 3) {
         const rawIndex = Number(rawPath[1]);
         const stateIndex = context.installToState[rawIndex];
         if (stateIndex === undefined) continue;
@@ -780,6 +817,225 @@ export function findDuplicateRepo(
   return (
     existing.find((project) => normalizeRepoUrl(project.repo) === key) ?? null
   );
+}
+
+// ── AI YAML import ────────────────────────────────────────────────────────
+
+const KNOWN_PROJECT_KEYS = new Set([
+  'name',
+  'summary',
+  'repo',
+  'license',
+  'platforms',
+  'interfaces',
+  'installs',
+  'topics',
+  'alternative_to',
+  'links',
+  'videos',
+  'persian_support',
+  'works_in_iran',
+  'iran_link',
+  'needs_support',
+  'support_note',
+  'support_url',
+]);
+
+const KNOWN_INSTALL_KEYS = new Set([
+  'manager',
+  'command',
+  'primary',
+  'os',
+  'tab',
+  'label',
+  'script_url',
+  'guide_label',
+  'guide_url',
+]);
+
+const KNOWN_LINK_KEYS = new Set(['type', 'url']);
+
+function persianDigits(value: number): string {
+  return String(value).replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** Remove outer Markdown ```yaml fences when an AI answer is pasted with them. */
+export function stripYamlFences(raw: string): string {
+  const trimmed = raw.replace(/^\uFEFF/, '').trim();
+  const lines = trimmed.split(/\r?\n/);
+  if (lines.length < 2) return trimmed;
+
+  const first = lines[0].trim();
+  const last = lines[lines.length - 1].trim();
+  if (/^```(?:ya?ml)?$/i.test(first) && last === '```') {
+    return lines.slice(1, -1).join('\n').trim();
+  }
+  return trimmed;
+}
+
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === 'string');
+}
+
+function collectUnknownKeys(data: Record<string, unknown>): string[] {
+  const unknown: string[] = [];
+
+  for (const key of Object.keys(data)) {
+    if (!KNOWN_PROJECT_KEYS.has(key)) unknown.push(key);
+  }
+
+  if (Array.isArray(data.installs)) {
+    data.installs.forEach((item, index) => {
+      if (!isPlainRecord(item)) return;
+      for (const key of Object.keys(item)) {
+        if (!KNOWN_INSTALL_KEYS.has(key)) {
+          unknown.push(`installs[${index}].${key}`);
+        }
+      }
+    });
+  }
+
+  if (Array.isArray(data.links)) {
+    data.links.forEach((item, index) => {
+      if (!isPlainRecord(item)) return;
+      for (const key of Object.keys(item)) {
+        if (!KNOWN_LINK_KEYS.has(key)) {
+          unknown.push(`links[${index}].${key}`);
+        }
+      }
+    });
+  }
+
+  return unknown;
+}
+
+function importInstallRow(value: unknown): InstallRow {
+  const source = isPlainRecord(value) ? value : {};
+  return {
+    manager: asString(source.manager),
+    command: asString(source.command),
+    primary: asBoolean(source.primary),
+    // Keep even invalid values so the builder shows the schema error instead of
+    // silently dropping them.
+    os: stringList(source.os) as InstallOs[],
+    tab: asString(source.tab),
+    label: asString(source.label),
+    scriptUrl: asString(source.script_url),
+    guideLabel: asString(source.guide_label),
+    guideUrl: asString(source.guide_url),
+  };
+}
+
+function importLinkRow(value: unknown): LinkRow {
+  const source = isPlainRecord(value) ? value : {};
+  return {
+    type: asString(source.type) as LinkType | '',
+    url: asString(source.url),
+  };
+}
+
+function convertImportedData(
+  data: Record<string, unknown>,
+  options: { licenseOptions?: readonly string[] },
+): { state: BuilderState; unknownKeys: string[] } {
+  const state = createEmptyBuilderState();
+
+  state.name = asString(data.name);
+  state.summary = asString(data.summary);
+  state.repo = asString(data.repo);
+
+  const license = asString(data.license).trim();
+  if (license) {
+    const known = options.licenseOptions;
+    if (known && !known.includes(license)) {
+      state.licenseOtherActive = true;
+      state.licenseOther = license;
+      state.license = '';
+    } else {
+      state.license = license;
+    }
+  }
+
+  state.platforms = stringList(data.platforms) as Platform[];
+  state.interfaces = stringList(data.interfaces) as Interface[];
+  state.topics = stringList(data.topics);
+  state.alternatives = stringList(data.alternative_to).join(', ');
+  state.installs = Array.isArray(data.installs)
+    ? data.installs.map(importInstallRow)
+    : [];
+  state.links = Array.isArray(data.links) ? data.links.map(importLinkRow) : [];
+  state.videos = stringList(data.videos);
+
+  state.persianSupport = (
+    typeof data.persian_support === 'string' ? data.persian_support : 'unknown'
+  ) as PersianSupport;
+  state.worksInIran = (
+    typeof data.works_in_iran === 'string' ? data.works_in_iran : 'unknown'
+  ) as WorksInIran;
+  state.iranLink = (
+    typeof data.iran_link === 'string' ? data.iran_link : 'unknown'
+  ) as IranLink;
+
+  state.needsSupport = asBoolean(data.needs_support);
+  state.supportNote = asString(data.support_note);
+  state.supportUrl = asString(data.support_url);
+
+  return { state, unknownKeys: collectUnknownKeys(data) };
+}
+
+function yamlFailureLine(error: unknown): number | null {
+  if (!error || typeof error !== 'object') return null;
+  const mark = (error as { mark?: unknown }).mark;
+  if (!mark || typeof mark !== 'object') return null;
+  const line = (mark as { line?: unknown }).line;
+  if (typeof line !== 'number' || !Number.isFinite(line) || line < 0) return null;
+  return line + 1;
+}
+
+/**
+ * Parse pasted AI YAML into builder state. Only unparseable YAML (or a non
+ * mapping document) fails here; schema validation errors still open in the
+ * builder with their values preserved so the normal inline errors appear.
+ */
+export function parseYamlForBuilder(
+  raw: string,
+  options: { licenseOptions?: readonly string[] } = {},
+): BuilderImportResult {
+  const text = stripYamlFences(raw);
+  if (!text) {
+    return { ok: false, error: 'متن YAML خالی است.', line: null };
+  }
+
+  let data: unknown;
+  try {
+    data = load(text);
+  } catch (error) {
+    const line = yamlFailureLine(error);
+    const message = 'YAML نامعتبر است؛ ساختار خطوط و فاصله‌ها را بررسی کن.';
+    return {
+      ok: false,
+      line,
+      error: line
+        ? `خط ${persianDigits(line)}: ${message}`
+        : message,
+    };
+  }
+
+  if (!isPlainRecord(data)) {
+    return {
+      ok: false,
+      line: 1,
+      error: 'خط ۱: YAML باید یک نگاشت کلید-مقدار باشد (مثلاً name: ...).',
+    };
+  }
+
+  const converted = convertImportedData(data, options);
+  return { ok: true, ...converted };
 }
 
 // ── GitHub repo autofill ──────────────────────────────────────────────────

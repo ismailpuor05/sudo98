@@ -24,7 +24,9 @@ import {
   parseBuilderState,
   parseGitHubRepo,
   parseGitHubRepoResponse,
+  parseYamlForBuilder,
   removeInstallRow,
+  stripYamlFences,
   applyGitHubAutofill,
   resolveBuilderSlug,
   serializeBuilderState,
@@ -976,4 +978,240 @@ test('builder draft round-trip keeps store links and second grouped commands', (
   assert.deepEqual(groupBuilderInstalls(restored.installs), [
     { key: 'tab:dnf', indices: [0, 1] },
   ]);
+});
+
+test('stripYamlFences removes outer markdown fences and leaves plain YAML intact', () => {
+  const plain = 'name: Demo\nsummary: خلاصه';
+  assert.equal(stripYamlFences(plain), plain);
+  assert.equal(stripYamlFences(`\`\`\`yaml\n${plain}\n\`\`\`\n`), plain);
+  assert.equal(stripYamlFences(`\`\`\`yml\r\n${plain.replace(/\n/g, '\r\n')}\r\n\`\`\``), plain);
+  assert.equal(stripYamlFences(`\`\`\`YAML\n${plain}\n\`\`\``), plain);
+  assert.equal(stripYamlFences(`  \n\`\`\`yaml\n${plain}\n\`\`\`  `), plain);
+});
+
+test('parseYamlForBuilder imports fenced YAML with installs, grouped tabs and store links', () => {
+  const yaml = `\`\`\`yaml
+name: Vazirmatn
+summary: فونت فارسی آزاد برای رابط‌های کاربری.
+repo: https://github.com/rastikerdar/vazirmatn
+license: OFL-1.1
+platforms: [linux, windows, web]
+interfaces: [font]
+topics: [font, persian]
+alternative_to: [Vazir, Sahel]
+videos:
+  - https://www.youtube.com/watch?v=dQw4w9WgXcQ
+installs:
+  - manager: dnf
+    command: dnf install vazirmatn-vf-fonts
+    primary: true
+    os: [linux]
+    tab: dnf
+    label: Vazirmatn VF
+  - manager: dnf
+    command: dnf install vazirmatn-fonts-all
+    os: [linux]
+    tab: dnf
+    label: Vazirmatn full
+  - manager: script
+    command: curl -fsSL https://example.com/install.sh | bash
+    os: [linux]
+    script_url: https://example.com/install.sh
+    guide_label: Docker
+    guide_url: https://example.com/docs/docker
+links:
+  - type: google_play
+    url: https://play.google.com/store/apps/details?id=com.example.app
+  - type: fdroid
+    url: https://f-droid.org/packages/com.example.app/
+  - type: flathub
+    url: https://flathub.org/apps/com.example.App
+  - type: microsoft_store
+    url: https://apps.microsoft.com/detail/9NBLGGH4R315
+  - type: firefox_addon
+    url: https://addons.mozilla.org/firefox/addon/example/
+  - type: chrome_extension
+    url: https://chromewebstore.google.com/detail/example/abcdefghijklmnopabcdefghijklmnop
+  - type: telegram
+    url: https://t.me/example
+persian_support: full
+works_in_iran: "yes"
+iran_link: iranian_made
+needs_support: true
+support_note: کمک برای ترجمه
+support_url: https://example.com/support
+\`\`\``;
+
+  const parsed = parseYamlForBuilder(yaml, {
+    licenseOptions: ['MIT', 'OFL-1.1'],
+  });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+
+  assert.deepEqual(parsed.unknownKeys, []);
+  assert.equal(parsed.state.name, 'Vazirmatn');
+  assert.equal(parsed.state.summary, 'فونت فارسی آزاد برای رابط‌های کاربری.');
+  assert.equal(parsed.state.license, 'OFL-1.1');
+  assert.equal(parsed.state.licenseOtherActive, false);
+  assert.deepEqual(parsed.state.platforms, ['linux', 'windows', 'web']);
+  assert.deepEqual(parsed.state.interfaces, ['font']);
+  assert.deepEqual(parsed.state.topics, ['font', 'persian']);
+  assert.equal(parsed.state.alternatives, 'Vazir, Sahel');
+  assert.deepEqual(parsed.state.videos, [
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  ]);
+
+  assert.equal(parsed.state.installs.length, 3);
+  assert.equal(parsed.state.installs[0].manager, 'dnf');
+  assert.equal(parsed.state.installs[0].primary, true);
+  assert.equal(parsed.state.installs[0].tab, 'dnf');
+  assert.equal(parsed.state.installs[0].label, 'Vazirmatn VF');
+  assert.equal(parsed.state.installs[1].command, 'dnf install vazirmatn-fonts-all');
+  assert.equal(parsed.state.installs[1].tab, 'dnf');
+  assert.equal(parsed.state.installs[1].label, 'Vazirmatn full');
+  assert.equal(parsed.state.installs[2].scriptUrl, 'https://example.com/install.sh');
+  assert.equal(parsed.state.installs[2].guideLabel, 'Docker');
+  assert.equal(parsed.state.installs[2].guideUrl, 'https://example.com/docs/docker');
+  assert.deepEqual(groupBuilderInstalls(parsed.state.installs), [
+    { key: 'tab:dnf', indices: [0, 1] },
+    { key: 'row:2', indices: [2] },
+  ]);
+
+  assert.deepEqual(
+    parsed.state.links.map((row) => row.type),
+    [
+      'google_play',
+      'fdroid',
+      'flathub',
+      'microsoft_store',
+      'firefox_addon',
+      'chrome_extension',
+      'telegram',
+    ],
+  );
+  assert.equal(parsed.state.persianSupport, 'full');
+  assert.equal(parsed.state.worksInIran, 'yes');
+  assert.equal(parsed.state.iranLink, 'iranian_made');
+  assert.equal(parsed.state.needsSupport, true);
+  assert.equal(parsed.state.supportNote, 'کمک برای ترجمه');
+  assert.equal(parsed.state.supportUrl, 'https://example.com/support');
+
+  const validated = validate(parsed.state);
+  assert.equal(validated.valid, true, JSON.stringify(validated.errors));
+});
+
+test('parseYamlForBuilder sends unknown licenses to the custom-license field', () => {
+  const parsed = parseYamlForBuilder(
+    [
+      'name: Demo App',
+      'summary: یک ابزار آزمایشی.',
+      'repo: https://github.com/example/demo',
+      'topics: [cli]',
+      'license: Custom-1.0',
+    ].join('\n'),
+    { licenseOptions: ['MIT'] },
+  );
+
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  assert.equal(parsed.state.license, '');
+  assert.equal(parsed.state.licenseOtherActive, true);
+  assert.equal(parsed.state.licenseOther, 'Custom-1.0');
+  assert.equal(effectiveLicense(parsed.state), 'Custom-1.0');
+  assert.equal(validate(parsed.state).valid, true);
+});
+
+test('parseYamlForBuilder reports unparseable YAML with a Persian line number', () => {
+  const syntax = parseYamlForBuilder('name: Demo\nsummary: [unclosed');
+  assert.equal(syntax.ok, false);
+  if (syntax.ok) return;
+  assert.equal(syntax.line, 2);
+  assert.equal(syntax.error.includes('خط ۲'), true);
+  assert.equal(syntax.error.includes('YAML'), true);
+
+  const empty = parseYamlForBuilder('   ');
+  assert.equal(empty.ok, false);
+  if (empty.ok) return;
+  assert.equal(empty.line, null);
+  assert.equal(empty.error.includes('خالی'), true);
+
+  const notMapping = parseYamlForBuilder('- one\n- two');
+  assert.equal(notMapping.ok, false);
+  if (notMapping.ok) return;
+  assert.equal(notMapping.line, 1);
+  assert.equal(notMapping.error.includes('خط ۱'), true);
+  assert.equal(notMapping.error.includes('نگاشت'), true);
+});
+
+test('parseYamlForBuilder keeps schema errors for the builder and warns on unknown keys', () => {
+  const yaml = [
+    'name: Broken Demo',
+    'summary: خلاصهٔ آزمایشی.',
+    'repo: ftp://example.com/demo',
+    'platforms: [linux, solaris]',
+    'interfaces: [quantum]',
+    'topics: []',
+    'installs:',
+    '  - manager: script',
+    '    command: curl https://example.com/install.sh | sh',
+    '    os: [linux]',
+    '    oops: ignored',
+    '  - manager: dnf',
+    '    command: dnf install demo',
+    '    os: []',
+    '  - manager: dnf',
+    '    command: dnf install demo-2',
+    '    os: [linux, amiga]',
+    'links:',
+    '  - type: google_play',
+    '    url: https://example.com/app',
+    '    extra: ignored',
+    '  - type: telegram',
+    '    url: https://example.com/telegram',
+    '  - type: unknown-store',
+    '    url: https://example.com/store',
+    'videos:',
+    '  - https://example.com/video',
+    'needs_support: true',
+    'unexpected_top: value',
+  ].join('\n');
+
+  const parsed = parseYamlForBuilder(yaml);
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+
+  assert.deepEqual(parsed.unknownKeys, [
+    'unexpected_top',
+    'installs[0].oops',
+    'links[0].extra',
+  ]);
+  assert.equal(parsed.state.repo, 'ftp://example.com/demo');
+  assert.deepEqual(parsed.state.platforms, ['linux', 'solaris']);
+  assert.deepEqual(parsed.state.interfaces, ['quantum']);
+  assert.deepEqual(parsed.state.topics, []);
+  assert.equal(parsed.state.installs.length, 3);
+  assert.deepEqual(parsed.state.installs[0].os, ['linux']);
+  assert.deepEqual(parsed.state.installs[1].os, []);
+  assert.deepEqual(parsed.state.installs[2].os, ['linux', 'amiga']);
+  assert.equal(parsed.state.links.length, 3);
+  assert.deepEqual(parsed.state.videos, ['https://example.com/video']);
+  assert.equal(parsed.state.needsSupport, true);
+
+  const result = validate(parsed.state);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.repo);
+  assert.ok(result.errors.platforms);
+  assert.ok(result.errors.interfaces);
+  assert.ok(result.errors.topics);
+  assert.ok(result.errors['installs.0.script_url']);
+  assert.ok(result.errors['installs.1.os']);
+  assert.ok(result.errors['installs.2.os']);
+  assert.equal(
+    result.errors['installs.2.os'].includes('معتبر نیست'),
+    true,
+  );
+  assert.ok(result.errors['links.0.url']);
+  assert.ok(result.errors['links.1.url']);
+  assert.ok(result.errors['links.2.type']);
+  assert.ok(result.errors['videos.0']);
 });

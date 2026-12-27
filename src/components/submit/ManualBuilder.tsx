@@ -26,6 +26,7 @@ import {
   toggleArrayValue,
   validateBuilderState,
   type AutofillField,
+  type BuilderImportRequest,
   type BuilderState,
   type ExistingProjectRef,
   type FieldIssue,
@@ -74,6 +75,10 @@ interface Props {
   licenseOptions: readonly string[];
   packageManagers: readonly string[];
   existingProjects: readonly ExistingProjectRef[];
+  /** Latest YAML import from the AI tab; each request has a fresh id. */
+  importRequest: BuilderImportRequest | null;
+  /** Lets the tabs owner know whether replacing the current builder needs confirmation. */
+  onContentChange: (hasContent: boolean) => void;
 }
 
 const toPersianDigits = (value: number) =>
@@ -160,11 +165,16 @@ export default function ManualBuilder({
   licenseOptions,
   packageManagers,
   existingProjects,
+  importRequest,
+  onContentChange,
 }: Props) {
   const [state, setState] = useState<BuilderState>(createEmptyBuilderState);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [hydrated, setHydrated] = useState(false);
   const [autofill, setAutofill] = useState<AutofillStatus | null>(null);
+  const [unknownKeysNotice, setUnknownKeysNotice] = useState<string[] | null>(
+    null,
+  );
   const [pasteValue, setPasteValue] = useState('');
   const [pasteKind, setPasteKind] = useState<'' | 'install' | 'store'>('');
   const [pasteManager, setPasteManager] = useState('');
@@ -186,6 +196,52 @@ export default function ManualBuilder({
     if (hasBuilderContent(state)) saveBuilderDraft(state);
     else clearBuilderDraft();
   }, [state, hydrated]);
+
+  useEffect(() => {
+    onContentChange(hasBuilderContent(state));
+  }, [state, onContentChange]);
+
+  // Apply YAML imported from the AI tab. Schema errors stay visible inline:
+  // mark every error field as touched and open the collapsed sections that
+  // contain them so the builder never hides what needs fixing.
+  useEffect(() => {
+    if (!importRequest) return;
+
+    const importedValidation = validateBuilderState(importRequest.state, {
+      packageManagers,
+    });
+    const importedTouched: Record<string, boolean> = {};
+    for (const issue of importedValidation.issues) {
+      importedTouched[issue.key] = true;
+    }
+
+    setState(importRequest.state);
+    setTouched(importedTouched);
+    setAutofill(null);
+    setPasteValue('');
+    setPasteKind('');
+    setPasteManager('');
+    setPasteStoreType('');
+    setUnknownKeysNotice(
+      importRequest.unknownKeys.length > 0 ? importRequest.unknownKeys : null,
+    );
+    setHydrated(true);
+
+    requestAnimationFrame(() => {
+      if (importedValidation.issues.some((issue) => issue.section === 'extras')) {
+        const extras = sectionRefs.current.extras;
+        if (extras) extras.open = true;
+      }
+      for (const issue of importedValidation.issues) {
+        const match = /^installs\.(\d+)\.(tab|guide_label|guide_url)$/.exec(
+          issue.key,
+        );
+        if (!match) continue;
+        const details = installAdvancedRefs.current[Number(match[1])];
+        if (details) details.open = true;
+      }
+    });
+  }, [importRequest]);
 
   // Fill only empty name/license/website from a pasted GitHub repo link.
   useEffect(() => {
@@ -495,6 +551,7 @@ export default function ManualBuilder({
     setState(createEmptyBuilderState());
     setTouched({});
     setAutofill(null);
+    setUnknownKeysNotice(null);
     clearBuilderDraft();
   };
 
@@ -525,6 +582,28 @@ export default function ManualBuilder({
     <div class="grid w-full gap-6 lg:grid-cols-5">
       <div class="flex min-w-0 flex-col gap-6 lg:col-span-3">
         <div class="flex flex-col gap-5">
+          {unknownKeysNotice && unknownKeysNotice.length > 0 && (
+            <div
+              role="status"
+              class="flex items-start gap-1.5 text-xs text-warning"
+            >
+              <TriangleAlert
+                size={14}
+                strokeWidth={1.75}
+                class="mt-0.5 shrink-0"
+                aria-hidden="true"
+              />
+              <span class="flex flex-col gap-1">
+                <span dir="auto">
+                  این کلیدها در قالب پروژه شناخته نمی‌شوند و نادیده گرفته
+                  شدند:
+                </span>
+                <bdi dir="ltr" class="break-all font-mono">
+                  {unknownKeysNotice.join(', ')}
+                </bdi>
+              </span>
+            </div>
+          )}
           <div id={fieldDomId('repo')} class="flex flex-col gap-1.5">
             <label for="builder-repo" class="text-sm font-bold text-fg">
               لینک مخزن پروژه
