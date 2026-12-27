@@ -315,7 +315,7 @@ export default function ProjectAbout({ about, variant = 'docked', onClose }: Pro
     <aside
       id="project-about"
       aria-label="درباره"
-      class="hidden min-w-0 flex-col border-border bg-sidebar lg:sticky lg:top-12 lg:flex lg:h-[calc(100vh-3rem)] lg:w-64 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-s"
+      class="hidden min-w-0 flex-col border-border bg-about lg:sticky lg:top-12 lg:flex lg:h-[calc(100vh-3rem)] lg:w-64 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-s"
     >
       <AboutSections about={about} showHeading />
     </aside>

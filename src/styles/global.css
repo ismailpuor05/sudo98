@@ -76,6 +76,9 @@
   --card-hover-border: var(--border-strong);
   --link-hover: var(--fg);
   --sidebar-active-icon: var(--sidebar-fg);
+  /* Aliases keep light/named themes unchanged; default dark overrides them. */
+  --about-bg: var(--sidebar-bg);
+  --sidebar-active-bg: var(--surface-hover);
   --terminal-bg: var(--canvas);
   --terminal-chrome: var(--surface);
   --terminal-fg: var(--fg);
@@ -89,38 +92,40 @@
 
 .dark {
   color-scheme: dark;
-  /* Warm charcoal default dark theme: ivory text, a coral accent reserved
-     for terminal/active/focus/link details and a darker terminal well. */
-  --canvas: #121211;
-  --sidebar-bg: #181817;
-  --surface: #1f1e1c;
-  --surface-2: #262421;
-  --surface-hover: #2c2a27;
-  --border: #33312e;
-  --border-strong: #4a4640;
+  /* Neutral charcoal default dark theme: ivory text, neutral greys with no
+     warm/blue tint, and a coral accent for terminal/active/focus details. */
+  --canvas: #131312;
+  --sidebar-bg: #202020;
+  --about-bg: #131312;
+  --surface: #242424;
+  --surface-2: #242424;
+  --surface-hover: #2f2f2f;
+  --border: #2f2f2f;
+  --border-strong: #2f2f2f;
   --fg: #faf9f5;
-  --fg-muted: #b5b2a8;
+  --fg-muted: #9f9f9f;
   --sidebar-fg: #faf9f5;
+  --sidebar-active-bg: #242424;
 
   --accent: #f0705a;
   --accent-hover: #ff8b76;
-  --on-accent: #121211;
+  --on-accent: #131312;
   --accent-text: #f0705a;
   --focus-ring: #f0705a;
 
   --action-bg: #faf9f5;
-  --action-hover: #e9e6dc;
-  --on-action: #121211;
+  --action-hover: #e5e5e5;
+  --on-action: #131312;
   --highlight: var(--fg);
   --highlight-soft: var(--surface-2);
   --card-hover-border: #f0705a;
   --link-hover: #f0705a;
   --sidebar-active-icon: #f0705a;
 
-  --terminal-bg: #0c0c0b;
-  --terminal-chrome: #171614;
-  --terminal-fg: #ffffff;
-  --terminal-muted: #b5b2a8;
+  --terminal-bg: #151414;
+  --terminal-chrome: #151414;
+  --terminal-fg: #faf9f5;
+  --terminal-muted: #9f9f9f;
   --terminal-prompt: #f0705a;
   --terminal-tab: #f0705a;
   --terminal-dot-1: #f0705a;
@@ -191,6 +196,8 @@
   --link-hover: var(--fg);
   --sidebar-fg: #ffffff;
   --sidebar-active-icon: var(--sidebar-fg);
+  --about-bg: var(--sidebar-bg);
+  --sidebar-active-bg: var(--surface-hover);
   --terminal-bg: var(--canvas);
   --terminal-chrome: var(--surface);
   --terminal-fg: var(--fg);
@@ -212,7 +219,9 @@
 /* ── ۴) نگاشت توکن‌ها به کلاس‌های Tailwind ── */
 @theme inline {
   --color-canvas: var(--canvas);
+  --color-about: var(--about-bg);
   --color-sidebar: var(--sidebar-bg);
+  --color-sidebar-active: var(--sidebar-active-bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-surface-hover: var(--surface-hover);

@@ -19,7 +19,7 @@ interface Props {
 
 const rowBase = 'group flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors';
 const idleRow = 'text-sidebar-fg hover:bg-surface-hover';
-const activeRow = 'bg-surface-hover text-sidebar-fg';
+const activeRow = 'bg-sidebar-active text-sidebar-fg';
 
 const presetIcons = {
   all: LayoutGrid,
