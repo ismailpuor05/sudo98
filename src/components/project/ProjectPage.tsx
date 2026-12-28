@@ -136,7 +136,6 @@ export default function ProjectPage({
             <div class="flex flex-col gap-6">
               {project.long_description && (
                 <section class="flex flex-col gap-2.5">
-                  <h2 class="text-base font-bold text-fg">توضیحات</h2>
                   <div
                     class="prose"
                     dir="rtl"
