@@ -5,6 +5,9 @@ export type PrimaryNavId = 'all' | 'persian' | 'hot' | 'support';
 interface Props {
   activePreset: PrimaryNavId | null;
   submitHref: string;
+  showPersian: boolean;
+  showHot: boolean;
+  showSupport: boolean;
   onOpenSearch: () => void;
   onSelectAll: () => void;
   onSelectPersian: () => void;
@@ -81,6 +84,9 @@ function PresetRow({ id, label, active, href, onClick }: PresetRowProps) {
 export default function SidebarPrimaryNav({
   activePreset,
   submitHref,
+  showPersian,
+  showHot,
+  showSupport,
   onOpenSearch,
   onSelectAll,
   onSelectPersian,
@@ -124,29 +130,35 @@ export default function SidebarPrimaryNav({
         onClick={onSelectAll}
       />
 
-      <PresetRow
-        id="persian"
-        label="برترین‌های فارسی"
-        active={activePreset === 'persian'}
-        href={presetHrefs?.persian}
-        onClick={onSelectPersian}
-      />
+      {showPersian && (
+        <PresetRow
+          id="persian"
+          label="برترین‌های فارسی"
+          active={activePreset === 'persian'}
+          href={presetHrefs?.persian}
+          onClick={onSelectPersian}
+        />
+      )}
 
-      <PresetRow
-        id="hot"
-        label="داغ‌های امروز"
-        active={activePreset === 'hot'}
-        href={presetHrefs?.hot}
-        onClick={onSelectHot}
-      />
+      {showHot && (
+        <PresetRow
+          id="hot"
+          label="داغ‌های امروز"
+          active={activePreset === 'hot'}
+          href={presetHrefs?.hot}
+          onClick={onSelectHot}
+        />
+      )}
 
-      <PresetRow
-        id="support"
-        label="نیاز به حمایت"
-        active={activePreset === 'support'}
-        href={presetHrefs?.support}
-        onClick={onSelectSupport}
-      />
+      {showSupport && (
+        <PresetRow
+          id="support"
+          label="نیاز به حمایت"
+          active={activePreset === 'support'}
+          href={presetHrefs?.support}
+          onClick={onSelectSupport}
+        />
+      )}
     </nav>
   );
 }

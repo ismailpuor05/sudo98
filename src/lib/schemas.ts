@@ -202,6 +202,34 @@ export const taxonomyFileSchema = z.object({
   groups: z.array(taxonomyGroupSchema).min(1),
 });
 
+// ── Collections ─────────────────────────────────────────────────────────────
+
+const collectionDefinitionSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  icon: z.string().min(1),
+  topics: z.array(z.string().min(1)).default([]),
+  projects: z.array(z.string().min(1)).default([]),
+});
+
+export const collectionsFileSchema = z
+  .object({
+    collections: z.array(collectionDefinitionSchema).default([]),
+  })
+  .superRefine((file, ctx) => {
+    const ids = new Set<string>();
+    for (const [index, collection] of file.collections.entries()) {
+      if (ids.has(collection.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['collections', index, 'id'],
+          message: `Duplicate collection id "${collection.id}".`,
+        });
+      }
+      ids.add(collection.id);
+    }
+  });
+
 // ── Sponsors ────────────────────────────────────────────────────────────────
 
 export const sponsorFileSchema = z.object({

@@ -161,6 +161,24 @@ export interface Taxonomy {
   groups: TaxonomyGroup[];
 }
 
+/** Curated collection as authored in src/data/collections.yml. */
+export interface CollectionDefinition {
+  id: string;
+  title: string;
+  /** Lucide icon name; the sidebar maps known names with a safe fallback. */
+  icon: string;
+  topics: string[];
+  projects: string[];
+}
+
+/** Collection resolved against the current catalog; only non-empty ones remain. */
+export interface Collection extends CollectionDefinition {
+  projectSlugs: string[];
+}
+
+/** Compact collection shape serialized to the shared sidebar islands. */
+export type CollectionLink = Pick<Collection, 'id' | 'title' | 'icon'>;
+
 export interface Sponsor {
   name: string;
   url: string;
@@ -184,5 +202,6 @@ export interface Catalog {
   stats_generated_at: string | null;
   projects: Project[];
   taxonomy: Taxonomy;
+  collections: Collection[];
   sponsors: Sponsor[];
 }

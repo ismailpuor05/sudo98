@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { projectSchema, taxonomyFileSchema, videoUrlSchema } from '../src/lib/schemas.ts';
+import {
+  collectionsFileSchema,
+  projectSchema,
+  taxonomyFileSchema,
+  videoUrlSchema,
+} from '../src/lib/schemas.ts';
 
 const baseProject = {
   name: 'Example',
@@ -270,6 +275,37 @@ test('requires an OS list and a review URL for script installs', () => {
     ],
   });
   assert.equal(partialGuide.success, false);
+});
+
+test('accepts curated collections, defaults member lists and rejects duplicate ids', () => {
+  const parsed = collectionsFileSchema.parse({
+    collections: [
+      { id: 'linux-tools', title: 'دنیای پنگوئن‌ها', icon: 'Terminal' },
+      {
+        id: 'games',
+        title: 'بازی',
+        icon: 'Gamepad2',
+        topics: ['game'],
+        projects: ['fun-game'],
+      },
+    ],
+  });
+
+  assert.deepEqual(parsed.collections[0].topics, []);
+  assert.deepEqual(parsed.collections[0].projects, []);
+  assert.deepEqual(parsed.collections[1].projects, ['fun-game']);
+
+  const duplicate = collectionsFileSchema.safeParse({
+    collections: [
+      { id: 'same', title: 'یکی', icon: 'Layers' },
+      { id: 'same', title: 'دو', icon: 'Layers' },
+    ],
+  });
+  assert.equal(duplicate.success, false);
+  assert.equal(
+    issueMessages(duplicate).some((message) => message.includes('Duplicate collection id')),
+    true,
+  );
 });
 
 test('optional project fields can be omitted and default internally without visible placeholders', () => {

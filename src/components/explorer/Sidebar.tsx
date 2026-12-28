@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import SidebarHeader from './sidebar/SidebarHeader';
 import SidebarPrimaryNav, { type PrimaryNavId } from './sidebar/SidebarPrimaryNav';
+import SidebarCollections from './sidebar/SidebarCollections';
 import SidebarPinned from './sidebar/SidebarPinned';
 import SidebarRecents from './sidebar/SidebarRecents';
 import SidebarFooter from './sidebar/SidebarFooter';
 import type { SidebarCollectionEntry } from '../../lib/sidebar-collections';
+import type { CollectionLink } from '../../lib/types';
+import {
+  SIDEBAR_OPTIONAL_ITEMS,
+  collectionSidebarItemId,
+  loadHiddenSidebarItems,
+  resetHiddenSidebarItems,
+  saveHiddenSidebarItems,
+  setSidebarItemVisible,
+  type SidebarOptionalItem,
+} from '../../lib/sidebar-prefs';
 import {
   SIDEBAR_WIDTH_DEFAULT,
   SIDEBAR_WIDTH_MAX,
@@ -21,7 +32,11 @@ import {
 interface Props {
   pinnedEntries: SidebarCollectionEntry[];
   recentEntries: SidebarCollectionEntry[];
+  collections: readonly CollectionLink[];
   activePreset: PrimaryNavId | null;
+  activeCollectionId?: string | null;
+  collectionHrefs?: Record<string, string>;
+  onSelectCollection?: (collectionId: string) => void;
   collapsed: boolean;
   drawerOpen: boolean;
   onOpenSearch: () => void;
@@ -55,7 +70,11 @@ interface Props {
 export default function Sidebar({
   pinnedEntries,
   recentEntries,
+  collections,
   activePreset,
+  activeCollectionId = null,
+  collectionHrefs,
+  onSelectCollection,
   collapsed,
   drawerOpen,
   onOpenSearch,
@@ -85,6 +104,7 @@ export default function Sidebar({
     pinned: true,
     recents: true,
   });
+  const [hiddenOptionalItems, setHiddenOptionalItems] = useState<string[]>([]);
   const widthRef = useRef(SIDEBAR_WIDTH_DEFAULT);
   const stopDragRef = useRef<(() => void) | null>(null);
 
@@ -96,9 +116,35 @@ export default function Sidebar({
       pinned: readStoredSectionOpen('pinned') ?? true,
       recents: readStoredSectionOpen('recents') ?? true,
     });
+    setHiddenOptionalItems(loadHiddenSidebarItems());
 
     return () => stopDragRef.current?.();
   }, []);
+
+  const setOptionalVisible = (itemId: string, visible: boolean) => {
+    setHiddenOptionalItems((previous) => {
+      const next = setSidebarItemVisible(previous, itemId, visible);
+      saveHiddenSidebarItems(next);
+      return next;
+    });
+  };
+
+  const resetOptionalItems = () => {
+    resetHiddenSidebarItems();
+    setHiddenOptionalItems([]);
+  };
+
+  const visibleCollections = collections.filter(
+    (collection) =>
+      !hiddenOptionalItems.includes(collectionSidebarItemId(collection.id)),
+  );
+  const optionalItems: SidebarOptionalItem[] = [
+    ...collections.map((collection) => ({
+      id: collectionSidebarItemId(collection.id),
+      label: collection.title,
+    })),
+    ...SIDEBAR_OPTIONAL_ITEMS,
+  ];
 
   const applyWidth = (next: number) => {
     const clamped = clampSidebarWidth(next);
@@ -188,6 +234,9 @@ export default function Sidebar({
         <SidebarPrimaryNav
           activePreset={activePreset}
           submitHref={submitHref}
+          showPersian={!hiddenOptionalItems.includes('persian')}
+          showHot={!hiddenOptionalItems.includes('hot')}
+          showSupport={!hiddenOptionalItems.includes('support')}
           onOpenSearch={onOpenSearch}
           onSelectAll={onSelectAll}
           onSelectPersian={onSelectPersian}
@@ -195,6 +244,17 @@ export default function Sidebar({
           onSelectSupport={onSelectSupport}
           presetHrefs={presetHrefs}
         />
+
+        {visibleCollections.length > 0 && (
+          <div class="border-t border-border pt-3">
+            <SidebarCollections
+              collections={visibleCollections}
+              activeCollectionId={activeCollectionId}
+              onSelect={onSelectCollection}
+              collectionHrefs={collectionHrefs}
+            />
+          </div>
+        )}
 
         {pinnedEntries.length > 0 && (
           <div class="border-t border-border pt-3">
@@ -234,6 +294,10 @@ export default function Sidebar({
         sponsorsHref={sponsorsHref}
         repoHref={repoHref}
         contributingHref={contributingHref}
+        optionalItems={optionalItems}
+        hiddenOptionalItems={hiddenOptionalItems}
+        onSetOptionalVisible={setOptionalVisible}
+        onResetOptional={resetOptionalItems}
       />
 
       {!collapsed && (

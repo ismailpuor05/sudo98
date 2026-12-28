@@ -25,17 +25,19 @@ import { buildCatalogHref, parseCatalogUrl } from '../../lib/url-state';
 import { withBase } from '../../lib/url';
 import { readStoredView, saveStoredView } from '../../lib/prefs';
 import { buildSidebarTagHref } from '../../lib/catalog-links';
+import { filterProjectsByCollection } from '../../lib/collections';
 import { useSidebarVisibility } from '../shell/useSidebarVisibility';
 import { useSidebarTags } from '../shell/useSidebarTags';
 import { taxonomyGroupLabels } from '../../lib/facets';
 import { formatNumber } from '../../lib/format';
 import type { PaletteTab } from '../../lib/palette';
 import type { PrimaryNavId } from './sidebar/SidebarPrimaryNav';
-import type { Project, Sponsor, Taxonomy } from '../../lib/types';
+import type { Collection, Project, Sponsor, Taxonomy } from '../../lib/types';
 
 interface Props {
   projects: Project[];
   taxonomy: Taxonomy;
+  collections: Collection[];
   sponsors: Sponsor[];
   homeHref: string;
   roadmapHref: string;
@@ -48,6 +50,7 @@ interface Props {
 type ViewMode = 'grid' | 'list';
 
 const QUICK_GROUP_ID = 'quick-filters';
+const COLLECTION_GROUP_ID = 'collection';
 
 /** Single-key shortcuts must never fire while the user is typing. */
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -69,6 +72,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export default function Explorer({
   projects,
   taxonomy,
+  collections,
   sponsors,
   homeHref,
   roadmapHref,
@@ -81,6 +85,7 @@ export default function Explorer({
   const [scope, setScope] = useState<SearchScope>('all');
   const [selected, setSelected] = useState<SelectedFacets>({});
   const [quickFilters, setQuickFilters] = useState<ActiveQuickFilterId[]>([]);
+  const [collectionId, setCollectionId] = useState<string | null>(null);
   const [sort, setSort] = useState<SortKey>('updated');
   const [view, setView] = useState<ViewMode>('grid');
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -109,6 +114,21 @@ export default function Explorer({
     [projects, labels.topics],
   );
 
+  const collectionIds = useMemo(
+    () => collections.map((collection) => collection.id),
+    [collections],
+  );
+
+  const activeCollection = useMemo(
+    () => (collectionId ? (collections.find((item) => item.id === collectionId) ?? null) : null),
+    [collectionId, collections],
+  );
+
+  const collectionProjects = useMemo(
+    () => filterProjectsByCollection(projects, activeCollection),
+    [projects, activeCollection],
+  );
+
   // The sidebar tag search is gone, so a query from the URL always filters
   // the catalog projects; the modal tabs scope searches inside the palette.
   const searchIds = useMemo(
@@ -116,11 +136,11 @@ export default function Explorer({
     [query, searchIndex],
   );
 
-  // Search + facet filters, before quick filters. Used as the base for quick
-  // filter counts, sorting and final results.
+  // Collection + search + facet filters, before quick filters. Used as the
+  // base for quick filter counts, sorting and final results.
   const baseProjects = useMemo(
-    () => filterProjects(projects, taxonomy, selected, searchIds),
-    [projects, taxonomy, selected, searchIds],
+    () => filterProjects(collectionProjects, taxonomy, selected, searchIds),
+    [collectionProjects, taxonomy, selected, searchIds],
   );
 
   const filtered = useMemo(
@@ -128,11 +148,11 @@ export default function Explorer({
     [baseProjects, quickFilters, now, sort],
   );
 
-  // Facet counts include search + quick filters + all other facet groups except
-  // the facet's own group (handled inside computeFacetCounts).
+  // Facet counts include collection + search + quick filters + all other facet
+  // groups except the facet's own group (handled inside computeFacetCounts).
   const quickFilteredProjects = useMemo(
-    () => applyQuickFilters(projects, quickFilters, now),
-    [projects, quickFilters, now],
+    () => applyQuickFilters(collectionProjects, quickFilters, now),
+    [collectionProjects, quickFilters, now],
   );
 
   const counts = useMemo(
@@ -173,6 +193,15 @@ export default function Explorer({
       });
     }
 
+    if (activeCollection) {
+      list.push({
+        groupId: COLLECTION_GROUP_ID,
+        groupLabel: 'مجموعه',
+        nodeId: activeCollection.id,
+        nodeLabel: activeCollection.title,
+      });
+    }
+
     const facetChips = selectedFacetChips(taxonomy, selected);
     const quickChips = quickFilters.flatMap((id): SelectedFacetChip[] => {
       const def = quickFilterById(id);
@@ -181,11 +210,11 @@ export default function Explorer({
         : [];
     });
     return [...list, ...facetChips, ...quickChips];
-  }, [query, taxonomy, selected, quickFilters]);
+  }, [query, activeCollection, taxonomy, selected, quickFilters]);
 
   // Active primary-nav preset, used for the neutral active sidebar pill.
   const activePreset = useMemo<PrimaryNavId | null>(() => {
-    if (query.trim()) return null;
+    if (collectionId || query.trim()) return null;
 
     const selectedEntries = Object.entries(selected).filter(([, ids]) => ids.length > 0);
     if (quickFilters.length === 0 && selectedEntries.length === 0) return 'all';
@@ -219,13 +248,13 @@ export default function Explorer({
     }
 
     return null;
-  }, [query, selected, quickFilters, sort]);
+  }, [collectionId, query, selected, quickFilters, sort]);
 
   // First load: URL wins over saved prefs for view; facets/qf/scope/sort come
   // only from the URL. Recent tags are restored and the deep-linked tags are
   // recorded, so "اخیرها" keeps working on shared links.
   useEffect(() => {
-    const parsed = parseCatalogUrl(window.location.search, taxonomy.groups);
+    const parsed = parseCatalogUrl(window.location.search, taxonomy.groups, collectionIds);
     const nextView = parsed.hasView ? parsed.view : (readStoredView() ?? parsed.view);
 
     setQuery(parsed.q);
@@ -234,17 +263,18 @@ export default function Explorer({
     setView(nextView);
     setSelected(parsed.facets);
     setQuickFilters(parsed.quickFilters);
+    setCollectionId(parsed.collection);
 
     if (parsed.hasView) saveStoredView(nextView);
 
     addRecentFromFacets(parsed.facets);
     setUrlReady(true);
-  }, [taxonomy]);
+  }, [taxonomy, collectionIds]);
 
   // Back/forward navigation restores the URL state without adding history.
   useEffect(() => {
     const onPopState = () => {
-      const parsed = parseCatalogUrl(window.location.search, taxonomy.groups);
+      const parsed = parseCatalogUrl(window.location.search, taxonomy.groups, collectionIds);
 
       setQuery(parsed.q);
       setScope(parsed.scope);
@@ -252,13 +282,14 @@ export default function Explorer({
       setView(parsed.hasView ? parsed.view : (readStoredView() ?? parsed.view));
       setSelected(parsed.facets);
       setQuickFilters(parsed.quickFilters);
+      setCollectionId(parsed.collection);
 
       addRecentFromFacets(parsed.facets);
     };
 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [taxonomy]);
+  }, [taxonomy, collectionIds]);
 
   // Keep the URL in sync while typing/filtering. replaceState keeps a single
   // history entry; defaults and invalid values are omitted by the serializer.
@@ -266,12 +297,33 @@ export default function Explorer({
     if (!urlReady) return;
 
     const href = buildCatalogHref(
-      { q: query, scope, sort, view, facets: selected, quickFilters },
+      {
+        q: query,
+        scope,
+        sort,
+        view,
+        collection: collectionId,
+        facets: selected,
+        quickFilters,
+      },
       taxonomy.groups,
+      undefined,
+      collectionIds,
     );
     const current = `${window.location.pathname}${window.location.search}`;
     if (current !== href) window.history.replaceState(window.history.state, '', href);
-  }, [urlReady, query, scope, sort, view, selected, quickFilters, taxonomy]);
+  }, [
+    urlReady,
+    query,
+    scope,
+    sort,
+    view,
+    collectionId,
+    collectionIds,
+    selected,
+    quickFilters,
+    taxonomy,
+  ]);
 
   useEffect(() => {
     if (urlReady) saveStoredView(view);
@@ -333,6 +385,7 @@ export default function Explorer({
   const clearFilters = () => {
     setSelected({});
     setQuickFilters([]);
+    setCollectionId(null);
     setQuery('');
     setScope('all');
   };
@@ -340,6 +393,8 @@ export default function Explorer({
   const removeChip = (groupId: string, nodeId: string) => {
     if (groupId === 'query') {
       setQuery('');
+    } else if (groupId === COLLECTION_GROUP_ID) {
+      setCollectionId(null);
     } else if (groupId === QUICK_GROUP_ID) {
       toggleQuickFilter(nodeId as ActiveQuickFilterId);
     } else {
@@ -356,6 +411,7 @@ export default function Explorer({
   const showTopPersian = () => {
     setSelected({ 'persian-support': ['full'] });
     setQuickFilters([]);
+    setCollectionId(null);
     setQuery('');
     setScope('all');
     setSort('stars');
@@ -364,6 +420,7 @@ export default function Explorer({
   const showHotToday = () => {
     setSelected({});
     setQuickFilters(['recent']);
+    setCollectionId(null);
     setQuery('');
     setScope('all');
     setSort('updated');
@@ -372,8 +429,20 @@ export default function Explorer({
   const showNeedsSupport = () => {
     setSelected({});
     setQuickFilters(['needs-support']);
+    setCollectionId(null);
     setQuery('');
     setScope('all');
+  };
+
+  const showCollection = (nextCollectionId: string) => {
+    if (!collections.some((collection) => collection.id === nextCollectionId)) return;
+    setCollectionId(nextCollectionId);
+    setSelected({});
+    setQuickFilters([]);
+    setQuery('');
+    setScope('all');
+    setSort('updated');
+    setDrawerOpen(false);
   };
 
   const revealProject = (slug: string) => {
@@ -502,7 +571,10 @@ export default function Explorer({
       <Sidebar
         pinnedEntries={pinnedEntries}
         recentEntries={recentEntries}
+        collections={collections}
         activePreset={activePreset}
+        activeCollectionId={collectionId}
+        onSelectCollection={showCollection}
         collapsed={collapsed}
         drawerOpen={drawerOpen}
         onOpenSearch={() => openPalette('all')}

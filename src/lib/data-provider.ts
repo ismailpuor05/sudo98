@@ -1,15 +1,18 @@
 import { getCollection } from 'astro:content';
 import { load } from 'js-yaml';
+import collectionsRaw from '../data/collections.yml?raw';
 import roadmapRaw from '../data/roadmap.yml?raw';
 import statsRaw from '../data/stats.json';
 import sponsorsRaw from '../data/sponsors.yml?raw';
 import taxonomyRaw from '../data/taxonomy.yml?raw';
 import {
+  collectionsFileSchema,
   roadmapFileSchema,
   sponsorFileSchema,
   statsFileSchema,
   taxonomyFileSchema,
 } from './schemas';
+import { resolveCollections } from './collections';
 import { renderProjectDescription } from './markdown';
 import { parseVideoUrl } from './videos';
 import type {
@@ -150,6 +153,9 @@ export async function getCatalog(): Promise<Catalog> {
   const entries = await getCollection('projects');
 
   const taxonomyFile = taxonomyFileSchema.parse(parseYaml(taxonomyRaw, 'src/data/taxonomy.yml'));
+  const collectionsFile = collectionsFileSchema.parse(
+    parseYaml(collectionsRaw, 'src/data/collections.yml'),
+  );
   const sponsorsFile = sponsorFileSchema.parse(parseYaml(sponsorsRaw, 'src/data/sponsors.yml'));
   const stats = statsFileSchema.parse(statsRaw);
 
@@ -181,12 +187,14 @@ export async function getCatalog(): Promise<Catalog> {
 
   const taxonomy = buildTaxonomy(taxonomyFile.groups, projects);
   validateReferences(projects, taxonomy);
+  const collections = resolveCollections(collectionsFile.collections, projects);
 
   return {
     generated_at: new Date().toISOString(),
     stats_generated_at: stats.generated_at,
     projects,
     taxonomy,
+    collections,
     sponsors: sponsorsFile.sponsors,
   };
 }

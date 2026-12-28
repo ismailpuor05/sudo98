@@ -129,6 +129,8 @@ export interface CatalogUrlState {
   scope: CatalogScope;
   sort: CatalogSort;
   view: CatalogView;
+  /** Selected curated collection id, or null when showing the whole catalog. */
+  collection: string | null;
   facets: Record<string, string[]>;
   quickFilters: CatalogQuickFilterId[];
 }
@@ -165,10 +167,15 @@ function parseQuickFilters(params: URLSearchParams): CatalogQuickFilterId[] {
 }
 
 /** Read the full explorer state from a query string; invalid values fall back. */
-export function parseCatalogUrl(search: string, groups: ParamGroupLike[]): ParsedCatalogUrl {
+export function parseCatalogUrl(
+  search: string,
+  groups: ParamGroupLike[],
+  collectionIds: readonly string[] = [],
+): ParsedCatalogUrl {
   const params = new URLSearchParams(search);
   const rawView = params.get('view');
   const hasView = rawView !== null && (CATALOG_VIEWS as readonly string[]).includes(rawView);
+  const rawCollection = params.get('collection')?.trim() ?? '';
 
   return {
     q: (params.get('q') ?? '').trim(),
@@ -176,6 +183,8 @@ export function parseCatalogUrl(search: string, groups: ParamGroupLike[]): Parse
     sort: pickOne(params.get('sort'), CATALOG_SORTS, 'updated'),
     view: hasView ? (rawView as CatalogView) : 'grid',
     hasView,
+    collection:
+      rawCollection && collectionIds.includes(rawCollection) ? rawCollection : null,
     facets: parseFacetParams(search, groups),
     quickFilters: parseQuickFilters(params),
   };
@@ -213,7 +222,11 @@ function serializeQuickFilters(ids: readonly string[]): string {
  * Canonical query string (without `?`) for the explorer state. Defaults are
  * omitted and unknown facet/quick-filter ids are dropped.
  */
-export function serializeCatalogUrl(state: CatalogUrlState, groups: ParamGroupLike[]): string {
+export function serializeCatalogUrl(
+  state: CatalogUrlState,
+  groups: ParamGroupLike[],
+  collectionIds: readonly string[] = [],
+): string {
   const params = new URLSearchParams();
   const q = state.q.trim();
 
@@ -221,6 +234,9 @@ export function serializeCatalogUrl(state: CatalogUrlState, groups: ParamGroupLi
   if (state.scope !== 'all') params.set('scope', state.scope);
   if (state.sort !== 'updated') params.set('sort', state.sort);
   if (state.view !== 'grid') params.set('view', state.view);
+  if (state.collection && collectionIds.includes(state.collection)) {
+    params.set('collection', state.collection);
+  }
 
   for (const group of groups) {
     const value = serializeFacetValues(
@@ -244,8 +260,9 @@ export function buildCatalogHref(
   state: CatalogUrlState,
   groups: ParamGroupLike[],
   base?: string,
+  collectionIds: readonly string[] = [],
 ): string {
   const root = normalizeBase(base ?? defaultBase());
-  const query = serializeCatalogUrl(state, groups);
+  const query = serializeCatalogUrl(state, groups, collectionIds);
   return query ? `${root}?${query}` : root;
 }

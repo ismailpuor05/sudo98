@@ -6,15 +6,20 @@ import LazyCommandPalette from '../explorer/LazyCommandPalette';
 import { useSidebarVisibility } from './useSidebarVisibility';
 import { useSidebarTags } from './useSidebarTags';
 import { buildFacetView } from '../../lib/filters';
-import { buildSidebarPresetHref, buildSidebarTagHref } from '../../lib/catalog-links';
+import {
+  buildSidebarCollectionHref,
+  buildSidebarPresetHref,
+  buildSidebarTagHref,
+} from '../../lib/catalog-links';
 import { withBase } from '../../lib/url';
 import type { PaletteTab } from '../../lib/palette';
-import type { Taxonomy } from '../../lib/types';
+import type { CollectionLink, Taxonomy } from '../../lib/types';
 
 interface Props {
   /** Only slug/name are needed by pinned/recents; the full catalog loads lazily. */
   projects: readonly { slug: string; name: string }[];
   facetCounts: Record<string, Record<string, number>>;
+  collections: readonly CollectionLink[];
   taxonomy: Taxonomy;
   homeHref: string;
   roadmapHref: string;
@@ -42,6 +47,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export default function WorkspaceSidebar({
   projects,
   facetCounts,
+  collections,
   taxonomy,
   homeHref,
   roadmapHref,
@@ -79,6 +85,14 @@ export default function WorkspaceSidebar({
     }),
     [taxonomy],
   );
+
+  const collectionHrefs = useMemo(() => {
+    const hrefs: Record<string, string> = {};
+    for (const collection of collections) {
+      hrefs[collection.id] = buildSidebarCollectionHref(collection.id, taxonomy.groups);
+    }
+    return hrefs;
+  }, [collections, taxonomy]);
 
   useEffect(() => {
     setTopbarSlot(document.getElementById('page-topbar-row'));
@@ -162,7 +176,10 @@ export default function WorkspaceSidebar({
       <Sidebar
         pinnedEntries={pinnedEntries}
         recentEntries={recentEntries}
+        collections={collections}
         activePreset={null}
+        activeCollectionId={null}
+        collectionHrefs={collectionHrefs}
         collapsed={collapsed}
         drawerOpen={drawerOpen}
         onOpenSearch={() => openPalette('all')}

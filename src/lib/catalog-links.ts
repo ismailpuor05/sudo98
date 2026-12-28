@@ -15,6 +15,7 @@ const DEFAULT_CATALOG_STATE: CatalogUrlState = {
   scope: 'all',
   sort: 'updated',
   view: 'grid',
+  collection: null,
   facets: {},
   quickFilters: [],
 };
@@ -67,5 +68,22 @@ export function buildSidebarTagHref(
     },
     groups,
     base,
+  );
+}
+
+/** Link to the home catalog filtered by one curated collection. */
+export function buildSidebarCollectionHref(
+  collectionId: string,
+  groups: ParamGroupLike[],
+  base?: string,
+): string {
+  return buildCatalogHref(
+    {
+      ...DEFAULT_CATALOG_STATE,
+      collection: collectionId,
+    },
+    groups,
+    base,
+    [collectionId],
   );
 }

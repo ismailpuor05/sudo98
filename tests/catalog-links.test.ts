@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildSidebarCollectionHref,
   buildSidebarPresetHref,
   buildSidebarTagHref,
   type SidebarPreset,
@@ -25,9 +26,12 @@ const groups = [
   },
 ];
 
-function parseHref(href: string) {
+function parseHref(href: string, collectionIds: string[] = []) {
   const url = new URL(href, 'https://example.test');
-  return { pathname: url.pathname, state: parseCatalogUrl(url.search, groups) };
+  return {
+    pathname: url.pathname,
+    state: parseCatalogUrl(url.search, groups, collectionIds),
+  };
 }
 
 test('sidebar preset links restore the matching catalog filter', () => {
@@ -84,5 +88,18 @@ test('sidebar links dropped unknown tag ids instead of emitting broken filters',
   assert.equal(
     buildSidebarTagHref('topics', 'missing', groups, '/'),
     '/',
+  );
+});
+
+test('sidebar collection links restore the selected collection on the catalog', () => {
+  const parsed = parseHref(buildSidebarCollectionHref('games', groups, '/'), ['games']);
+  assert.equal(parsed.pathname, '/');
+  assert.equal(parsed.state.collection, 'games');
+  assert.deepEqual(parsed.state.facets, {});
+  assert.deepEqual(parsed.state.quickFilters, []);
+
+  assert.equal(
+    buildSidebarCollectionHref('games', groups, '/sudo98/'),
+    '/sudo98/?collection=games',
   );
 });

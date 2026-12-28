@@ -103,6 +103,7 @@ const defaultCatalogState: CatalogUrlState = {
   scope: 'all',
   sort: 'updated',
   view: 'grid',
+  collection: null,
   facets: {},
   quickFilters: [],
 };
@@ -118,6 +119,7 @@ test('serializeCatalogUrl omits defaults and keeps base-aware empty href', () =>
   assert.equal(parsed.scope, 'all');
   assert.equal(parsed.sort, 'updated');
   assert.equal(parsed.view, 'grid');
+  assert.equal(parsed.collection, null);
   assert.deepEqual(parsed.facets, {});
   assert.deepEqual(parsed.quickFilters, []);
 });
@@ -128,6 +130,7 @@ test('catalog URL round-trips search, scope, sort, view, facets and quick filter
     scope: 'projects',
     sort: 'stars',
     view: 'list',
+    collection: null,
     facets: {
       topics: ['persian', 'font'],
       platform: ['linux.cli'],
@@ -214,4 +217,23 @@ test('parseCatalogUrl works without a leading question mark', () => {
   const parsed = parseCatalogUrl('topic=font&qf=updated', groups);
   assert.deepEqual(parsed.facets, { topics: ['font'] });
   assert.deepEqual(parsed.quickFilters, ['recent']);
+});
+
+test('catalog URL round-trips a curated collection and validates its id', () => {
+  const state: CatalogUrlState = {
+    ...defaultCatalogState,
+    collection: 'games',
+  };
+
+  assert.equal(serializeCatalogUrl(state, groups, ['games', 'linux-tools']), 'collection=games');
+  assert.equal(serializeCatalogUrl(state, groups), '');
+  assert.equal(parseCatalogUrl('?collection=games', groups, ['games']).collection, 'games');
+  assert.equal(parseCatalogUrl('?collection=games', groups, []).collection, null);
+  assert.equal(parseCatalogUrl('?collection=  games  ', groups, ['games']).collection, 'games');
+  assert.equal(parseCatalogUrl('?collection=missing', groups, ['games']).collection, null);
+  assert.equal(parseCatalogUrl('?collection=', groups, ['games']).collection, null);
+
+  const href = buildCatalogHref(state, groups, '/sudo98/', ['games']);
+  assert.equal(href, '/sudo98/?collection=games');
+  assert.equal(buildCatalogHref(state, groups, '/sudo98/', []), '/sudo98/');
 });
