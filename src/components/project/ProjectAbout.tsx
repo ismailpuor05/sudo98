@@ -6,7 +6,7 @@ import {
   X,
 } from 'lucide-preact';
 import ProjectLinkIcon from '../ProjectLinkIcon';
-import { formatNumber } from '../../lib/format';
+import { formatJalaliDate, formatNumber } from '../../lib/format';
 import type { AboutChip, AboutLink, ProjectAboutData } from '../../lib/project-detail';
 import { withBase } from '../../lib/url';
 
@@ -78,18 +78,17 @@ function AboutSections({
   showHeading: boolean;
 }) {
   const hasLicense = about.license.trim().length > 0;
+  const releaseDate = formatJalaliDate(about.releasedAt);
   const hasFacts =
     hasLicense ||
     about.stars !== null ||
     about.latestVersion !== null ||
-    about.releasedAt !== null ||
+    releaseDate.length > 0 ||
     about.platforms.length > 0;
   const hasIranInfo =
     about.iranLink !== null ||
     about.worksInIranWarning !== null ||
     about.alternatives.length > 0;
-  const releaseDate = about.releasedAt?.slice(0, 10) ?? null;
-
   return (
     <>
       <section class="flex flex-col gap-3 p-4">
@@ -152,7 +151,7 @@ function AboutSections({
               </div>
             )}
 
-            {(about.latestVersion !== null || releaseDate !== null) && (
+            {(about.latestVersion !== null || releaseDate.length > 0) && (
               <div class="flex items-start justify-between gap-2">
                 <dt class="shrink-0 text-xs text-fg-muted">آخرین انتشار</dt>
                 <dd class="flex min-w-0 flex-col items-end gap-0.5 text-end">
@@ -161,7 +160,7 @@ function AboutSections({
                       {about.latestVersion}
                     </span>
                   )}
-                  {releaseDate && (
+                  {releaseDate.length > 0 && (
                     <span class="font-mono text-xs text-fg-muted" dir="ltr">
                       {releaseDate}
                     </span>

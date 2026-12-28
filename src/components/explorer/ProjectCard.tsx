@@ -1,7 +1,7 @@
 import { Globe, Star } from 'lucide-preact';
 import GithubMark from '../icons/GithubMark';
 import { withBase } from '../../lib/url';
-import { formatNumber } from '../../lib/format';
+import { formatJalaliDate, formatNumber } from '../../lib/format';
 import { findProjectLink, projectLinkLabels } from '../../lib/project-links';
 import { resolveTagHref } from '../../lib/project-detail';
 import type { Project, Taxonomy } from '../../lib/types';
@@ -35,6 +35,7 @@ export default function ProjectCard({
   preview = false,
 }: Props) {
   const stats = project.stats;
+  const pushedDate = formatJalaliDate(stats?.pushed_at);
   const website = findProjectLink(project.links, 'website');
   const installMethods = project.package_managers.filter((method) => method.trim());
   const persianSupportLabel =
@@ -46,7 +47,7 @@ export default function ProjectCard({
   const hasFooter = Boolean(
     stats?.stars != null ||
       stats?.latest_version ||
-      stats?.pushed_at ||
+      pushedDate ||
       website ||
       project.repo.trim(),
   );
@@ -174,9 +175,9 @@ export default function ProjectCard({
               {stats.latest_version}
             </span>
           )}
-          {stats?.pushed_at && (
+          {pushedDate && (
             <span class="font-mono" dir="ltr" title="آخرین به‌روزرسانی">
-              {stats.pushed_at.slice(0, 10)}
+              {pushedDate}
             </span>
           )}
         </div>
