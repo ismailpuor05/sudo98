@@ -3,6 +3,7 @@ import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import LazyCommandPalette from './LazyCommandPalette';
 import ProjectCard from './ProjectCard';
+import ProjectListRow from './ProjectListRow';
 import EmptyState from './EmptyState';
 import SponsorStrip from './SponsorStrip';
 import { createProjectSearch, searchProjectSlugs, type SearchScope } from '../../lib/search';
@@ -571,20 +572,28 @@ export default function Explorer({
               class={
                 view === 'grid'
                   ? 'project-grid min-w-0'
-                  : 'flex min-w-0 flex-col gap-2.5'
+                  : 'flex min-w-0 flex-col gap-0.5'
               }
               aria-label="فهرست پروژه‌ها"
             >
-              {filtered.map((project) => (
-                <ProjectCard
-                  key={project.slug}
-                  project={project}
-                  taxonomy={taxonomy}
-                  topicLabels={labels.topics}
-                  persianSupportLabels={labels.persianSupport}
-                  highlighted={project.slug === highlightedSlug}
-                />
-              ))}
+              {filtered.map((project) =>
+                view === 'grid' ? (
+                  <ProjectCard
+                    key={project.slug}
+                    project={project}
+                    taxonomy={taxonomy}
+                    topicLabels={labels.topics}
+                    persianSupportLabels={labels.persianSupport}
+                    highlighted={project.slug === highlightedSlug}
+                  />
+                ) : (
+                  <ProjectListRow
+                    key={project.slug}
+                    project={project}
+                    highlighted={project.slug === highlightedSlug}
+                  />
+                ),
+              )}
             </section>
           ) : (
             <EmptyState onReset={clearFilters} />

@@ -116,7 +116,7 @@ export default function ProjectCard({
           <a
             href={withBase(`p/${project.slug}`)}
             dir="auto"
-            class="block min-w-0 break-words text-lg font-bold text-fg transition-colors after:absolute after:inset-0 hover:text-link-hover hover:underline"
+            class="block min-w-0 break-words text-lg font-bold text-fg transition-colors after:absolute after:inset-0 hover:text-link-hover"
           >
             {project.name}
           </a>

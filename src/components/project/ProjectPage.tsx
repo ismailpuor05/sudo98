@@ -191,7 +191,7 @@ export default function ProjectPage({
                   <a
                     key={item.slug}
                     href={withBase(`p/${item.slug}`)}
-                    class="group flex min-w-0 flex-col gap-1.5 rounded-md border border-border bg-surface px-3 py-2 transition-colors hover:border-card-hover"
+                    class="group flex min-w-0 flex-col gap-1.5 rounded-md border border-border bg-surface px-3 py-2 no-underline transition-colors hover:border-card-hover"
                   >
                     <span class="flex min-w-0 items-center justify-between gap-3">
                       <span
