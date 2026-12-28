@@ -380,7 +380,7 @@ Rust API.
     `/submit` pages. Verified default and `PUBLIC_BASE_PATH=/sudo98` builds.
 
 - [x] **Step 7 — CI + public repository (done):** GitHub Actions
-  (`deploy.yml` for GitHub Pages on push to `master`/manual dispatch,
+  (`deploy.yml` for GitHub Pages on push to `main`/manual dispatch,
   `sync-stats.yml` weekly/manual that commits only `src/data/stats.json` when
   real non-empty data changes), `README.md`, `src/pages/404.astro`,
   `.env*` + `!.env.example` in `.gitignore`, and Phase 1 release readiness.

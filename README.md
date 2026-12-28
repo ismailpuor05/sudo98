@@ -76,11 +76,11 @@ pnpm sync:stats      # دریافت آمار واقعی گیت‌هاب در src
 
 ## استقرار روی GitHub Pages
 
-پیکربندی CI در `.github/workflows/deploy.yml` قرار دارد و با هر push به شاخهٔ `master` یا اجرای دستی (`workflow_dispatch`) انجام می‌شود. گردش‌کار `.github/workflows/ci.yml` نیز روی هر `pull_request` دستورهای `pnpm check:design`، `pnpm astro check`، `pnpm test` و `pnpm build` را اجرا می‌کند.
+پیکربندی CI در `.github/workflows/deploy.yml` قرار دارد و با هر push به شاخهٔ `main` یا اجرای دستی (`workflow_dispatch`) انجام می‌شود. گردش‌کار `.github/workflows/ci.yml` نیز روی هر `pull_request` دستورهای `pnpm check:design`، `pnpm astro check`، `pnpm test` و `pnpm build` را اجرا می‌کند.
 
 1. مخزن باید **عمومی (Public)** باشد تا GitHub Pages در پلن رایگان فعال شود.
 2. در مخزن به **Settings → Pages → Source** بروید و **GitHub Actions** را انتخاب کنید.
-3. تغییرات را به شاخهٔ `master` push کنید یا از زبانهٔ Actions گردش‌کار «Deploy to GitHub Pages» را دستی اجرا کنید.
+3. تغییرات را به شاخهٔ `main` push کنید یا از زبانهٔ Actions گردش‌کار «Deploy to GitHub Pages» را دستی اجرا کنید.
 4. گردش‌کار پیش از ساخت، `pnpm check:design`، `pnpm astro check` و `pnpm test` را اجرا می‌کند و سپس با مقادیر `PUBLIC_SITE_URL`، `PUBLIC_BASE_PATH` و `PUBLIC_REPO_URL` خروجی `dist/` را روی Pages منتشر می‌کند.
 
 برای به‌روزرسانی دوره‌ای آمار، گردش‌کار `.github/workflows/sync-stats.yml` به‌صورت هفتگی (و همچنین به‌صورت دستی) اجرا می‌شود و فقط در صورت تغییر واقعی و غیرخالی `src/data/stats.json` آن را commit و push می‌کند. اگر commit انجام شود، همان گردش‌کار با `gh workflow run deploy.yml` استقرار را اجرا می‌کند، چون push با `GITHUB_TOKEN` به‌تنهایی `deploy.yml` را فعال نمی‌کند.
