@@ -88,7 +88,7 @@ export default function ProjectPage({
                     target="_blank"
                     rel="noopener noreferrer"
                     dir="ltr"
-                    class="font-mono text-xs text-fg transition-colors hover:text-link-hover hover:underline"
+                    class="font-mono text-xs text-fg transition-colors hover:text-fg hover:underline"
                   >
                     {owner.name}
                   </a>

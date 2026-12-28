@@ -29,6 +29,7 @@ const description =
     projects={catalog.projects}
     taxonomy={catalog.taxonomy}
     collections={catalog.collections}
+    allCollections={catalog.collectionDefinitions.map(({ id, title, icon }) => ({ id, title, icon }))}
     sponsors={catalog.sponsors}
     {...footerProps}
   />

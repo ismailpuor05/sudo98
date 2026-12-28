@@ -643,7 +643,7 @@ export default function CommandPalette({
             <div class="flex shrink-0 justify-start border-b border-border px-1 pb-1.5">
               <a
                 href={withBase('tags')}
-                class="inline-flex items-center gap-1 text-xs text-fg-muted transition-colors hover:text-link-hover"
+                class="inline-flex items-center gap-1 text-xs text-fg-muted transition-colors hover:text-fg"
                 onClick={onClose}
               >
                 <span dir="auto">مشاهده صفحه همه دسته‌ها</span>

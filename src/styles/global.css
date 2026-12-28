@@ -93,7 +93,7 @@
 .dark {
   color-scheme: dark;
   /* Neutral charcoal default dark theme: ivory text, neutral greys with no
-     warm/blue tint, and a coral accent for terminal/active/focus details. */
+     warm/blue tint, and a soft coral accent for terminal/active/focus details. */
   --canvas: #131312;
   --sidebar-bg: #202020;
   --about-bg: #131312;
@@ -107,28 +107,28 @@
   --sidebar-fg: #faf9f5;
   --sidebar-active-bg: #242424;
 
-  --accent: #f0705a;
+  --accent: #ff927f;
   --accent-hover: #ff8b76;
   --on-accent: #131312;
-  --accent-text: #f0705a;
-  --focus-ring: #f0705a;
+  --accent-text: #ff927f;
+  --focus-ring: #ff927f;
 
   --action-bg: #faf9f5;
   --action-hover: #e5e5e5;
   --on-action: #131312;
   --highlight: var(--fg);
   --highlight-soft: var(--surface-2);
-  --card-hover-border: #f0705a;
-  --link-hover: #f0705a;
-  --sidebar-active-icon: #f0705a;
+  --card-hover-border: #ff927f;
+  --link-hover: #ff927f;
+  --sidebar-active-icon: #ff927f;
 
   --terminal-bg: #151414;
   --terminal-chrome: #151414;
   --terminal-fg: #faf9f5;
   --terminal-muted: #9f9f9f;
-  --terminal-prompt: #f0705a;
-  --terminal-tab: #f0705a;
-  --terminal-dot-1: #f0705a;
+  --terminal-prompt: #ff927f;
+  --terminal-tab: #ff927f;
+  --terminal-dot-1: #ff927f;
   --terminal-dot-2: #e5aa5a;
   --terminal-dot-3: #78c58a;
 
@@ -284,7 +284,7 @@
     @apply rounded-lg border border-border bg-surface p-4 shadow-card transition-colors hover:border-card-hover;
   }
   .input {
-    @apply w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-fg placeholder:text-fg-muted focus:border-focus focus:outline-none;
+    @apply w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-fg placeholder:text-fg-muted focus:border-border-strong focus-visible:border-focus;
   }
   .kbd-key {
     @apply inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-border-strong bg-surface-2 px-1.5 font-mono text-xs text-fg-muted;
@@ -323,7 +323,7 @@
   .prose ol { @apply list-decimal ps-5; }
   .prose li + li { @apply mt-1; }
   .prose a {
-    @apply text-fg underline decoration-border-strong underline-offset-2 transition-colors hover:text-link-hover hover:decoration-link-hover;
+    @apply text-fg underline decoration-border-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg;
   }
   .prose strong { @apply font-bold text-fg; }
   .prose blockquote { @apply border-s-2 border-border-strong ps-3 text-fg-muted; }

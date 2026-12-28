@@ -95,7 +95,7 @@ function errorDomId(key: string): string {
 function chipClass(selected: boolean): string {
   return `inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors ${
     selected
-      ? 'border-accent bg-accent-soft text-fg'
+      ? 'border-border-strong bg-surface-hover text-fg'
       : 'border-border bg-canvas text-fg-muted hover:border-border-strong hover:bg-surface-hover hover:text-fg'
   }`;
 }

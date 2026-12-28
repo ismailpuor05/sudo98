@@ -175,7 +175,7 @@ export default function InstallTabs({ installs, managerLabels }: Props) {
                     href={install.script_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex w-fit items-center gap-1 font-bold underline underline-offset-2 transition-colors hover:text-link-hover"
+                    class="inline-flex w-fit items-center gap-1 font-bold underline underline-offset-2 transition-colors hover:text-fg"
                   >
                     <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
                     <span>مشاهدهٔ اسکریپت</span>
@@ -188,7 +188,7 @@ export default function InstallTabs({ installs, managerLabels }: Props) {
                   href={install.guide_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex w-fit items-center gap-1.5 text-xs text-fg-muted transition-colors hover:text-link-hover"
+                  class="inline-flex w-fit items-center gap-1.5 text-xs text-fg-muted transition-colors hover:text-fg"
                 >
                   <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
                   <span dir="auto">{install.guide_label}</span>

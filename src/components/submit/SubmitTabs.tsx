@@ -167,7 +167,7 @@ export default function SubmitTabs({
               tabIndex={selected ? 0 : -1}
               class={`-mb-px border-b-2 px-4 py-2.5 text-sm transition-colors ${
                 selected
-                  ? 'border-accent font-bold text-fg'
+                  ? 'border-fg font-bold text-fg'
                   : 'border-transparent text-fg-muted hover:border-border-strong hover:text-fg'
               }`}
               onClick={() => selectTab(tab.id)}

@@ -41,11 +41,13 @@ const hasHeader = projectHeader || Astro.slots.has('header');
 // the command palette fetches data/catalog.json on demand instead.
 const sidebarProjects = catalog.projects.map(({ slug, name }) => ({ slug, name }));
 const sidebarFacetCounts = computeFacetCounts(catalog.projects, catalog.taxonomy, {});
-const sidebarCollections = catalog.collections.map(({ id, title, icon }) => ({
+const pickCollectionLink = ({ id, title, icon }: { id: string; title: string; icon: string }) => ({
   id,
   title,
   icon,
-}));
+});
+const sidebarCollections = catalog.collections.map(pickCollectionLink);
+const sidebarAllCollections = catalog.collectionDefinitions.map(pickCollectionLink);
 
 // Env-dependent links stay null when PUBLIC_REPO_URL is unset so the sidebar
 // hides them instead of pointing at a fake repository.
@@ -72,6 +74,7 @@ const sidebarProps = {
       projects={sidebarProjects}
       facetCounts={sidebarFacetCounts}
       collections={sidebarCollections}
+      allCollections={sidebarAllCollections}
       taxonomy={catalog.taxonomy}
       {...sidebarProps}
     />

@@ -52,7 +52,7 @@ export default function ThemeToggle({ variant = 'icon', onAction }: Props) {
       <button
         type="button"
         role="menuitem"
-        class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-fg transition-colors hover:bg-surface-hover"
+        class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-sidebar-fg transition-colors hover:bg-surface-hover"
         onClick={() => {
           toggleTheme();
           onAction?.();
@@ -62,9 +62,9 @@ export default function ThemeToggle({ variant = 'icon', onAction }: Props) {
         aria-pressed={isDark}
       >
         {isDark ? (
-          <Sun size={20} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
+          <Sun size={20} strokeWidth={1.75} class="shrink-0 text-sidebar-fg" aria-hidden="true" />
         ) : (
-          <Moon size={20} strokeWidth={1.75} class="shrink-0 text-fg-muted" aria-hidden="true" />
+          <Moon size={20} strokeWidth={1.75} class="shrink-0 text-sidebar-fg" aria-hidden="true" />
         )}
         <span dir="auto">{isDark ? 'تم روشن' : 'تم تیره'}</span>
       </button>

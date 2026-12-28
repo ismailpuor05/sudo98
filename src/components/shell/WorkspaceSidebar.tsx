@@ -20,6 +20,7 @@ interface Props {
   projects: readonly { slug: string; name: string }[];
   facetCounts: Record<string, Record<string, number>>;
   collections: readonly CollectionLink[];
+  allCollections: readonly CollectionLink[];
   taxonomy: Taxonomy;
   homeHref: string;
   roadmapHref: string;
@@ -48,6 +49,7 @@ export default function WorkspaceSidebar({
   projects,
   facetCounts,
   collections,
+  allCollections,
   taxonomy,
   homeHref,
   roadmapHref,
@@ -177,6 +179,7 @@ export default function WorkspaceSidebar({
         pinnedEntries={pinnedEntries}
         recentEntries={recentEntries}
         collections={collections}
+        allCollections={allCollections}
         activePreset={null}
         activeCollectionId={null}
         collectionHrefs={collectionHrefs}

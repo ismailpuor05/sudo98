@@ -195,6 +195,7 @@ export async function getCatalog(): Promise<Catalog> {
     projects,
     taxonomy,
     collections,
+    collectionDefinitions: collectionsFile.collections,
     sponsors: sponsorsFile.sponsors,
   };
 }

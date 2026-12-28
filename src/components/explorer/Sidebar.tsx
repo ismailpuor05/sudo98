@@ -1,21 +1,23 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import SidebarHeader from './sidebar/SidebarHeader';
-import SidebarPrimaryNav, { type PrimaryNavId } from './sidebar/SidebarPrimaryNav';
-import SidebarCollections from './sidebar/SidebarCollections';
+import SidebarItems, { type PrimaryNavId } from './sidebar/SidebarItems';
 import SidebarPinned from './sidebar/SidebarPinned';
 import SidebarRecents from './sidebar/SidebarRecents';
 import SidebarFooter from './sidebar/SidebarFooter';
 import type { SidebarCollectionEntry } from '../../lib/sidebar-collections';
 import type { CollectionLink } from '../../lib/types';
 import {
-  SIDEBAR_OPTIONAL_ITEMS,
-  collectionSidebarItemId,
   loadHiddenSidebarItems,
+  loadSidebarOrder,
+  moveSidebarItem,
+  normalizeSidebarOrder,
   resetHiddenSidebarItems,
+  resetSidebarOrder,
   saveHiddenSidebarItems,
+  saveSidebarOrder,
   setSidebarItemVisible,
-  type SidebarOptionalItem,
 } from '../../lib/sidebar-prefs';
+import { buildSidebarItems } from '../../lib/sidebar-items';
 import {
   SIDEBAR_WIDTH_DEFAULT,
   SIDEBAR_WIDTH_MAX,
@@ -33,6 +35,7 @@ interface Props {
   pinnedEntries: SidebarCollectionEntry[];
   recentEntries: SidebarCollectionEntry[];
   collections: readonly CollectionLink[];
+  allCollections: readonly CollectionLink[];
   activePreset: PrimaryNavId | null;
   activeCollectionId?: string | null;
   collectionHrefs?: Record<string, string>;
@@ -71,6 +74,7 @@ export default function Sidebar({
   pinnedEntries,
   recentEntries,
   collections,
+  allCollections,
   activePreset,
   activeCollectionId = null,
   collectionHrefs,
@@ -105,6 +109,17 @@ export default function Sidebar({
     recents: true,
   });
   const [hiddenOptionalItems, setHiddenOptionalItems] = useState<string[]>([]);
+  const registry = buildSidebarItems(
+    allCollections,
+    collections.map((collection) => collection.id),
+  );
+  const registryIds = registry.map((item) => item.id);
+  const registryKey = registryIds.join(',');
+  const [storedOrder, setStoredOrder] = useState<string[]>(registryIds);
+  const order = normalizeSidebarOrder(storedOrder, registryIds);
+  const orderedRegistry = order
+    .map((id) => registry.find((item) => item.id === id))
+    .filter((item): item is (typeof registry)[number] => Boolean(item));
   const widthRef = useRef(SIDEBAR_WIDTH_DEFAULT);
   const stopDragRef = useRef<(() => void) | null>(null);
 
@@ -121,6 +136,15 @@ export default function Sidebar({
     return () => stopDragRef.current?.();
   }, []);
 
+  // Re-normalize when the available items change (for example when a new
+  // collection is authored) so stored order is preserved and new ids append.
+  useEffect(() => {
+    setStoredOrder((previous) => {
+      const next = loadSidebarOrder(registryIds);
+      return next.length > 0 ? next : normalizeSidebarOrder(previous, registryIds);
+    });
+  }, [registryKey]);
+
   const setOptionalVisible = (itemId: string, visible: boolean) => {
     setHiddenOptionalItems((previous) => {
       const next = setSidebarItemVisible(previous, itemId, visible);
@@ -129,22 +153,25 @@ export default function Sidebar({
     });
   };
 
-  const resetOptionalItems = () => {
-    resetHiddenSidebarItems();
-    setHiddenOptionalItems([]);
+  const moveOptionalItem = (itemId: string, toIndex: number) => {
+    setStoredOrder((previous) => {
+      const base = normalizeSidebarOrder(previous, registryIds);
+      const next = moveSidebarItem(base, itemId, toIndex);
+      saveSidebarOrder(next);
+      return next;
+    });
   };
 
-  const visibleCollections = collections.filter(
-    (collection) =>
-      !hiddenOptionalItems.includes(collectionSidebarItemId(collection.id)),
+  const resetOptionalItems = () => {
+    resetHiddenSidebarItems();
+    resetSidebarOrder();
+    setHiddenOptionalItems([]);
+    setStoredOrder(registryIds);
+  };
+
+  const visibleItems = orderedRegistry.filter(
+    (item) => !item.empty && !hiddenOptionalItems.includes(item.id),
   );
-  const optionalItems: SidebarOptionalItem[] = [
-    ...collections.map((collection) => ({
-      id: collectionSidebarItemId(collection.id),
-      label: collection.title,
-    })),
-    ...SIDEBAR_OPTIONAL_ITEMS,
-  ];
 
   const applyWidth = (next: number) => {
     const clamped = clampSidebarWidth(next);
@@ -231,30 +258,20 @@ export default function Sidebar({
       <SidebarHeader homeHref={homeHref} onClose={onClose} />
 
       <div dir="ltr" class="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-4 pt-1">
-        <SidebarPrimaryNav
+        <SidebarItems
+          items={visibleItems}
           activePreset={activePreset}
           submitHref={submitHref}
-          showPersian={!hiddenOptionalItems.includes('persian')}
-          showHot={!hiddenOptionalItems.includes('hot')}
-          showSupport={!hiddenOptionalItems.includes('support')}
+          activeCollectionId={activeCollectionId}
+          collectionHrefs={collectionHrefs}
           onOpenSearch={onOpenSearch}
           onSelectAll={onSelectAll}
           onSelectPersian={onSelectPersian}
           onSelectHot={onSelectHot}
           onSelectSupport={onSelectSupport}
+          onSelectCollection={onSelectCollection}
           presetHrefs={presetHrefs}
         />
-
-        {visibleCollections.length > 0 && (
-          <div class="border-t border-border pt-3">
-            <SidebarCollections
-              collections={visibleCollections}
-              activeCollectionId={activeCollectionId}
-              onSelect={onSelectCollection}
-              collectionHrefs={collectionHrefs}
-            />
-          </div>
-        )}
 
         {pinnedEntries.length > 0 && (
           <div class="border-t border-border pt-3">
@@ -294,9 +311,10 @@ export default function Sidebar({
         sponsorsHref={sponsorsHref}
         repoHref={repoHref}
         contributingHref={contributingHref}
-        optionalItems={optionalItems}
+        items={orderedRegistry}
         hiddenOptionalItems={hiddenOptionalItems}
         onSetOptionalVisible={setOptionalVisible}
+        onMoveOptionalItem={moveOptionalItem}
         onResetOptional={resetOptionalItems}
       />
 

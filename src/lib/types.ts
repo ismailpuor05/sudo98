@@ -202,6 +202,9 @@ export interface Catalog {
   stats_generated_at: string | null;
   projects: Project[];
   taxonomy: Taxonomy;
+  /** Resolved, non-empty collections used for filtering and sidebar links. */
   collections: Collection[];
+  /** Every authored collection, including empty ones, for sidebar customization. */
+  collectionDefinitions: CollectionDefinition[];
   sponsors: Sponsor[];
 }

@@ -31,13 +31,14 @@ import { useSidebarTags } from '../shell/useSidebarTags';
 import { taxonomyGroupLabels } from '../../lib/facets';
 import { formatNumber } from '../../lib/format';
 import type { PaletteTab } from '../../lib/palette';
-import type { PrimaryNavId } from './sidebar/SidebarPrimaryNav';
-import type { Collection, Project, Sponsor, Taxonomy } from '../../lib/types';
+import type { PrimaryNavId } from './sidebar/SidebarItems';
+import type { Collection, CollectionLink, Project, Sponsor, Taxonomy } from '../../lib/types';
 
 interface Props {
   projects: Project[];
   taxonomy: Taxonomy;
   collections: Collection[];
+  allCollections: CollectionLink[];
   sponsors: Sponsor[];
   homeHref: string;
   roadmapHref: string;
@@ -73,6 +74,7 @@ export default function Explorer({
   projects,
   taxonomy,
   collections,
+  allCollections,
   sponsors,
   homeHref,
   roadmapHref,
@@ -572,6 +574,7 @@ export default function Explorer({
         pinnedEntries={pinnedEntries}
         recentEntries={recentEntries}
         collections={collections}
+        allCollections={allCollections}
         activePreset={activePreset}
         activeCollectionId={collectionId}
         onSelectCollection={showCollection}
