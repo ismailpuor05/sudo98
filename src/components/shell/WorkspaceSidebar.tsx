@@ -81,9 +81,6 @@ export default function WorkspaceSidebar({
   const presetHrefs = useMemo(
     () => ({
       all: buildSidebarPresetHref('all', taxonomy.groups),
-      persian: buildSidebarPresetHref('persian', taxonomy.groups),
-      hot: buildSidebarPresetHref('hot', taxonomy.groups),
-      support: buildSidebarPresetHref('support', taxonomy.groups),
     }),
     [taxonomy],
   );
@@ -187,9 +184,6 @@ export default function WorkspaceSidebar({
         drawerOpen={drawerOpen}
         onOpenSearch={() => openPalette('all')}
         onSelectAll={() => navigate(presetHrefs.all)}
-        onSelectPersian={() => navigate(presetHrefs.persian)}
-        onSelectHot={() => navigate(presetHrefs.hot)}
-        onSelectSupport={() => navigate(presetHrefs.support)}
         onApplyTag={(groupId, nodeId) => navigate(getApplyHref(groupId, nodeId))}
         onTogglePin={togglePin}
         onRemoveTag={removeTag}

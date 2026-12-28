@@ -44,9 +44,6 @@ interface Props {
   drawerOpen: boolean;
   onOpenSearch: () => void;
   onSelectAll: () => void;
-  onSelectPersian: () => void;
-  onSelectHot: () => void;
-  onSelectSupport: () => void;
   onApplyTag: (groupId: string, nodeId: string) => void;
   onTogglePin: (groupId: string, nodeId: string) => void;
   onRemoveTag: (groupId: string, nodeId: string) => void;
@@ -83,9 +80,6 @@ export default function Sidebar({
   drawerOpen,
   onOpenSearch,
   onSelectAll,
-  onSelectPersian,
-  onSelectHot,
-  onSelectSupport,
   onApplyTag,
   onTogglePin,
   onRemoveTag,
@@ -266,9 +260,6 @@ export default function Sidebar({
           collectionHrefs={collectionHrefs}
           onOpenSearch={onOpenSearch}
           onSelectAll={onSelectAll}
-          onSelectPersian={onSelectPersian}
-          onSelectHot={onSelectHot}
-          onSelectSupport={onSelectSupport}
           onSelectCollection={onSelectCollection}
           presetHrefs={presetHrefs}
         />

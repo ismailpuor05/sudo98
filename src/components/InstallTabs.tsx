@@ -145,7 +145,7 @@ export default function InstallTabs({ installs, managerLabels }: Props) {
                   {promptFor(install)}
                 </span>
                 <code
-                  class="min-w-0 flex-1 overflow-x-auto whitespace-pre text-terminal-fg"
+                  class="min-w-0 flex-1 whitespace-pre-wrap break-words text-terminal-fg"
                   dir="ltr"
                   title={install.command}
                 >

@@ -33,11 +33,7 @@ export const SIDEBAR_REQUIRED_ITEMS: readonly SidebarRequiredItem[] = [
 ];
 
 /** Optional built-in rows; hidden/shown from the customization submenu. */
-export const SIDEBAR_OPTIONAL_ITEMS: readonly SidebarOptionalItem[] = [
-  { id: 'persian', label: 'برترین‌های فارسی', kind: 'optional', icon: 'Sparkles' },
-  { id: 'hot', label: 'داغ‌های امروز', kind: 'optional', icon: 'Flame' },
-  { id: 'support', label: 'نیاز به حمایت', kind: 'optional', icon: 'HeartHandshake' },
-];
+export const SIDEBAR_OPTIONAL_ITEMS: readonly SidebarOptionalItem[] = [];
 
 const REQUIRED_IDS = new Set(SIDEBAR_REQUIRED_ITEMS.map((item) => item.id));
 

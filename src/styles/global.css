@@ -65,6 +65,12 @@
   --featured: #5b21b6; --featured-bg: #ede9fe;
   --danger: #991b1b;   --danger-bg: #fee2e2;
 
+  /* Star milestone tiers (1k+ gold, 10k+ subtle static glow). */
+  --star-gold: #c9971c;
+  --star-gold-glow: rgb(201 151 28 / 0.35);
+  /* Icon-only links row in the project About panel. */
+  --about-link-fg: var(--fg);
+
   /* Semantic hooks used by the dark-theme accent refinements. Light and
      named presets keep their original accent behaviour through these
      variables; default dark overrides them below. */
@@ -137,6 +143,10 @@
   --warning: #fcd34d;  --warning-bg: #33200a;
   --featured: #c4b5fd; --featured-bg: #2e1065;
   --danger: #fca5a5;   --danger-bg: #450a0a;
+
+  --star-gold: #f4c95d;
+  --star-gold-glow: rgb(244 201 93 / 0.35);
+  --about-link-fg: #ffffff;
 }
 
 /* ── ۳) تم‌های انتخابی کاربر (Catppuccin, One Dark, GitHub, VS Code Modern) ── */
@@ -259,6 +269,9 @@
   --color-warning: var(--warning);   --color-warning-bg: var(--warning-bg);
   --color-featured: var(--featured); --color-featured-bg: var(--featured-bg);
   --color-danger: var(--danger);     --color-danger-bg: var(--danger-bg);
+
+  --color-star-gold: var(--star-gold);
+  --color-about-link: var(--about-link-fg);
 }
 
 /* ── ۵) پایه ── */
@@ -295,6 +308,13 @@
   .badge-help { @apply bg-warning-bg text-warning; }
   .badge-featured { @apply bg-featured-bg text-featured; }
   .badge-danger { @apply bg-danger-bg text-danger; }
+  .star-gold {
+    color: var(--star-gold);
+  }
+  .star-gold-glow {
+    color: var(--star-gold);
+    filter: drop-shadow(0 0 3px var(--star-gold-glow));
+  }
   .code-block {
     @apply flex items-center justify-between gap-2 rounded-md border border-border bg-canvas px-3 py-2 font-mono text-xs;
     direction: ltr;

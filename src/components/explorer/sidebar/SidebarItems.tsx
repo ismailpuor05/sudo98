@@ -1,17 +1,14 @@
 import {
-  Flame,
   Gamepad2,
-  HeartHandshake,
   LayoutGrid,
   Layers,
   Plus,
   Search,
-  Sparkles,
   Terminal,
 } from 'lucide-preact';
 import type { SidebarItemDefinition } from '../../../lib/sidebar-items';
 
-export type PrimaryNavId = 'all' | 'persian' | 'hot' | 'support';
+export type PrimaryNavId = 'all';
 
 interface Props {
   items: readonly SidebarItemDefinition[];
@@ -21,9 +18,6 @@ interface Props {
   collectionHrefs?: Record<string, string>;
   onOpenSearch: () => void;
   onSelectAll: () => void;
-  onSelectPersian: () => void;
-  onSelectHot: () => void;
-  onSelectSupport: () => void;
   onSelectCollection?: (collectionId: string) => void;
   /**
    * When provided, preset rows become real catalog anchors. Home leaves this
@@ -43,9 +37,6 @@ const itemIcons = {
   Search,
   Plus,
   LayoutGrid,
-  Sparkles,
-  Flame,
-  HeartHandshake,
   Terminal,
   Gamepad2,
   Layers,
@@ -55,22 +46,8 @@ function resolveItemIcon(name: string) {
   return itemIcons[name as keyof typeof itemIcons] ?? Layers;
 }
 
-function presetHandler(
-  id: string,
-  handlers: Pick<Props, 'onSelectAll' | 'onSelectPersian' | 'onSelectHot' | 'onSelectSupport'>,
-): (() => void) | null {
-  switch (id) {
-    case 'all':
-      return handlers.onSelectAll;
-    case 'persian':
-      return handlers.onSelectPersian;
-    case 'hot':
-      return handlers.onSelectHot;
-    case 'support':
-      return handlers.onSelectSupport;
-    default:
-      return null;
-  }
+function presetHandler(id: string, onSelectAll: () => void): (() => void) | null {
+  return id === 'all' ? onSelectAll : null;
 }
 
 /**
@@ -86,9 +63,6 @@ export default function SidebarItems({
   collectionHrefs,
   onOpenSearch,
   onSelectAll,
-  onSelectPersian,
-  onSelectHot,
-  onSelectSupport,
   onSelectCollection,
   presetHrefs,
 }: Props) {
@@ -177,12 +151,7 @@ export default function SidebarItems({
           );
         }
 
-        const onClick = presetHandler(item.id, {
-          onSelectAll,
-          onSelectPersian,
-          onSelectHot,
-          onSelectSupport,
-        });
+        const onClick = presetHandler(item.id, onSelectAll);
         const href = presetHrefs?.[item.id as PrimaryNavId];
 
         if (href) {

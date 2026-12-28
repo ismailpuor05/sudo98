@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildOutdatedReportUrl,
   buildProjectAbout,
+  buildReleasesUrl,
   buildTelegramShareUrl,
   getRelatedProjects,
   getRepoOwner,
@@ -328,6 +329,10 @@ test('buildProjectAbout keeps links, chips and known negative facts visible', ()
       links: [
         { type: 'donate', url: 'https://example.com/donate' },
         { type: 'website', url: 'https://example.com' },
+        {
+          type: 'firefox_addon',
+          url: 'https://addons.mozilla.org/firefox/addon/demo/',
+        },
       ],
       stats,
     }),
@@ -338,8 +343,10 @@ test('buildProjectAbout keeps links, chips and known negative facts visible', ()
 
   assert.deepEqual(
     about.links.map((link) => link.type),
-    ['website', 'donate'],
+    ['github', 'website', 'donate'],
   );
+  assert.equal(about.links[0]?.label, 'گیت‌هاب پروژه');
+  assert.equal(about.links[0]?.url, 'https://github.com/example/repo');
   assert.equal(about.topics[0]?.href, '/sudo98/?topic=persian');
   assert.equal(about.license, 'MIT');
   assert.equal(about.licenseHref, '/sudo98/?license=MIT');
@@ -362,6 +369,7 @@ test('buildProjectAbout keeps links, chips and known negative facts visible', ()
   });
   assert.equal(about.stars, 42);
   assert.equal(about.latestVersion, 'v1.2.3');
+  assert.equal(about.releaseHref, 'https://github.com/example/repo/releases');
   assert.equal(about.releasedAt, '2026-11-15T10:00:00Z');
 });
 
@@ -393,9 +401,28 @@ test('buildProjectAbout hides unknown or empty facts and yes/unknown works_in_ir
   assert.equal(about.needsSupport, null);
   assert.equal(about.stars, null);
   assert.equal(about.latestVersion, null);
+  assert.equal(about.releaseHref, null);
   assert.equal(about.releasedAt, null);
   assert.equal(about.licenseHref, '/?license=MIT');
-  assert.deepEqual(about.links, []);
+  assert.deepEqual(
+    about.links.map((link) => link.type),
+    ['github'],
+  );
+});
+
+test('buildReleasesUrl only links valid GitHub repository releases pages', () => {
+  assert.equal(
+    buildReleasesUrl('https://github.com/example/repo'),
+    'https://github.com/example/repo/releases',
+  );
+  assert.equal(
+    buildReleasesUrl('https://www.github.com/example/repo.git/'),
+    'https://www.github.com/example/repo/releases',
+  );
+  assert.equal(buildReleasesUrl('https://gitlab.com/team/project'), null);
+  assert.equal(buildReleasesUrl('https://github.com/only-owner'), null);
+  assert.equal(buildReleasesUrl('not a url'), null);
+  assert.equal(buildReleasesUrl(''), null);
 });
 
 test('buildProjectAbout uses short iran_link tags and hides general/unknown', () => {

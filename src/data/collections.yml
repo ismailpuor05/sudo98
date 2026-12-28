@@ -8,10 +8,10 @@ collections:
     title: دنیای پنگوئن‌ها
     icon: Terminal
     topics: []
-    projects: []
+    projects: [glider, cleanenv]
 
   - id: games
     title: بازی
     icon: Gamepad2
     topics: [game]
-    projects: []
+    projects: [dollar-runner, chogan]

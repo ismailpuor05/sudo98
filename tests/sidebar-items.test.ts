@@ -25,6 +25,9 @@ test('built-in primary rows lead the default registry without being special-case
     ['search', 'submit', 'all'],
   );
   assert.equal(items.length, SIDEBAR_REQUIRED_ITEMS.length + SIDEBAR_OPTIONAL_ITEMS.length);
+  for (const removedId of ['persian', 'hot', 'support']) {
+    assert.equal(items.some((item) => item.id === removedId), false);
+  }
 });
 
 test('registry includes every collection and marks empty ones without dropping them', () => {

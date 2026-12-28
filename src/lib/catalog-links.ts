@@ -8,7 +8,7 @@ import {
   type ParamGroupLike,
 } from './url-state.ts';
 
-export type SidebarPreset = 'all' | 'persian' | 'hot' | 'support';
+export type SidebarPreset = 'all';
 
 const DEFAULT_CATALOG_STATE: CatalogUrlState = {
   q: '',
@@ -20,38 +20,13 @@ const DEFAULT_CATALOG_STATE: CatalogUrlState = {
   quickFilters: [],
 };
 
-function presetState(preset: SidebarPreset): CatalogUrlState {
-  switch (preset) {
-    case 'persian':
-      return {
-        ...DEFAULT_CATALOG_STATE,
-        sort: 'stars',
-        facets: { 'persian-support': ['full'] },
-      };
-    case 'hot':
-      return {
-        ...DEFAULT_CATALOG_STATE,
-        sort: 'updated',
-        quickFilters: ['recent'],
-      };
-    case 'support':
-      return {
-        ...DEFAULT_CATALOG_STATE,
-        quickFilters: ['needs-support'],
-      };
-    case 'all':
-    default:
-      return DEFAULT_CATALOG_STATE;
-  }
-}
-
-/** Link to the catalog with one sidebar preset active. */
+/** Link to the unfiltered catalog from non-home pages. */
 export function buildSidebarPresetHref(
-  preset: SidebarPreset,
+  _preset: SidebarPreset,
   groups: ParamGroupLike[],
   base?: string,
 ): string {
-  return buildCatalogHref(presetState(preset), groups, base);
+  return buildCatalogHref(DEFAULT_CATALOG_STATE, groups, base);
 }
 
 /** Link to the catalog filtered by one taxonomy group/node tag. */

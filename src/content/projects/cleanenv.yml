@@ -1,0 +1,17 @@
+name: cleanenv
+summary: ابزار خط فرمان سبک برای هم‌راستاسازی محیط دبیان/لینوکس با کشور خروجی VPN، همراه با بررسی نشت DNS و IPv6.
+repo: https://github.com/FatemehTarashi/cleanenv
+license: LicenseRef-MITNC-1.0
+platforms: [linux]
+interfaces: [cli]
+installs:
+  - manager: go
+    command: go build -trimpath -ldflags="-s -w" -o cleanenv .
+    primary: true
+    os: [linux]
+topics: [cli, privacy, networking, iran]
+alternative_to: []
+persian_support: partial
+works_in_iran: "yes"
+iran_link: serves_iranians
+needs_support: false

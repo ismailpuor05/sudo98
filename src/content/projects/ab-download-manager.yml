@@ -1,0 +1,41 @@
+name: AB Download Manager
+summary: دانلود منیجر متن‌باز و رایگان برای مدیریت و سازمان‌دهی دانلودها، با صف، زمان‌بندی و افزونهٔ مرورگر.
+repo: https://github.com/amir1376/ab-download-manager
+links:
+  - type: website
+    url: https://abdownloadmanager.com
+  - type: telegram
+    url: https://t.me/abdownloadmanager
+  - type: donate
+    url: https://abdownloadmanager.com/donate
+  - type: firefox_addon
+    url: https://addons.mozilla.org/en-US/firefox/addon/ab-download-manager/
+  - type: chrome_extension
+    url: https://chromewebstore.google.com/detail/bbobopahenonfdgjgaleledndnnfhooj
+license: Apache-2.0
+platforms: [linux, windows, macos, android]
+interfaces: [gui]
+installs:
+  - manager: script
+    command: 'bash <(curl -fsSL https://raw.githubusercontent.com/amir1376/ab-download-manager/master/scripts/install.sh)'
+    primary: true
+    os: [linux]
+    script_url: https://raw.githubusercontent.com/amir1376/ab-download-manager/master/scripts/install.sh
+  - manager: winget
+    command: winget install amir1376.ABDownloadManager
+    primary: false
+    os: [windows]
+  - manager: scoop
+    command: scoop install extras/abdownloadmanager
+    primary: false
+    os: [windows]
+  - manager: brew
+    command: brew install --cask amir1376/tap/ab-download-manager
+    primary: false
+    os: [macos, linux]
+topics: [downloader, networking, persian]
+alternative_to: []
+persian_support: full
+works_in_iran: "yes"
+iran_link: iranian_made
+needs_support: false

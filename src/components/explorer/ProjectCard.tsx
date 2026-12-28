@@ -1,5 +1,6 @@
-import { Globe, Star } from 'lucide-preact';
+import { Globe } from 'lucide-preact';
 import GithubMark from '../icons/GithubMark';
+import StarIcon from '../StarIcon';
 import { withBase } from '../../lib/url';
 import { formatJalaliDate, formatNumber } from '../../lib/format';
 import { findProjectLink, projectLinkLabels } from '../../lib/project-links';
@@ -164,7 +165,7 @@ export default function ProjectCard({
         <div class="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
           {stats?.stars != null && (
             <span class="inline-flex items-center gap-1" title="ستاره‌های گیت‌هاب">
-              <Star size={14} strokeWidth={1.75} class="text-accent-text" aria-hidden="true" />
+              <StarIcon stars={stats.stars} />
               <span class="font-mono" dir="ltr">
                 {formatNumber(stats.stars)}
               </span>

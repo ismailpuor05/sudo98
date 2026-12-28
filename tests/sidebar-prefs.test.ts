@@ -123,6 +123,21 @@ test('parseSidebarOrder validates storage lists', () => {
   );
 });
 
+test('legacy sidebar prefs with removed preset ids load without errors', () => {
+  const expected = ['search', 'submit', 'all', collectionSidebarItemId('games')];
+  assert.deepEqual(
+    normalizeSidebarOrder(
+      ['persian', 'hot', 'all', 'support', 'search', 'submit', collectionSidebarItemId('games')],
+      expected,
+    ),
+    ['all', 'search', 'submit', collectionSidebarItemId('games')],
+  );
+  assert.deepEqual(
+    parseHiddenSidebarItems(JSON.stringify(['persian', 'hot', 'support'])),
+    ['persian', 'hot', 'support'],
+  );
+});
+
 test('normalizeSidebarOrder preserves stored order, drops unknown ids and appends new items', () => {
   assert.deepEqual(
     normalizeSidebarOrder(

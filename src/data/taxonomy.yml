@@ -31,6 +31,12 @@ groups:
       - id: winget
         label: winget
         match: { package_managers: [winget] }
+      - id: scoop
+        label: Scoop
+        match: { package_managers: [scoop] }
+      - id: flatpak
+        label: Flatpak
+        match: { package_managers: [flatpak] }
       - id: pacman
         label: pacman
         match: { package_managers: [pacman] }
@@ -91,6 +97,7 @@ groups:
       calendar: تقویم
       cli: خط فرمان
       dotnet: دات‌نت
+      downloader: دانلود منیجر
       fonts: فونت
       game: بازی
       iran: ایران
@@ -102,6 +109,7 @@ groups:
       persian: فارسی
       privacy: حریم خصوصی
       react: ری‌اکت
+      telegram: تلگرام
 
   - id: license
     label: مجوز

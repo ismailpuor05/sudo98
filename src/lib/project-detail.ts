@@ -152,6 +152,27 @@ export function getRepoOwner(repo: string): RepoOwner | null {
   }
 }
 
+/**
+ * Releases page URL for a GitHub repository; null for missing/invalid URLs and
+ * hosts whose releases path is unknown.
+ */
+export function buildReleasesUrl(repo: string): string | null {
+  const trimmed = repo.trim();
+  if (!trimmed) return null;
+
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    if (host !== 'github.com') return null;
+    const path = url.pathname.replace(/\/+$/, '').replace(/\.git$/i, '');
+    if (path.split('/').filter(Boolean).length < 2) return null;
+    return `${url.origin}${path}/releases`;
+  } catch {
+    return null;
+  }
+}
+
 /** Telegram share intent URL with the page URL and title encoded safely. */
 export function buildTelegramShareUrl(pageUrl: string, text: string): string {
   return `https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(text)}`;
@@ -185,8 +206,10 @@ export interface AboutChip {
   href: string | null;
 }
 
+export type AboutLinkType = LinkType | 'github';
+
 export interface AboutLink {
-  type: LinkType;
+  type: AboutLinkType;
   label: string;
   url: string;
 }
@@ -205,6 +228,7 @@ export interface ProjectAboutData {
   licenseHref: string | null;
   stars: number | null;
   latestVersion: string | null;
+  releaseHref: string | null;
   releasedAt: string | null;
   iranLink: AboutChip | null;
   worksInIranWarning: { href: string | null } | null;
@@ -241,14 +265,28 @@ export function buildProjectAbout(
   labels: ProjectAboutLabels,
   base?: string,
 ): ProjectAboutData {
-  const links = linkTypeValues
-    .filter((type) => !isStoreLinkType(type))
-    .flatMap((type): AboutLink[] => {
-      const link = project.links.find((candidate) => candidate.type === type);
-      return link ? [{ type, label: projectLinkLabels[type], url: link.url }] : [];
-    });
+  const repoUrl = project.repo.trim();
+  const githubLink: AboutLink[] = repoUrl
+    ? [
+        {
+          type: 'github',
+          label: getRepoOwner(repoUrl)?.url ? 'گیت‌هاب پروژه' : 'سورس کد پروژه',
+          url: repoUrl,
+        },
+      ]
+    : [];
+  const links = [
+    ...githubLink,
+    ...linkTypeValues
+      .filter((type) => !isStoreLinkType(type))
+      .flatMap((type): AboutLink[] => {
+        const link = project.links.find((candidate) => candidate.type === type);
+        return link ? [{ type, label: projectLinkLabels[type], url: link.url }] : [];
+      }),
+  ];
 
   const stats = project.stats;
+  const latestVersion = cleanText(stats?.latest_version);
   const iranLinkLabel = iranLinkShortLabels[project.iran_link];
 
   return {
@@ -267,7 +305,8 @@ export function buildProjectAbout(
       ? resolveTagHref(taxonomy, 'license', project.license, base)
       : null,
     stars: stats?.stars ?? null,
-    latestVersion: cleanText(stats?.latest_version),
+    latestVersion,
+    releaseHref: latestVersion ? buildReleasesUrl(project.repo) : null,
     releasedAt: cleanText(stats?.released_at),
     iranLink: iranLinkLabel
       ? {

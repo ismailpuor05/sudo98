@@ -34,18 +34,10 @@ function parseHref(href: string, collectionIds: string[] = []) {
   };
 }
 
-test('sidebar preset links restore the matching catalog filter', () => {
-  const expected: Record<SidebarPreset, { sort: string; facets: object; quickFilters: string[] }> =
-    {
-      all: { sort: 'updated', facets: {}, quickFilters: [] },
-      persian: {
-        sort: 'stars',
-        facets: { 'persian-support': ['full'] },
-        quickFilters: [],
-      },
-      hot: { sort: 'updated', facets: {}, quickFilters: ['recent'] },
-      support: { sort: 'updated', facets: {}, quickFilters: ['needs-support'] },
-    };
+test('sidebar preset link restores the unfiltered catalog', () => {
+  const expected: Record<SidebarPreset, { sort: string; facets: object; quickFilters: string[] }> = {
+    all: { sort: 'updated', facets: {}, quickFilters: [] },
+  };
 
   for (const preset of Object.keys(expected) as SidebarPreset[]) {
     const { pathname, state } = parseHref(buildSidebarPresetHref(preset, groups, '/'));
@@ -73,10 +65,6 @@ test('sidebar catalog links respect the configured base URL', () => {
   assert.equal(
     buildSidebarPresetHref('all', groups, '/sudo98/'),
     '/sudo98/',
-  );
-  assert.equal(
-    buildSidebarPresetHref('persian', groups, '/sudo98/'),
-    '/sudo98/?sort=stars&persian=full',
   );
   assert.equal(
     buildSidebarTagHref('topics', 'font', groups, '/sudo98/'),

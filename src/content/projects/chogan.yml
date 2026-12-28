@@ -1,0 +1,21 @@
+name: Chogan
+summary: مجموعه‌بازی‌های کوتاه و آفلاین مانند سودوکو، شطرنج و حکم در یک اپ رایگان و متن‌باز بدون تبلیغ و ردیاب.
+repo: https://github.com/choganhq/chogan
+links:
+  - type: website
+    url: https://playchogan.com
+  - type: google_play
+    url: https://play.google.com/store/apps/details?id=io.github.choganhq.chogan
+  - type: fdroid
+    url: https://f-droid.org/packages/io.github.choganhq.chogan/
+  - type: telegram
+    url: https://t.me/chogangamebot
+license: MIT
+platforms: [android, windows, web]
+interfaces: [gui, web]
+topics: [game, persian, privacy, iran]
+alternative_to: []
+persian_support: full
+works_in_iran: "yes"
+iran_link: serves_iranians
+needs_support: false

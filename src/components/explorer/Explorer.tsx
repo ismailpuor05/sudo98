@@ -221,36 +221,8 @@ export default function Explorer({
     const selectedEntries = Object.entries(selected).filter(([, ids]) => ids.length > 0);
     if (quickFilters.length === 0 && selectedEntries.length === 0) return 'all';
 
-    if (
-      quickFilters.length === 0 &&
-      selectedEntries.length === 1 &&
-      selectedEntries[0][0] === 'persian-support' &&
-      selectedEntries[0][1].length === 1 &&
-      selectedEntries[0][1][0] === 'full' &&
-      sort === 'stars'
-    ) {
-      return 'persian';
-    }
-
-    if (
-      quickFilters.length === 1 &&
-      quickFilters[0] === 'recent' &&
-      selectedEntries.length === 0 &&
-      sort === 'updated'
-    ) {
-      return 'hot';
-    }
-
-    if (
-      quickFilters.length === 1 &&
-      quickFilters[0] === 'needs-support' &&
-      selectedEntries.length === 0
-    ) {
-      return 'support';
-    }
-
     return null;
-  }, [collectionId, query, selected, quickFilters, sort]);
+  }, [collectionId, query, selected, quickFilters]);
 
   // First load: URL wins over saved prefs for view; facets/qf/scope/sort come
   // only from the URL. Recent tags are restored and the deep-linked tags are
@@ -410,32 +382,6 @@ export default function Explorer({
     return `${window.location.origin}${href}`;
   };
 
-  const showTopPersian = () => {
-    setSelected({ 'persian-support': ['full'] });
-    setQuickFilters([]);
-    setCollectionId(null);
-    setQuery('');
-    setScope('all');
-    setSort('stars');
-  };
-
-  const showHotToday = () => {
-    setSelected({});
-    setQuickFilters(['recent']);
-    setCollectionId(null);
-    setQuery('');
-    setScope('all');
-    setSort('updated');
-  };
-
-  const showNeedsSupport = () => {
-    setSelected({});
-    setQuickFilters(['needs-support']);
-    setCollectionId(null);
-    setQuery('');
-    setScope('all');
-  };
-
   const showCollection = (nextCollectionId: string) => {
     if (!collections.some((collection) => collection.id === nextCollectionId)) return;
     setCollectionId(nextCollectionId);
@@ -583,18 +529,6 @@ export default function Explorer({
         onOpenSearch={() => openPalette('all')}
         onSelectAll={() => {
           clearFilters();
-          setDrawerOpen(false);
-        }}
-        onSelectPersian={() => {
-          showTopPersian();
-          setDrawerOpen(false);
-        }}
-        onSelectHot={() => {
-          showHotToday();
-          setDrawerOpen(false);
-        }}
-        onSelectSupport={() => {
-          showNeedsSupport();
           setDrawerOpen(false);
         }}
         onApplyTag={(groupId, nodeId) => {

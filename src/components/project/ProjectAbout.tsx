@@ -1,14 +1,14 @@
 import {
   ExternalLink,
   Scale,
-  Star,
   TriangleAlert,
   X,
 } from 'lucide-preact';
+import GithubMark from '../icons/GithubMark';
 import ProjectLinkIcon from '../ProjectLinkIcon';
+import StarIcon from '../StarIcon';
 import { formatJalaliDate, formatNumber } from '../../lib/format';
 import type { AboutChip, AboutLink, ProjectAboutData } from '../../lib/project-detail';
-import { withBase } from '../../lib/url';
 
 interface Props {
   about: ProjectAboutData;
@@ -47,20 +47,22 @@ function ChipRow({ chips }: { chips: AboutChip[] }) {
   );
 }
 
-function LinkRow({ link }: { link: AboutLink }) {
+function AboutLinkIcon({ link }: { link: AboutLink }) {
   return (
     <li>
       <a
         href={link.url}
         target="_blank"
         rel="noopener noreferrer"
-        class="flex min-w-0 items-center gap-2 rounded-sm text-sm text-fg-muted transition-colors hover:text-fg"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-md text-about-link transition-colors hover:bg-surface-hover"
+        title={link.label}
+        aria-label={link.label}
       >
-        <ProjectLinkIcon type={link.type} size={15} />
-        <span class="min-w-0 truncate" dir="auto">
-          {link.label}
-        </span>
-        <ExternalLink size={12} strokeWidth={1.75} class="ms-auto shrink-0" aria-hidden="true" />
+        {link.type === 'github' ? (
+          <GithubMark size={16} />
+        ) : (
+          <ProjectLinkIcon type={link.type} size={16} />
+        )}
       </a>
     </li>
   );
@@ -91,13 +93,13 @@ function AboutSections({
     about.alternatives.length > 0;
   return (
     <>
-      <section class="flex flex-col gap-3 p-4">
+      <section class="flex flex-col gap-3 py-4">
         {showHeading && <h2 class="text-base font-bold text-fg">درباره</h2>}
 
         {about.links.length > 0 && (
-          <ul class="flex flex-col gap-2">
+          <ul class="flex flex-wrap items-center gap-0.5" aria-label="پیوندهای پروژه">
             {about.links.map((link) => (
-              <LinkRow key={link.type} link={link} />
+              <AboutLinkIcon key={link.type} link={link} />
             ))}
           </ul>
         )}
@@ -111,7 +113,7 @@ function AboutSections({
       </section>
 
       {hasFacts && (
-        <section class="border-t border-border p-4">
+        <section class="border-t border-border py-4">
           <dl class="flex flex-col gap-3 text-sm">
             {hasLicense && (
               <div class="flex items-center justify-between gap-2">
@@ -137,12 +139,7 @@ function AboutSections({
             {about.stars !== null && (
               <div class="flex items-center justify-between gap-2">
                 <dt class="inline-flex items-center gap-1.5 text-xs text-fg-muted">
-                  <Star
-                    size={14}
-                    strokeWidth={1.75}
-                    class="text-accent-text"
-                    aria-hidden="true"
-                  />
+                  <StarIcon stars={about.stars} />
                   ستاره‌های گیت‌هاب
                 </dt>
                 <dd class="font-mono text-xs text-fg" dir="ltr">
@@ -155,11 +152,22 @@ function AboutSections({
               <div class="flex items-start justify-between gap-2">
                 <dt class="shrink-0 text-xs text-fg-muted">آخرین انتشار</dt>
                 <dd class="flex min-w-0 flex-col items-end gap-0.5 text-end">
-                  {about.latestVersion && (
-                    <span class="max-w-full truncate font-mono text-xs text-fg" dir="ltr">
-                      {about.latestVersion}
-                    </span>
-                  )}
+                  {about.latestVersion &&
+                    (about.releaseHref ? (
+                      <a
+                        href={about.releaseHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="max-w-full truncate rounded-sm font-mono text-xs text-fg underline decoration-border-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg"
+                        dir="ltr"
+                      >
+                        {about.latestVersion}
+                      </a>
+                    ) : (
+                      <span class="max-w-full truncate font-mono text-xs text-fg" dir="ltr">
+                        {about.latestVersion}
+                      </span>
+                    ))}
                   {releaseDate.length > 0 && (
                     <span class="font-mono text-xs text-fg-muted" dir="ltr">
                       {releaseDate}
@@ -203,14 +211,10 @@ function AboutSections({
       )}
 
       {about.needsSupport && (
-        <section class="flex flex-col gap-2 border-t border-border p-4">
-          <a
-            href={withBase('needs-support')}
-            class="badge badge-help w-fit"
-            dir="auto"
-          >
+        <section class="flex flex-col gap-2 border-t border-border py-4">
+          <span class="badge badge-help w-fit" dir="auto">
             نیاز به حمایت
-          </a>
+          </span>
           {about.needsSupport.note && (
             <p class="text-xs text-fg-muted" dir="auto">
               {about.needsSupport.note}
@@ -231,7 +235,7 @@ function AboutSections({
       )}
 
       {hasIranInfo && (
-        <section class="flex flex-col gap-3 border-t border-border p-4">
+        <section class="flex flex-col gap-3 border-t border-border py-4">
           {about.iranLink && (
             <div class="flex flex-wrap gap-1.5">
               <Chip chip={about.iranLink} />
@@ -291,7 +295,7 @@ export default function ProjectAbout({ about, variant = 'docked', onClose }: Pro
         aria-label="درباره"
         class="fixed inset-x-3 bottom-3 top-16 z-50 flex min-h-0 flex-col overflow-hidden rounded-lg border border-border-strong bg-surface shadow-panel sm:inset-x-auto sm:end-4 sm:w-96 lg:hidden"
       >
-        <div class="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <div class="flex shrink-0 items-center justify-between gap-2 border-b border-border px-5 py-3">
           <h2 class="text-base font-bold text-fg">درباره</h2>
           <button
             type="button"
@@ -303,7 +307,7 @@ export default function ProjectAbout({ about, variant = 'docked', onClose }: Pro
             <X size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
-        <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-5">
           <AboutSections about={about} showHeading={false} />
         </div>
       </div>
@@ -314,7 +318,7 @@ export default function ProjectAbout({ about, variant = 'docked', onClose }: Pro
     <aside
       id="project-about"
       aria-label="درباره"
-      class="hidden min-w-0 flex-col border-border bg-about lg:sticky lg:top-12 lg:flex lg:h-[calc(100vh-3rem)] lg:w-64 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-s"
+      class="hidden min-w-0 flex-col border-border bg-about px-5 lg:sticky lg:top-12 lg:flex lg:h-[calc(100vh-3rem)] lg:w-64 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-s"
     >
       <AboutSections about={about} showHeading />
     </aside>

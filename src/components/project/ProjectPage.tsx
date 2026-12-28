@@ -1,6 +1,8 @@
 import { useEffect } from 'preact/hooks';
-import { Star, User } from 'lucide-preact';
+import { User } from 'lucide-preact';
+import GithubMark from '../icons/GithubMark';
 import InstallTabs from '../InstallTabs';
+import StarIcon from '../StarIcon';
 import ProjectLinkIcon from '../ProjectLinkIcon';
 import VideoEmbed from '../VideoEmbed';
 import ProjectAbout from './ProjectAbout';
@@ -45,6 +47,15 @@ export default function ProjectPage({
 }: Props) {
   const { open: aboutOpen, sheetOpen, setSheetOpen } = useProjectAbout();
   const storeLinks = project.links.filter((link) => isStoreLinkType(link.type));
+  // Keep the author-row GitHub link only while no About panel is visible:
+  // desktop uses the docked panel, mobile uses the floating sheet.
+  const repoLinkClass = aboutOpen
+    ? sheetOpen
+      ? 'hidden'
+      : 'inline-flex lg:hidden'
+    : sheetOpen
+      ? 'hidden lg:inline-flex'
+      : 'inline-flex';
 
   useEffect(() => {
     recordRecentProject(project.slug);
@@ -73,30 +84,41 @@ export default function ProjectPage({
             </h1>
 
             {owner && (
-              <p class="flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
-                <User
-                  size={14}
-                  strokeWidth={1.75}
-                  class="shrink-0"
-                  role="img"
-                  aria-label="توسعه‌دهنده"
-                  title="توسعه‌دهنده"
-                />
-                {owner.url ? (
-                  <a
-                    href={owner.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    dir="ltr"
-                    class="font-mono text-xs text-fg transition-colors hover:text-fg hover:underline"
-                  >
-                    {owner.name}
-                  </a>
-                ) : (
-                  <span dir="ltr" class="font-mono text-xs text-fg">
-                    {owner.name}
-                  </span>
-                )}
+              <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
+                <span class="inline-flex min-w-0 items-center gap-1.5">
+                  <User
+                    size={14}
+                    strokeWidth={1.75}
+                    class="shrink-0"
+                    role="img"
+                    aria-label="توسعه‌دهنده"
+                    title="توسعه‌دهنده"
+                  />
+                  {owner.url ? (
+                    <a
+                      href={owner.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      dir="ltr"
+                      class="font-mono text-xs text-fg transition-colors hover:text-fg hover:underline"
+                    >
+                      {owner.name}
+                    </a>
+                  ) : (
+                    <span dir="ltr" class="font-mono text-xs text-fg">
+                      {owner.name}
+                    </span>
+                  )}
+                </span>
+                <a
+                  href={project.repo}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class={`${repoLinkClass} shrink-0 items-center gap-1 rounded-sm text-xs text-fg-muted underline decoration-border-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg`}
+                >
+                  <GithubMark size={14} class="shrink-0" />
+                  <span dir="auto">{owner.url ? 'گیت‌هاب' : 'سورس کد'}</span>
+                </a>
               </p>
             )}
 
@@ -183,12 +205,7 @@ export default function ProjectPage({
                           class="inline-flex shrink-0 items-center gap-1 text-xs text-fg-muted"
                           title="ستاره‌های گیت‌هاب"
                         >
-                          <Star
-                            size={13}
-                            strokeWidth={1.75}
-                            class="text-accent-text"
-                            aria-hidden="true"
-                          />
+                          <StarIcon stars={item.stars} size={13} />
                           <span class="font-mono" dir="ltr">
                             {formatNumber(item.stars)}
                           </span>

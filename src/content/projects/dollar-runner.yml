@@ -1,0 +1,15 @@
+name: Dollar Runner 3D
+summary: بازی رانر سه‌بعدی کمدی دربارهٔ نرخ دلار در ایران که در مرورگر و به‌صورت آفلاین اجرا می‌شود.
+repo: https://github.com/nabeghe/dollar-runner
+links:
+  - type: website
+    url: https://nabeghe.github.io/dollar-runner/
+license: MIT AND CC-BY-NC-4.0
+platforms: [web]
+interfaces: [web]
+topics: [game, persian, iran]
+alternative_to: []
+persian_support: full
+works_in_iran: "yes"
+iran_link: serves_iranians
+needs_support: false

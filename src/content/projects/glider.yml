@@ -1,0 +1,31 @@
+name: Glider
+summary: کلاینت غیررسمی تلگرام با رابط GTK4 و libadwaita هماهنگ با دسکتاپ گنوم، فورک پروژهٔ Paper Plane.
+repo: https://github.com/taiwbi/glider
+links:
+  - type: telegram
+    url: https://t.me/glider_client
+license: GPL-3.0
+platforms: [linux]
+interfaces: [gui]
+installs:
+  - manager: flatpak
+    command: flatpak install --user ./glider-0.3.0-x86_64.flatpak
+    primary: true
+    os: [linux]
+  - manager: apt
+    command: sudo apt install ./glider_0.3.0_amd64.deb
+    primary: false
+    os: [linux]
+  - manager: dnf
+    command: sudo dnf install ./glider-0.3.0-1.*.x86_64.rpm
+    primary: false
+    os: [linux]
+  - manager: pacman
+    command: sudo pacman -U ./glider-0.3.0-1-x86_64.pkg.tar.zst
+    primary: false
+    os: [linux]
+topics: [telegram, persian]
+alternative_to: []
+persian_support: partial
+iran_link: iranian_made
+needs_support: false
