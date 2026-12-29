@@ -26,7 +26,7 @@
 ## Install commands
 
 - Commands are verified from upstream docs/registries only.
-- Each install has `os` (`windows | macos | linux`), optional `label`, optional `tab`, optional `script_url` (required for script installs), and optional paired `guide_label`/`guide_url` (for example Docker docs).
+- Each install has `os` (`linux | windows | macos`), optional `label`, optional `tab`, optional `script_url` (required for script installs), and optional paired `guide_label`/`guide_url` (for example Docker docs).
 - Commands sharing a `tab` key are alternatives in one tab, each keeping its own `#` comment from `label` and its own copy button that copies only that command — never the prompt, comment or other commands.
 - Vazirmatn's two verified dnf packages (`vazirmatn-vf-fonts`, `vazirmatn-fonts-all`) share one dnf tab with short English `#` comments.
 - The page renders one LTR mono terminal window with a top bar of three decorative dots + method-only `role=tablist` tabs (OS suffix only when the same manager appears in separate tabs, e.g. `اسکریپت نصب Linux` / `اسکریپت نصب Windows`), a `$` (or `>` for Windows-only) prompt, no extra OS/meta line, visitor-OS preselection (primary first in SSR), and a Persian remote-script warning linking to the script for review.

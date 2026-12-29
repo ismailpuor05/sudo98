@@ -7,6 +7,7 @@ import { buildTagHref } from './url-state.ts';
 import { taxonomyGroupLabels } from './facets.ts';
 import {
   linkTypeValues,
+  platformValues,
   type Install,
   type Interface,
   type IranLink,
@@ -305,11 +306,13 @@ export function buildProjectAbout(
         : []),
       ...project.tags.map((id) => chipFor(taxonomy, 'tags', id, labels.topics, base)),
     ],
-    platforms: project.platforms.map((id) => ({
-      id,
-      label: platformShortLabels[id] ?? id,
-      href: resolveTagHref(taxonomy, 'platform', id, base),
-    })),
+    platforms: [...project.platforms]
+      .sort((a, b) => platformValues.indexOf(a) - platformValues.indexOf(b))
+      .map((id) => ({
+        id,
+        label: platformShortLabels[id] ?? id,
+        href: resolveTagHref(taxonomy, 'platform', id, base),
+      })),
     alternatives: project.alternative_to.map((id) =>
       chipFor(taxonomy, 'alternatives', id, labels.alternatives, base),
     ),

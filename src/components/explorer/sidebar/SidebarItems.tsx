@@ -106,7 +106,7 @@ export default function SidebarItems({
             >
               {content}
               <kbd
-                class="kbd-key ms-auto opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                class="kbd-key hover-reveal ms-auto opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                 dir="ltr"
                 aria-hidden="true"
               >

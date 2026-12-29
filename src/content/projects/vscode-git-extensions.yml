@@ -8,7 +8,7 @@ license: MIT
 platforms: [linux, windows, macos]
 interfaces: [gui]
 category: dev-tools
-tags: [git, vscode]
+tags: [git, vscode, gui]
 alternative_to: []
 persian_support: partial
 iran_link: iranian_made

@@ -163,6 +163,19 @@ test('chosen optional values are emitted, and unknown enum values never are', ()
   assert.equal('iran_link' in raw, false);
 });
 
+test('platforms normalize to Linux-first order in YAML, preview and imports', () => {
+  const state = validState({ platforms: ['windows', 'web', 'linux'] });
+  assert.deepEqual(buildProjectRaw(state).platforms, ['linux', 'windows', 'web']);
+  assert.deepEqual(buildPreviewProject(state, 'my-app').platforms, ['linux', 'windows', 'web']);
+
+  const imported = parseYamlForBuilder(
+    'name: Demo\nsummary: خلاصه\nrepo: https://github.com/example/demo\ncategory: apps\nplatforms: [windows, linux]',
+  );
+  assert.equal(imported.ok, true);
+  if (!imported.ok) return;
+  assert.deepEqual(imported.state.platforms, ['linux', 'windows']);
+});
+
 test('slugifyName only creates slugs for Latin names', () => {
   assert.equal(slugifyName('My   Cool App!'), 'my-cool-app');
   assert.equal(slugifyName('  Hello World  '), 'hello-world');

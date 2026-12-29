@@ -7,9 +7,9 @@ import {
 } from '../src/lib/install-os.ts';
 import type { InstallOs } from '../src/lib/types.ts';
 
-test('formatInstallOs uses stable Windows/macOS/Linux labels', () => {
+test('formatInstallOs uses stable Linux/Windows/macOS labels', () => {
   const all: InstallOs[] = ['linux', 'windows', 'macos'];
-  assert.equal(formatInstallOs(all), 'Windows · macOS · Linux');
+  assert.equal(formatInstallOs(all), 'Linux · Windows · macOS');
   assert.equal(formatInstallOs(['linux']), 'Linux');
   assert.equal(formatInstallOs(['macos', 'windows']), 'Windows · macOS');
 });

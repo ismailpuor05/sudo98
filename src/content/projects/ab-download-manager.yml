@@ -34,7 +34,7 @@ installs:
     primary: false
     os: [macos, linux]
 category: apps
-tags: [downloader, networking, farsi]
+tags: [downloader, networking, farsi, gui]
 alternative_to: []
 persian_support: full
 works_in_iran: "yes"

@@ -8,6 +8,6 @@ license: MIT
 platforms: [linux, windows, macos]
 interfaces: [gui]
 category: apps
-tags: [music]
+tags: [music, gui]
 alternative_to: []
 needs_support: false

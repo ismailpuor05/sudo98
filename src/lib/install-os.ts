@@ -4,12 +4,12 @@
 import { installOsValues, type Install, type InstallOs } from './types.ts';
 
 export const installOsLabels: Record<InstallOs, string> = {
+  linux: 'Linux',
   windows: 'Windows',
   macos: 'macOS',
-  linux: 'Linux',
 };
 
-/** Stable display order (Windows, macOS, Linux) regardless of YAML order. */
+/** Stable display order (Linux, Windows, macOS) regardless of YAML order. */
 export function formatInstallOs(os: readonly InstallOs[]): string {
   const selected = new Set(os);
   return installOsValues

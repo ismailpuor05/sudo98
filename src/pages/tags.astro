@@ -17,7 +17,8 @@ const description = 'دسته‌ها و تگ‌های کاتالوگ sudo98 هم
 ---
 
 <WorkspaceLayout title={title} description={description} canonicalPath="tags" ltr>
-  <header class="flex flex-col gap-1">
+  <!-- Reserve the shared topbar height on mobile so the LTR title clears the menu toggle. -->
+  <header class="flex flex-col gap-1 pt-8 lg:pt-0">
     <h1 class="text-xl font-light text-fg">
       <span dir="auto">دسته‌ها</span>
     </h1>

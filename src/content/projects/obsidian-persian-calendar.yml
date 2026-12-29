@@ -7,7 +7,7 @@ links:
 license: GPL-3.0-only
 interfaces: [gui]
 category: apps
-tags: [calendar, farsi, obsidian]
+tags: [calendar, farsi, obsidian, gui]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

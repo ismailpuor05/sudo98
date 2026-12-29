@@ -54,7 +54,8 @@
 
 ## `/tags`, toolbar and cards
 
-- `/tags` uses an LTR main layout like project pages (names left, counts right, Persian text `dir="auto"`), tidy flat sections with consistent row spacing, and hides zero-count rows/groups.
+- `/tags` uses an LTR main layout like project pages (names left, counts right, Persian text `dir="auto"`), reserves enough top space on mobile for the title to clear the shared menu toggle, keeps tidy flat sections with consistent row spacing, and hides zero-count rows/groups.
+- The «کاربرد» row starts with a synthetic «برنامه‌های گرافیکی» card linking to the dynamic `gui` tag; it shows the tag count and top project names like the category cards.
 - Catalog toolbar: the active-filter rail renders only when at least one query/filter chip is active (never an empty bordered row); while present it keeps a fixed height.
 - Catalog cards: LTR card with the project name across the full top row and no badge (Iran/support/badge info stays on the project page only); long names wrap cleanly, Persian summary `dir="auto"` (RTL), and left-aligned tags, stats row and icon links.
 - No install command box or copy button on cards: install methods come from deduped `package_managers` as small tags.

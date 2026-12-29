@@ -44,6 +44,7 @@ const taxonomy: Taxonomy = {
       nodes: [
         { id: 'cli', label: 'cli', match: { tags: ['cli'] } },
         { id: 'farsi', label: 'farsi', match: { tags: ['farsi'] } },
+        { id: 'gui', label: 'gui', match: { tags: ['gui'] } },
       ],
     },
     {
@@ -67,16 +68,28 @@ const counts = {
   'package-managers': { npm: 2, cargo: 0 },
   platform: { windows: 3, linux: 2, web: 0 },
   category: { 'dev-tools': 3, games: 0 },
-  tags: { cli: 1, farsi: 0 },
+  tags: { cli: 1, farsi: 0, gui: 2 },
   license: { MIT: 2 },
   'iran-link': { general: 4 },
 };
 
 test('orders cards by the fixed directory order and keeps zero-count cards', () => {
-  const view = buildTagsDirectory(taxonomy, counts);
-  assert.deepEqual(view.categories.map((card) => card.id), ['dev-tools', 'games']);
-  assert.deepEqual(view.categories.map((card) => card.count), [3, 0]);
-  assert.deepEqual(view.platforms.map((card) => card.id), ['windows', 'linux', 'web']);
+  const view = buildTagsDirectory(taxonomy, counts, '', {
+    'tags:gui': ['Alpha', 'Beta'],
+  });
+  assert.deepEqual(
+    view.categories.map((card) => card.id),
+    ['gui', 'dev-tools', 'games'],
+  );
+  assert.deepEqual(view.categories.map((card) => card.count), [2, 3, 0]);
+  assert.deepEqual(view.categories[0], {
+    id: 'gui',
+    label: 'برنامه‌های گرافیکی',
+    count: 2,
+    param: 'tag',
+    projects: ['Alpha', 'Beta'],
+  });
+  assert.deepEqual(view.platforms.map((card) => card.id), ['linux', 'windows', 'web']);
   assert.deepEqual(view.more.map((group) => group.id), ['tags', 'package-managers', 'license']);
 });
 
@@ -95,6 +108,11 @@ test('hides empty chips and groups, and filters labels with Persian normalizatio
   }]);
   assert.equal(chipQuery.categories.length, 0);
   assert.equal(chipQuery.platforms.length, 0);
+
+  const guiQuery = buildTagsDirectory(taxonomy, counts, 'گرافیکی');
+  assert.deepEqual(guiQuery.categories.map((card) => card.id), ['gui']);
+  assert.deepEqual(guiQuery.platforms, []);
+  assert.deepEqual(guiQuery.more, []);
 });
 
 test('picks two real project names per card, most stars first', () => {
@@ -103,12 +121,14 @@ test('picks two real project names per card, most stars first', () => {
       name: 'Alpha',
       category: 'dev-tools',
       platforms: ['linux', 'windows'],
+      tags: ['gui'],
       stats: { stars: 10 },
     },
     {
       name: 'Beta',
       category: 'dev-tools',
       platforms: ['linux', 'windows'],
+      tags: ['gui'],
       stats: { stars: 8 },
     },
     { name: 'Gamma', category: 'dev-tools', platforms: ['linux'], stats: { stars: 7 } },
@@ -118,8 +138,10 @@ test('picks two real project names per card, most stars first', () => {
   const names = topProjectNamesByFacet(projects, taxonomy);
   assert.deepEqual(names['category:dev-tools'], ['Alpha', 'Beta']);
   assert.deepEqual(names['category:games'], []);
-  assert.deepEqual(names['platform:windows'], ['Alpha', 'Beta']);
-  // Linux avoids globally shared top picks and falls back only for the second slot.
-  assert.deepEqual(names['platform:linux'], ['Alpha', 'Gamma']);
+  assert.deepEqual(names['tags:gui'], ['Alpha', 'Beta']);
+  // Linux comes first in the platform row; Windows avoids its top picks and
+  // falls back to the highest-starred match for the second slot.
+  assert.deepEqual(names['platform:linux'], ['Alpha', 'Beta']);
+  assert.deepEqual(names['platform:windows'], ['Alpha', 'Delta']);
   assert.deepEqual(names['platform:web'], []);
 });

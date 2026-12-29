@@ -11,7 +11,7 @@ export const iranLinkValues = [
   'unknown',
 ] as const;
 export const platformValues = ['linux', 'windows', 'macos', 'android', 'ios', 'web'] as const;
-export const installOsValues = ['windows', 'macos', 'linux'] as const;
+export const installOsValues = ['linux', 'windows', 'macos'] as const;
 export const interfaceValues = ['cli', 'tui', 'gui', 'web', 'library', 'font'] as const;
 export const categoryValues = [
   'dev-tools',

@@ -5,7 +5,7 @@ license: MIT
 platforms: [windows]
 interfaces: [gui]
 category: apps
-tags: [power, iran]
+tags: [power, iran, gui]
 alternative_to: []
 persian_support: full
 iran_link: serves_iranians

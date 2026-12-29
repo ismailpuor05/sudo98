@@ -260,7 +260,7 @@ function SidebarCollectionItem({
           class={`icon-btn h-7 w-7 ${
             menuOpen
               ? 'opacity-100'
-              : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100'
+              : 'hover-reveal opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100'
           } ${copied ? 'invisible' : ''}`}
           title={`گزینه‌های ${label}`}
           aria-label={`گزینه‌های ${label}`}

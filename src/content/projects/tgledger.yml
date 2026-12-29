@@ -4,7 +4,7 @@ repo: https://github.com/ali-92007/tgledger
 platforms: [linux, web]
 interfaces: [gui, web]
 category: apps
-tags: [telegram, accounting, farsi]
+tags: [telegram, accounting, farsi, gui]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

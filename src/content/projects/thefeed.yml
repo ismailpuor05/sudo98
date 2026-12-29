@@ -16,7 +16,7 @@ installs:
     guide_label: نصب با Docker (راهنمای README)
     guide_url: https://github.com/sartoopjj/thefeed#option-b--docker
 category: network-security
-tags: [networking, privacy, iran]
+tags: [networking, privacy, iran, gui]
 alternative_to: []
 persian_support: unknown
 works_in_iran: "yes"

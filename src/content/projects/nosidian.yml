@@ -5,7 +5,7 @@ license: MIT
 platforms: [linux, windows, android, web]
 interfaces: [gui]
 category: apps
-tags: [notes, productivity, farsi]
+tags: [notes, productivity, farsi, gui]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

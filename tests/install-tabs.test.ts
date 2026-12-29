@@ -87,7 +87,7 @@ test('groupInstallTabs keeps method labels and OS suffix rules', () => {
     ['one', 'two', 'npm i demo'],
   );
   // A unique method keeps its method-only label even when it supports several OSes.
-  assert.deepEqual(tabs[2].os, ['windows', 'macos', 'linux']);
+  assert.deepEqual(tabs[2].os, ['linux', 'windows', 'macos']);
 });
 
 test('groupInstallTabs falls back to raw manager ids and keeps duplicates separate', () => {

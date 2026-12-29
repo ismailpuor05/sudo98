@@ -49,7 +49,7 @@
 #   - manager: npm                         # npm | yarn | pip | uv | nuget | script | cargo | go | winget | pacman | aur | brew | apt | dnf | f-droid
 #     command: npm install example
 #     primary: true                        # at most one primary command
-#     os: [linux, windows, macos]          # required: windows | macos | linux
+#     os: [linux, windows, macos]          # required: linux | windows | macos
 #   - manager: script
 #     command: curl -fsSL https://example.com/install.sh | bash
 #     primary: false

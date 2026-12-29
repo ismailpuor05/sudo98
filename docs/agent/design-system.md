@@ -14,6 +14,7 @@
 
 - Use semantic tokens only: `bg-canvas`, `bg-sidebar`, `bg-surface`, `bg-surface-2`, `bg-surface-hover`, `text-fg`, `text-fg-muted`, `border-border`, `border-border-strong`, `bg-accent`, `text-on-accent`, `text-accent-text`, `bg-accent-soft`, status colours.
 - Never use raw hex/rgb values, default Tailwind palette classes (`slate-*`, `amber-*`, etc.), or the `dark:` prefix.
+- Hover-only controls use `.hover-reveal` (and `.facet-card-arrow`) so `@media (hover: none)` keeps them visible on touch devices.
 
 ## Typography, radius and spacing
 

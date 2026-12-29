@@ -344,7 +344,7 @@ function installRowToRaw(row: InstallRow): Record<string, unknown> {
   if (manager) raw.manager = manager;
   if (command) raw.command = command;
   if (row.primary) raw.primary = true;
-  if (row.os.length > 0) raw.os = [...row.os];
+  if (row.os.length > 0) raw.os = canonicalOrder(row.os, installOsValues);
   const scriptUrl = row.scriptUrl.trim();
   if (scriptUrl) raw.script_url = scriptUrl;
   const tab = row.tab.trim();
@@ -388,7 +388,9 @@ function buildRaw(state: BuilderState): RawBuildResult {
   if (summary) raw.summary = summary;
   if (repo) raw.repo = repo;
   if (license) raw.license = license;
-  if (state.platforms.length > 0) raw.platforms = uniqueStrings(state.platforms);
+  if (state.platforms.length > 0) {
+    raw.platforms = canonicalOrder(state.platforms, platformValues);
+  }
   if (state.interfaces.length > 0) raw.interfaces = uniqueStrings(state.interfaces);
 
   const installs = state.installs
@@ -893,6 +895,14 @@ function stringList(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === 'string');
 }
 
+/** Put known values in canonical order while keeping invalid ones for validation. */
+function canonicalOrder<T extends string>(values: readonly string[], order: readonly T[]): T[] {
+  const unique = [...new Set(values)];
+  const known = order.filter((item) => unique.includes(item));
+  const unknown = unique.filter((item) => !(order as readonly string[]).includes(item));
+  return [...known, ...unknown] as T[];
+}
+
 function collectUnknownKeys(data: Record<string, unknown>): string[] {
   const unknown: string[] = [];
 
@@ -933,7 +943,7 @@ function importInstallRow(value: unknown): InstallRow {
     primary: asBoolean(source.primary),
     // Keep even invalid values so the builder shows the schema error instead of
     // silently dropping them.
-    os: stringList(source.os) as InstallOs[],
+    os: canonicalOrder(stringList(source.os), installOsValues),
     tab: asString(source.tab),
     label: asString(source.label),
     scriptUrl: asString(source.script_url),
@@ -972,7 +982,7 @@ function convertImportedData(
     }
   }
 
-  state.platforms = stringList(data.platforms) as Platform[];
+  state.platforms = canonicalOrder(stringList(data.platforms), platformValues);
   state.interfaces = stringList(data.interfaces) as Interface[];
   const category = asString(data.category);
   state.category = (categoryValues as readonly string[]).includes(category)
@@ -1264,7 +1274,7 @@ export function buildPreviewProject(state: BuilderState, slug: string): Project 
       manager,
       command,
       primary: row.primary,
-      os: [...row.os],
+      os: canonicalOrder(row.os, installOsValues),
       ...(row.tab.trim() ? { tab: row.tab.trim() } : {}),
       ...(row.label.trim() ? { label: row.label.trim() } : {}),
       ...(row.scriptUrl.trim() ? { script_url: row.scriptUrl.trim() } : {}),
@@ -1283,7 +1293,7 @@ export function buildPreviewProject(state: BuilderState, slug: string): Project 
     summary: state.summary.trim(),
     repo: state.repo.trim(),
     license: effectiveLicense(state),
-    platforms: [...state.platforms],
+    platforms: canonicalOrder(state.platforms, platformValues),
     interfaces: [...state.interfaces],
     installs,
     category: (state.category || '') as Category,

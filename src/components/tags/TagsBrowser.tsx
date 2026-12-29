@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import {
+  AppWindow,
   ChevronDown,
   Code,
   Gamepad2,
@@ -35,6 +36,7 @@ interface ToneClasses {
 }
 
 const categoryIcons: Record<string, typeof Code> = {
+  gui: AppWindow,
   'dev-tools': Code,
   terminal: Terminal,
   libraries: Library,
@@ -47,6 +49,11 @@ const categoryIcons: Record<string, typeof Code> = {
 
 // Full class strings keep Tailwind's scanner happy; colors live in global.css.
 const categoryTones: Record<string, ToneClasses> = {
+  gui: {
+    box: 'bg-tone-apps-soft text-tone-apps',
+    text: 'text-tone-apps',
+    tone: 'var(--tone-apps)',
+  },
   'dev-tools': {
     box: 'bg-tone-dev-tools-soft text-tone-dev-tools',
     text: 'text-tone-dev-tools',

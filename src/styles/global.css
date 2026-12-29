@@ -564,3 +564,12 @@ html:not([data-recents-count="0"]) [data-reserve-recents-rows] {
   html[data-project-about="0"] #project-about { display: none; }
   html[data-project-about="0"] [data-project-repo-link] { display: inline-flex; }
 }
+
+/* Touch devices have no hover: keep hover-only controls visible by default. */
+@media (hover: none) {
+  .hover-reveal,
+  .facet-card-arrow {
+    opacity: 1;
+    transform: none;
+  }
+}

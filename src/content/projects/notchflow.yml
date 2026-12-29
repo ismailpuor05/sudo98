@@ -5,7 +5,7 @@ license: MIT
 platforms: [windows]
 interfaces: [gui]
 category: apps
-tags: [monitoring]
+tags: [monitoring, gui]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

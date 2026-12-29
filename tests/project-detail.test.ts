@@ -326,7 +326,7 @@ test('buildProjectAbout keeps links, chips and known negative facts visible', ()
       slug: 'demo',
       name: 'Demo',
       license: 'MIT',
-      platforms: ['linux', 'windows', 'web'],
+      platforms: ['windows', 'web', 'linux'],
       tags: ['persian'],
       alternative_to: ['react-datepicker'],
       iran_link: 'iranian_made',

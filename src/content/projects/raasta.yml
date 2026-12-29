@@ -15,7 +15,7 @@ installs:
     primary: true
     os: [linux, windows, macos]
 category: apps
-tags: [editor, markdown, farsi]
+tags: [editor, markdown, farsi, gui]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

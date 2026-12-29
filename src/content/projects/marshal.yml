@@ -5,6 +5,6 @@ license: MIT OR Apache-2.0
 platforms: [windows]
 interfaces: [gui, cli]
 category: dev-tools
-tags: [dev-tools, cli]
+tags: [dev-tools, cli, gui]
 alternative_to: []
 needs_support: false

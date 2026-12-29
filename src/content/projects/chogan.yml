@@ -14,7 +14,7 @@ license: MIT
 platforms: [android, windows, web]
 interfaces: [gui, web]
 category: games
-tags: [game, farsi, privacy, iran]
+tags: [game, farsi, privacy, iran, gui]
 alternative_to: []
 persian_support: full
 works_in_iran: "yes"

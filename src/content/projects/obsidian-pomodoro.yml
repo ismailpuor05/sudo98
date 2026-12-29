@@ -4,7 +4,7 @@ repo: https://github.com/yasinaziziclud-rgb/obsidian-pomodoro
 license: MIT
 interfaces: [gui]
 category: apps
-tags: [obsidian, productivity, farsi]
+tags: [obsidian, productivity, farsi, gui]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made
