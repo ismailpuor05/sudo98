@@ -29,6 +29,8 @@ interface CarouselState {
   selected: number;
   canPrev: boolean;
   canNext: boolean;
+  progress: number;
+  single: boolean;
 }
 
 /**
@@ -50,6 +52,8 @@ export default function FacetCardRow({ title, cards }: Props) {
     selected: 0,
     canPrev: false,
     canNext: false,
+    progress: 0,
+    single: false,
   });
 
   useEffect(() => {
@@ -59,15 +63,60 @@ export default function FacetCardRow({ title, cards }: Props) {
     const reduceMotion =
       window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
       document.documentElement.classList.contains('reduced-motion');
-    const embla = EmblaCarousel(viewport, {
-      align: 'start',
-      containScroll: false,
+    const getOptions = (single: boolean) => ({
+      align: 'start' as const,
+      containScroll: false as const,
       dragFree: true,
       skipSnaps: false,
-      slidesToScroll: 2,
+      slidesToScroll: single ? 1 : 2,
       duration: reduceMotion ? 0 : 40,
     });
+    const embla = EmblaCarousel(viewport, getOptions(false));
     emblaRef.current = embla;
+    let single = false;
+
+    // A single card per view uses one-card snap steps and a progress bar.
+    // Measure real slide spacing so the breakpoint follows the container width.
+    const isSingleView = () => {
+      const slides = embla.slideNodes();
+      if (slides.length < 2 || viewport.clientWidth <= 0) return false;
+      const first = slides[0].getBoundingClientRect();
+      const second = slides[1].getBoundingClientRect();
+      const step = Math.abs(second.left - first.left) || first.width;
+      return step > 0 && viewport.clientWidth < step * 2;
+    };
+
+    const update = () => {
+      const snaps = embla.scrollSnapList().length;
+      const selected = Math.min(embla.selectedScrollSnap(), Math.max(0, snaps - 1));
+      const next: CarouselState = {
+        snaps,
+        selected,
+        canPrev: embla.canScrollPrev(),
+        canNext: embla.canScrollNext(),
+        progress: snaps > 1 ? Math.min(1, Math.max(0, embla.scrollProgress())) : 0,
+        single,
+      };
+      setCarousel((previous) =>
+        previous.snaps === next.snaps &&
+        previous.selected === next.selected &&
+        previous.canPrev === next.canPrev &&
+        previous.canNext === next.canNext &&
+        previous.progress === next.progress &&
+        previous.single === next.single
+          ? previous
+          : next,
+      );
+    };
+
+    const measure = () => {
+      const nextSingle = isSingleView();
+      if (nextSingle !== single) {
+        single = nextSingle;
+        embla.reInit(getOptions(single));
+      }
+      update();
+    };
 
     // Horizontal wheel / trackpad input moves exactly by the received delta
     // instead of jumping a fixed page. Events accumulate on Embla's target so
@@ -95,32 +144,23 @@ export default function FacetCardRow({ title, cards }: Props) {
     };
     viewport.addEventListener('wheel', onWheel, { passive: false });
 
-    const update = () => {
-      const snaps = embla.scrollSnapList().length;
-      const selected = Math.min(embla.selectedScrollSnap(), Math.max(0, snaps - 1));
-      const next: CarouselState = {
-        snaps,
-        selected,
-        canPrev: embla.canScrollPrev(),
-        canNext: embla.canScrollNext(),
-      };
-      setCarousel((previous) =>
-        previous.snaps === next.snaps &&
-        previous.selected === next.selected &&
-        previous.canPrev === next.canPrev &&
-        previous.canNext === next.canNext
-          ? previous
-          : next,
-      );
-    };
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    resizeObserver?.observe(viewport);
+    window.addEventListener('resize', measure);
+    const narrowQuery = window.matchMedia('(max-width: 639px)');
+    narrowQuery.addEventListener('change', measure);
 
-    update();
+    measure();
     embla.on('select', update);
     embla.on('scroll', update);
     embla.on('reInit', update);
     embla.on('settle', update);
 
     return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', measure);
+      narrowQuery.removeEventListener('change', measure);
       viewport.removeEventListener('wheel', onWheel);
       embla.destroy();
       emblaRef.current = null;
@@ -272,30 +312,50 @@ export default function FacetCardRow({ title, cards }: Props) {
         </div>
       </div>
 
-      {hasPaging && (
-        <div
-          class="flex items-center justify-center gap-0.5"
-          role="group"
-          aria-label={`صفحه‌بندی ${title}`}
-        >
-          {Array.from({ length: carousel.snaps }, (_, index) => (
-            <button
-              key={index}
-              type="button"
-              class="group inline-flex h-5 w-4 items-center justify-center rounded-full"
-              aria-label={`${title}: صفحه ${formatNumber(index + 1)}`}
-              aria-current={index === carousel.selected ? 'page' : undefined}
-              onClick={() => scrollToSnap(index)}
-            >
+      {hasPaging &&
+        (carousel.single ? (
+          <div
+            dir="ltr"
+            class="mx-auto flex h-4 w-28 items-center"
+            role="progressbar"
+            aria-label={`صفحه‌بندی ${title}`}
+            aria-valuemin={1}
+            aria-valuemax={carousel.snaps}
+            aria-valuenow={carousel.selected + 1}
+          >
+            <span class="relative block h-1 w-full overflow-hidden rounded-full bg-border-strong">
               <span
-                class={`block h-1.5 rounded-full transition-all duration-150 group-hover:bg-fg-bright ${
-                  index === carousel.selected ? 'w-4 bg-accent' : 'w-1.5 bg-border-strong'
-                }`}
+                class="absolute inset-y-0 start-0 block rounded-full bg-accent transition-transform duration-150"
+                style={`width:${100 / carousel.snaps}%;transform:translateX(${
+                  carousel.progress * (carousel.snaps - 1) * 100
+                }%)`}
               />
-            </button>
-          ))}
-        </div>
-      )}
+            </span>
+          </div>
+        ) : (
+          <div
+            class="flex items-center justify-center gap-0.5"
+            role="group"
+            aria-label={`صفحه‌بندی ${title}`}
+          >
+            {Array.from({ length: carousel.snaps }, (_, index) => (
+              <button
+                key={index}
+                type="button"
+                class="group inline-flex h-5 w-4 items-center justify-center rounded-full"
+                aria-label={`${title}: صفحه ${formatNumber(index + 1)}`}
+                aria-current={index === carousel.selected ? 'page' : undefined}
+                onClick={() => scrollToSnap(index)}
+              >
+                <span
+                  class={`block h-1.5 rounded-full transition-all duration-150 group-hover:bg-fg-bright ${
+                    index === carousel.selected ? 'w-4 bg-accent' : 'w-1.5 bg-border-strong'
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+        ))}
     </section>
   );
 }

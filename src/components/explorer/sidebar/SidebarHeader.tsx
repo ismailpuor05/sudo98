@@ -14,7 +14,7 @@ interface Props {
  */
 export default function SidebarHeader({ homeHref, onClose }: Props) {
   return (
-    <div dir="ltr" class={HEADER_OUTER}>
+    <div dir="ltr" class={`${HEADER_OUTER} shrink-0`}>
       <div class={HEADER_ROW}>
         <button
           type="button"

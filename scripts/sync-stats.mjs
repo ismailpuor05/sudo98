@@ -2,7 +2,7 @@
 // Fetch real GitHub metadata for every project into src/data/stats.json.
 // This script NEVER edits src/content/projects/*.yml.
 // Token is optional: set GITHUB_TOKEN or GH_TOKEN to raise API rate limits.
-// If GitHub/network is unavailable, stats.json is left empty and reported.
+// When a GitHub request fails, the project's previous stats entry is kept.
 
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -64,44 +64,64 @@ async function readProjects() {
   return projects;
 }
 
-async function writeEmpty() {
-  await writeFile(
-    statsFile,
-    `${JSON.stringify({ generated_at: null, projects: {} }, null, 2)}\n`,
-    'utf8',
-  );
+async function readPreviousProjects() {
+  try {
+    const parsed = JSON.parse(await readFile(statsFile, 'utf8'));
+    const projects = parsed?.projects;
+    if (projects && typeof projects === 'object' && !Array.isArray(projects)) {
+      return projects;
+    }
+  } catch {
+    /* missing or unreadable stats file: start without previous values */
+  }
+  return {};
 }
 
 async function main() {
   const projects = await readProjects();
+  const previous = await readPreviousProjects();
   const fetchedAt = new Date().toISOString();
   const entries = {};
   const failures = [];
+  let fetched = 0;
+  let preserved = 0;
 
   for (const { slug, repoSlug } of projects) {
+    const previousEntry = previous[slug];
     const repo = await fetchJson(`https://api.github.com/repos/${repoSlug}`);
 
     if (!repo.ok || !repo.data) {
       failures.push(`${slug} (${repoSlug}): repo request failed (status ${repo.status})`);
+      if (previousEntry && typeof previousEntry === 'object') {
+        entries[slug] = previousEntry;
+        preserved += 1;
+      }
       continue;
     }
 
-    // Latest release is optional metadata; a missing release is not an error.
+    // Latest release is optional metadata; a missing release (404) is not an
+    // error. On other failures retain the previous release fields if present.
     const release = await fetchJson(`https://api.github.com/repos/${repoSlug}/releases/latest`);
+    const releaseFailed = !release.ok && release.status !== 404;
     const hasRelease = release.ok && release.data && typeof release.data.tag_name === 'string';
+    const keepPreviousRelease =
+      releaseFailed && previousEntry && typeof previousEntry === 'object' ? previousEntry : null;
 
     entries[slug] = {
       repo: repoSlug,
       stars: typeof repo.data.stargazers_count === 'number' ? repo.data.stargazers_count : null,
       language: typeof repo.data.language === 'string' ? repo.data.language : null,
-      latest_version: hasRelease ? release.data.tag_name : null,
+      latest_version: hasRelease
+        ? release.data.tag_name
+        : (keepPreviousRelease?.latest_version ?? null),
       released_at: hasRelease
         ? (release.data.published_at ?? release.data.created_at ?? null)
-        : null,
+        : (keepPreviousRelease?.released_at ?? null),
       pushed_at: repo.data.pushed_at ?? null,
       archived: typeof repo.data.archived === 'boolean' ? repo.data.archived : null,
       fetched_at: fetchedAt,
     };
+    fetched += 1;
 
     console.log(
       `✓ ${slug}: ${entries[slug].stars ?? '?'} stars, ${
@@ -110,11 +130,11 @@ async function main() {
     );
   }
 
-  const count = Object.keys(entries).length;
-
-  if (count === 0) {
-    await writeEmpty();
-    console.warn('\n⚠️  GitHub/network unavailable; src/data/stats.json left empty.');
+  if (fetched === 0) {
+    console.warn('\n⚠️  GitHub/network unavailable; src/data/stats.json left unchanged.');
+    if (preserved > 0) {
+      console.warn(`   Kept previous stats for ${preserved} project(s).`);
+    }
     for (const failure of failures) console.warn(`   - ${failure}`);
     return;
   }
@@ -125,14 +145,16 @@ async function main() {
     'utf8',
   );
 
-  console.log(`\nSaved stats for ${count}/${projects.length} projects to src/data/stats.json`);
+  console.log(
+    `\nSaved stats for ${fetched}/${projects.length} projects to src/data/stats.json` +
+      (preserved > 0 ? ` (kept previous stats for ${preserved})` : ''),
+  );
   if (failures.length > 0) {
-    console.warn('Skipped (no data written for these):');
+    console.warn('Preserved/skipped after failed requests:');
     for (const failure of failures) console.warn(`   - ${failure}`);
   }
 }
 
-main().catch(async (error) => {
-  await writeEmpty();
-  console.warn(`⚠️  Stats sync failed; src/data/stats.json left empty.\n${error}`);
+main().catch((error) => {
+  console.warn(`⚠️  Stats sync failed; src/data/stats.json left unchanged.\n${error}`);
 });

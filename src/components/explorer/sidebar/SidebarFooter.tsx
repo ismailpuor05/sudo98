@@ -396,7 +396,11 @@ export default function SidebarFooter({
     ) : null;
 
   return (
-    <div ref={menuRef} dir="ltr" class="relative border-t border-border px-3 pb-2 pt-1.5">
+    <div
+      ref={menuRef}
+      dir="ltr"
+      class="sidebar-footer-safe relative shrink-0 border-t border-border px-3 pt-1.5"
+    >
       {menuOpen &&
         typeof document !== 'undefined' &&
         createPortal(

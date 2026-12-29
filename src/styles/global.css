@@ -385,6 +385,14 @@
   .kbd-key {
     @apply inline-flex h-5 min-w-5 items-center justify-center rounded-sm border border-border-strong bg-surface-2 px-1.5 font-mono text-xs text-fg-muted;
   }
+  .sidebar-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  .sidebar-footer-safe {
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  }
   .badge { @apply inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-bold; }
   .badge-new { @apply bg-success-bg text-success; }
   .badge-updated { @apply bg-info-bg text-info; }

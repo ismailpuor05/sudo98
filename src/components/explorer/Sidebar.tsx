@@ -267,14 +267,14 @@ export default function Sidebar({
   // `relative` and `fixed` must be mutually exclusive: keeping both would let
   // CSS order decide the drawer's position instead of the drawer state.
   const asideClass = [
-    'flex-col border-border bg-sidebar text-fg',
+    'sidebar-shell flex-col border-border bg-sidebar text-fg',
     'w-full max-w-none',
     drawerVisible
-      ? 'drawer-panel fixed inset-y-0 start-0 z-40 flex border-e shadow-panel'
+      ? 'drawer-panel fixed start-0 top-0 z-40 flex border-e shadow-panel'
       : 'relative hidden',
     collapsed
       ? ''
-      : 'lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[var(--sidebar-width)] lg:max-w-none lg:self-start lg:border-e',
+      : 'lg:sticky lg:top-0 lg:flex lg:w-[var(--sidebar-width)] lg:max-w-none lg:self-start lg:border-e',
   ]
     .filter(Boolean)
     .join(' ');
@@ -288,7 +288,7 @@ export default function Sidebar({
     >
       <SidebarHeader homeHref={homeHref} onClose={onClose} />
 
-      <div dir="ltr" class="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-4 pt-1">
+      <div dir="ltr" class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 pb-4 pt-1">
         <SidebarItems
           items={visibleItems}
           activePreset={activePreset}
