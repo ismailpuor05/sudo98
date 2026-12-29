@@ -1,6 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import WorkspaceSidebar from '../components/shell/WorkspaceSidebar';
+import SidebarToggle from '../components/explorer/SidebarToggle';
 import { HEADER_OUTER, HEADER_ROW } from '../components/explorer/layout';
 import { getCatalog } from '../lib/data-provider';
 import { computeFacetCounts } from '../lib/filters';
@@ -93,11 +94,23 @@ const sidebarProps = {
           <div class={HEADER_OUTER}>
             {projectHeader ? (
               <div class="flex h-9 w-full min-w-0 items-center gap-2">
+                <span data-workspace-sidebar-toggle class="contents">
+                  <SidebarToggle
+                    homeHref={sidebarProps.homeHref}
+                    sidebarCollapsed={false}
+                    slashBrand={projectHeader}
+                  />
+                </span>
                 <div id="page-topbar-row" class="contents" />
                 <slot name="header" />
               </div>
             ) : (
-              <div id="page-topbar-row" class={HEADER_ROW}></div>
+              <div id="page-topbar-row" class={HEADER_ROW} data-workspace-sidebar-toggle>
+                <SidebarToggle
+                  homeHref={sidebarProps.homeHref}
+                  sidebarCollapsed={false}
+                />
+              </div>
             )}
           </div>
         </header>
@@ -109,7 +122,10 @@ const sidebarProps = {
             <div
               id="page-topbar-row"
               class="pointer-events-auto flex h-9 w-fit items-center gap-1.5"
-            />
+              data-workspace-sidebar-toggle
+            >
+              <SidebarToggle homeHref={sidebarProps.homeHref} sidebarCollapsed={false} />
+            </div>
           </div>
         </div>
       )}

@@ -13,6 +13,7 @@ interface Props {
   topicLabels: Record<string, string>;
   persianSupportLabels: Record<string, string>;
   highlighted?: boolean;
+  slot?: number;
   /** Inert preview used by the /submit builder (no links or navigation). */
   preview?: boolean;
 }
@@ -33,6 +34,7 @@ export default function ProjectCard({
   topicLabels,
   persianSupportLabels,
   highlighted = false,
+  slot,
   preview = false,
 }: Props) {
   const stats = project.stats;
@@ -105,6 +107,7 @@ export default function ProjectCard({
         highlighted ? 'border-focus ring-2 ring-focus' : ''
       }`}
       data-project={project.slug}
+      data-catalog-slot={slot}
     >
       <div class="flex min-w-0 flex-col gap-2">
         {/* Real anchor; its stretched pseudo-element covers the whole card. */}

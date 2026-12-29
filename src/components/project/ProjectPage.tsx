@@ -114,6 +114,7 @@ export default function ProjectPage({
                   href={project.repo}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-project-repo-link
                   class={`${repoLinkClass} shrink-0 items-center gap-1 rounded-sm text-xs text-fg-muted underline decoration-border-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg`}
                 >
                   <GithubMark size={14} class="shrink-0" />

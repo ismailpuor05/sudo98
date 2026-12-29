@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import SidebarHeader from './sidebar/SidebarHeader';
 import SidebarItems, { type PrimaryNavId } from './sidebar/SidebarItems';
 import SidebarPinned from './sidebar/SidebarPinned';
@@ -24,12 +24,30 @@ import {
   SIDEBAR_WIDTH_MIN,
   SIDEBAR_WIDTH_STEP,
   clampSidebarWidth,
+  parseSidebarWidth,
   readStoredSectionOpen,
   readStoredSidebarWidth,
   saveStoredSectionOpen,
   saveStoredSidebarWidth,
   type SidebarSectionId,
 } from '../../lib/prefs';
+
+function bootSectionOpen(section: SidebarSectionId): boolean {
+  if (typeof document === 'undefined') return true;
+  const data = document.documentElement.dataset;
+  return (section === 'pinned' ? data.pinnedOpen : data.recentsOpen) !== '0';
+}
+
+function bootSidebarWidth(): number {
+  if (typeof document === 'undefined') return SIDEBAR_WIDTH_DEFAULT;
+  return parseSidebarWidth(document.documentElement.dataset.sidebarWidth ?? null);
+}
+
+function syncSectionAttr(section: SidebarSectionId, open: boolean): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset[section === 'pinned' ? 'pinnedOpen' : 'recentsOpen'] =
+    open ? '1' : '0';
+}
 
 interface Props {
   pinnedEntries: SidebarCollectionEntry[];
@@ -96,12 +114,13 @@ export default function Sidebar({
   repoHref,
   contributingHref,
 }: Props) {
-  const [width, setWidth] = useState(SIDEBAR_WIDTH_DEFAULT);
+  const [width, setWidth] = useState(bootSidebarWidth);
   const [dragging, setDragging] = useState(false);
-  const [openSections, setOpenSections] = useState<Record<SidebarSectionId, boolean>>({
-    pinned: true,
-    recents: true,
-  });
+  const [openSections, setOpenSections] = useState<Record<SidebarSectionId, boolean>>(() => ({
+    pinned: bootSectionOpen('pinned'),
+    recents: bootSectionOpen('recents'),
+  }));
+  const [ready, setReady] = useState(false);
   const [hiddenOptionalItems, setHiddenOptionalItems] = useState<string[]>([]);
   const registry = buildSidebarItems(
     allCollections,
@@ -114,18 +133,22 @@ export default function Sidebar({
   const orderedRegistry = order
     .map((id) => registry.find((item) => item.id === id))
     .filter((item): item is (typeof registry)[number] => Boolean(item));
-  const widthRef = useRef(SIDEBAR_WIDTH_DEFAULT);
+  const widthRef = useRef(bootSidebarWidth());
   const stopDragRef = useRef<(() => void) | null>(null);
+  const slots = Object.fromEntries(registryIds.map((id, slot) => [id, slot]));
 
   useEffect(() => {
     const storedWidth = readStoredSidebarWidth();
     widthRef.current = storedWidth;
     setWidth(storedWidth);
-    setOpenSections({
-      pinned: readStoredSectionOpen('pinned') ?? true,
-      recents: readStoredSectionOpen('recents') ?? true,
-    });
+    const pinned = readStoredSectionOpen('pinned') ?? true;
+    const recents = readStoredSectionOpen('recents') ?? true;
+    syncSectionAttr('pinned', pinned);
+    syncSectionAttr('recents', recents);
+    setOpenSections({ pinned, recents });
     setHiddenOptionalItems(loadHiddenSidebarItems());
+    setStoredOrder(loadSidebarOrder(registryIds));
+    setReady(true);
 
     return () => stopDragRef.current?.();
   }, []);
@@ -138,6 +161,20 @@ export default function Sidebar({
       return next.length > 0 ? next : normalizeSidebarOrder(previous, registryIds);
     });
   }, [registryKey]);
+
+  // Keep the resized width and section flags in sync with the boot CSS.
+  useLayoutEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.style.setProperty('--sidebar-width', `${width}px`);
+    document.documentElement.dataset.sidebarWidth = String(width);
+  }, [width]);
+
+  // Once the real DOM reflects stored order/visibility, disable the boot CSS
+  // rules so later drags and toggles are never overridden by stale attributes.
+  useLayoutEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (ready) document.documentElement.dataset.sidebarHydrated = '';
+  }, [ready]);
 
   const setOptionalVisible = (itemId: string, visible: boolean) => {
     setHiddenOptionalItems((previous) => {
@@ -178,6 +215,7 @@ export default function Sidebar({
     setOpenSections((previous) => {
       const open = !previous[section];
       saveStoredSectionOpen(section, open);
+      syncSectionAttr(section, open);
       return { ...previous, [section]: open };
     });
   };
@@ -246,7 +284,6 @@ export default function Sidebar({
       id="app-sidebar"
       dir="ltr"
       class={asideClass}
-      style={`--sidebar-width:${width}px`}
       aria-label="دسترسی‌ها و اخیرها"
     >
       <SidebarHeader homeHref={homeHref} onClose={onClose} />
@@ -262,10 +299,11 @@ export default function Sidebar({
           onSelectAll={onSelectAll}
           onSelectCollection={onSelectCollection}
           presetHrefs={presetHrefs}
+          slots={slots}
         />
 
         {pinnedEntries.length > 0 && (
-          <div class="border-t border-border pt-3">
+          <div data-sidebar-live class="border-t border-border pt-3">
             <SidebarPinned
               open={openSections.pinned}
               onToggleOpen={() => toggleSection('pinned')}
@@ -281,7 +319,7 @@ export default function Sidebar({
           </div>
         )}
 
-        <div class="border-t border-border pt-3">
+        <div data-sidebar-live class="border-t border-border pt-3">
           <SidebarRecents
             open={openSections.recents}
             onToggleOpen={() => toggleSection('recents')}
@@ -294,6 +332,30 @@ export default function Sidebar({
             getTagHref={getTagHref}
             getApplyHref={getApplyHref}
           />
+        </div>
+
+        {/* Invisible height-only skeleton swapped for the live lists on hydration. */}
+        <div data-sidebar-reserve class="flex flex-col gap-4" aria-hidden="true">
+          <div data-reserve-pinned class="border-t border-border pt-3">
+            <div class="flex flex-col gap-1">
+              <div class="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-xs">
+                <span>پین‌شده‌ها</span>
+              </div>
+              <div data-reserve-pinned-body class="flex flex-col gap-0.5">
+                <div data-reserve-pinned-rows />
+              </div>
+            </div>
+          </div>
+          <div class="border-t border-border pt-3">
+            <div class="flex flex-col gap-1">
+              <div class="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-xs">
+                <span>اخیرها</span>
+              </div>
+              <div data-reserve-recents-body class="flex flex-col gap-0.5">
+                <div data-reserve-recents-rows />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

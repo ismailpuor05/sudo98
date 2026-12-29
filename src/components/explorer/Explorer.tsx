@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import LazyCommandPalette from './LazyCommandPalette';
@@ -22,9 +22,14 @@ import {
   quickFilterById,
   type ActiveQuickFilterId,
 } from '../../lib/quick-filters';
-import { buildCatalogHref, parseCatalogUrl } from '../../lib/url-state';
+import { CATALOG_SORTS, buildCatalogHref, parseCatalogUrl } from '../../lib/url-state';
 import { withBase } from '../../lib/url';
-import { readStoredView, saveStoredView } from '../../lib/prefs';
+import {
+  readStoredSort,
+  readStoredView,
+  saveStoredSort,
+  saveStoredView,
+} from '../../lib/prefs';
 import { buildSidebarTagHref } from '../../lib/catalog-links';
 import { filterProjectsByCollection } from '../../lib/collections';
 import { useSidebarVisibility } from '../shell/useSidebarVisibility';
@@ -103,6 +108,10 @@ export default function Explorer({
   // One timestamp per mount so every quick-filter count agrees.
   const now = useMemo(() => Date.now(), []);
 
+  const catalogSlots = useMemo(
+    () => new Map(projects.map((project, slot) => [project.slug, slot])),
+    [projects],
+  );
   const labels = useMemo(
     () => ({
       topics: taxonomyGroupLabels(taxonomy, 'topics'),
@@ -229,18 +238,23 @@ export default function Explorer({
   // only from the URL. Recent tags are restored and the deep-linked tags are
   // recorded, so "اخیرها" keeps working on shared links.
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
     const parsed = parseCatalogUrl(window.location.search, taxonomy.groups, collectionIds);
     const nextView = parsed.hasView ? parsed.view : (readStoredView() ?? parsed.view);
+    const urlSort = params.get('sort');
+    const hasUrlSort = CATALOG_SORTS.includes(urlSort as SortKey);
+    const nextSort = hasUrlSort ? (urlSort as SortKey) : (readStoredSort() ?? parsed.sort);
 
     setQuery(parsed.q);
     setScope(parsed.scope);
-    setSort(parsed.sort);
+    setSort(nextSort);
     setView(nextView);
     setSelected(parsed.facets);
     setQuickFilters(parsed.quickFilters);
     setCollectionId(parsed.collection);
 
     if (parsed.hasView) saveStoredView(nextView);
+    if (hasUrlSort) saveStoredSort(nextSort);
 
     addRecentFromFacets(parsed.facets);
     setUrlReady(true);
@@ -249,11 +263,16 @@ export default function Explorer({
   // Back/forward navigation restores the URL state without adding history.
   useEffect(() => {
     const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
       const parsed = parseCatalogUrl(window.location.search, taxonomy.groups, collectionIds);
+      const urlSort = params.get('sort');
+      const nextSort = CATALOG_SORTS.includes(urlSort as SortKey)
+        ? (urlSort as SortKey)
+        : (readStoredSort() ?? parsed.sort);
 
       setQuery(parsed.q);
       setScope(parsed.scope);
-      setSort(parsed.sort);
+      setSort(nextSort);
       setView(parsed.hasView ? parsed.view : (readStoredView() ?? parsed.view));
       setSelected(parsed.facets);
       setQuickFilters(parsed.quickFilters);
@@ -303,6 +322,17 @@ export default function Explorer({
   useEffect(() => {
     if (urlReady) saveStoredView(view);
   }, [urlReady, view]);
+
+  useEffect(() => {
+    if (urlReady) saveStoredSort(sort);
+  }, [urlReady, sort]);
+
+  // Keep the first-paint CSS attributes in sync before the next paint.
+  useLayoutEffect(() => {
+    if (!urlReady) return;
+    document.documentElement.dataset.view = view;
+    document.documentElement.dataset.sort = sort;
+  }, [urlReady, view, sort]);
 
   const toggleView = () => {
     setView((current) => (current === 'grid' ? 'list' : 'grid'));
@@ -395,7 +425,9 @@ export default function Explorer({
   };
 
   const revealProject = (slug: string) => {
-    const element = document.querySelector(`[data-project="${slug}"]`);
+    const element = document.querySelector(
+      `[data-catalog-view="${view}"] [data-project="${slug}"]`,
+    );
     setHighlightedSlug(slug);
     element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
@@ -568,16 +600,14 @@ export default function Explorer({
 
         <div class="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-3.5 px-4 pb-20 pt-4 md:px-5 md:pb-24 md:pt-5">
           {filtered.length > 0 ? (
-            <section
-              class={
-                view === 'grid'
-                  ? 'project-grid min-w-0'
-                  : 'flex min-w-0 flex-col gap-0.5'
-              }
-              aria-label="فهرست پروژه‌ها"
-            >
-              {filtered.map((project) =>
-                view === 'grid' ? (
+            <>
+              {/* Both layouts share the same order; CSS picks one before hydration. */}
+              <section
+                class="project-grid min-w-0"
+                data-catalog-view="grid"
+                aria-label="فهرست پروژه‌ها"
+              >
+                {filtered.map((project) => (
                   <ProjectCard
                     key={project.slug}
                     project={project}
@@ -585,16 +615,25 @@ export default function Explorer({
                     topicLabels={labels.topics}
                     persianSupportLabels={labels.persianSupport}
                     highlighted={project.slug === highlightedSlug}
+                    slot={catalogSlots.get(project.slug)}
                   />
-                ) : (
+                ))}
+              </section>
+              <section
+                class="flex min-w-0 flex-col gap-0.5"
+                data-catalog-view="list"
+                aria-label="فهرست پروژه‌ها"
+              >
+                {filtered.map((project) => (
                   <ProjectListRow
                     key={project.slug}
                     project={project}
                     highlighted={project.slug === highlightedSlug}
+                    slot={catalogSlots.get(project.slug)}
                   />
-                ),
-              )}
-            </section>
+                ))}
+              </section>
+            </>
           ) : (
             <EmptyState onReset={clearFilters} />
           )}

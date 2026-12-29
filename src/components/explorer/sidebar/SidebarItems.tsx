@@ -12,6 +12,7 @@ export type PrimaryNavId = 'all';
 
 interface Props {
   items: readonly SidebarItemDefinition[];
+  slots: Record<string, number>;
   activePreset: PrimaryNavId | null;
   submitHref: string;
   activeCollectionId: string | null;
@@ -57,6 +58,7 @@ function presetHandler(id: string, onSelectAll: () => void): (() => void) | null
  */
 export default function SidebarItems({
   items,
+  slots,
   activePreset,
   submitHref,
   activeCollectionId,
@@ -96,6 +98,7 @@ export default function SidebarItems({
               key={item.id}
               type="button"
               class={className}
+              data-sidebar-slot={slots[item.id]}
               aria-haspopup="dialog"
               aria-keyshortcuts="Control+K"
               title="جستجو (Ctrl+K)"
@@ -115,7 +118,7 @@ export default function SidebarItems({
 
         if (item.id === 'submit') {
           return (
-            <a key={item.id} href={submitHref} class={className}>
+            <a key={item.id} href={submitHref} class={className} data-sidebar-slot={slots[item.id]}>
               {content}
             </a>
           );
@@ -129,6 +132,7 @@ export default function SidebarItems({
                 key={item.id}
                 href={href}
                 class={className}
+                data-sidebar-slot={slots[item.id]}
                 aria-current={collectionActive ? 'page' : undefined}
                 data-collection={item.collectionId}
               >
@@ -142,6 +146,7 @@ export default function SidebarItems({
               key={item.id}
               type="button"
               class={className}
+              data-sidebar-slot={slots[item.id]}
               aria-pressed={collectionActive}
               data-collection={item.collectionId}
               onClick={() => onSelectCollection?.(item.collectionId as string)}
@@ -160,6 +165,7 @@ export default function SidebarItems({
               key={item.id}
               href={href}
               class={className}
+              data-sidebar-slot={slots[item.id]}
               aria-current={presetActive ? 'page' : undefined}
               data-preset={item.id}
             >
@@ -173,6 +179,7 @@ export default function SidebarItems({
             key={item.id}
             type="button"
             class={className}
+            data-sidebar-slot={slots[item.id]}
             aria-pressed={presetActive}
             data-preset={item.id}
             onClick={onClick ?? undefined}

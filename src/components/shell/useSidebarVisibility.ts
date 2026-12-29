@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { DESKTOP_MEDIA_QUERY } from '../explorer/layout';
 import {
   readStoredSidebarCollapsed,
@@ -56,7 +56,9 @@ function ignoresSwipeStart(target: EventTarget | null): boolean {
 export function useSidebarVisibility({
   paletteOpen = false,
 }: SidebarVisibilityOptions = {}): SidebarVisibility {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    () => typeof document !== 'undefined' && document.documentElement.dataset.sidebarCollapsed === '1',
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -76,6 +78,12 @@ export function useSidebarVisibility({
   useEffect(() => {
     if (ready) saveStoredSidebarCollapsed(collapsed);
   }, [ready, collapsed]);
+
+  useLayoutEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.sidebarCollapsed = collapsed ? '1' : '0';
+    }
+  }, [collapsed]);
 
   useEffect(() => {
     if (paletteOpen) return;

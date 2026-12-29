@@ -2,9 +2,10 @@
 // in try/catch so private mode or blocked storage never breaks the UI.
 // URL params always win over these saved values (see Explorer.tsx).
 
-import type { CatalogView } from './url-state';
+import type { CatalogSort, CatalogView } from './url-state';
 
 export const VIEW_STORAGE_KEY = 'sudo98-view';
+export const SORT_STORAGE_KEY = 'sudo98-sort';
 export const SIDEBAR_STORAGE_KEY = 'sudo98-sidebar-collapsed';
 export const SIDEBAR_WIDTH_STORAGE_KEY = 'sudo98-sidebar-width';
 export const PROJECT_ABOUT_STORAGE_KEY = 'sudo98-project-about-open';
@@ -45,6 +46,15 @@ export function readStoredView(): CatalogView | null {
 
 export function saveStoredView(view: CatalogView): void {
   writeItem(VIEW_STORAGE_KEY, view);
+}
+
+export function readStoredSort(): CatalogSort | null {
+  const value = readItem(SORT_STORAGE_KEY);
+  return value === 'updated' || value === 'stars' || value === 'name' ? value : null;
+}
+
+export function saveStoredSort(sort: CatalogSort): void {
+  writeItem(SORT_STORAGE_KEY, sort);
 }
 
 /** Saved About-panel open state on project pages; null means first visit. */

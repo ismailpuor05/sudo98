@@ -28,7 +28,10 @@ export function useProjectAbout(): ProjectAboutState {
 
   useEffect(() => {
     const stored = readStoredAboutOpen();
-    if (stored !== null) setOpenState(stored);
+    if (stored !== null) {
+      setOpenState(stored);
+      document.documentElement.dataset.projectAbout = stored ? '1' : '0';
+    }
 
     const onAboutChange = (event: Event) => {
       const detail = (event as CustomEvent<AboutEventDetail>).detail;
@@ -49,6 +52,9 @@ export function useProjectAbout(): ProjectAboutState {
 
   const setOpen = useCallback((next: boolean) => {
     setOpenState(next);
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.projectAbout = next ? '1' : '0';
+    }
     saveStoredAboutOpen(next);
     window.dispatchEvent(
       new CustomEvent<AboutEventDetail>(PROJECT_ABOUT_EVENT, { detail: { open: next } }),

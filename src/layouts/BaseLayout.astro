@@ -4,6 +4,11 @@ import '../styles/global.css';
 import { withBase } from '../lib/url';
 import { siteUrl } from '../lib/config';
 import { serializeJsonLd } from '../lib/json-ld';
+import { getCatalog } from '../lib/data-provider';
+import { sortProjects, type SortKey } from '../lib/filters';
+import { buildSidebarItems } from '../lib/sidebar-items';
+import { buildBootCss, buildBootScript, type BootManifest } from '../lib/boot-prefs';
+import type { TaxonomyNode } from '../lib/types';
 
 interface Props {
   title: string;
@@ -17,6 +22,39 @@ interface Props {
 const { title, description, canonicalPath = '', jsonLd = null } = Astro.props;
 const canonical = siteUrl ? new URL(withBase(canonicalPath), `${siteUrl}/`).href : null;
 const jsonLdText = jsonLd ? serializeJsonLd(jsonLd) : null;
+
+// Tiny build-time manifest used only by the pre-paint boot script.
+const catalog = await getCatalog();
+const sidebarIds = buildSidebarItems(
+  catalog.collectionDefinitions.map(({ id, title, icon }) => ({ id, title, icon })),
+  catalog.collections.map((collection) => collection.id),
+).map((item) => item.id);
+const projectSlots = Object.fromEntries(catalog.projects.map((project, slot) => [project.slug, slot]));
+const projectRanks = Object.fromEntries(
+  (['updated', 'stars', 'name'] as SortKey[]).map((sort) => [
+    sort,
+    Object.fromEntries(
+      sortProjects(catalog.projects, sort).map((project, rank) => [projectSlots[project.slug], rank]),
+    ),
+  ]),
+) as BootManifest['projectRanks'];
+const tagKeys: string[] = [];
+const walkNodes = (groupId: string, nodes: TaxonomyNode[]) => {
+  for (const node of nodes) {
+    tagKeys.push(`${groupId}:${node.id}`);
+    if (node.children) walkNodes(groupId, node.children);
+  }
+};
+for (const group of catalog.taxonomy.groups) walkNodes(group.id, group.nodes);
+const bootManifest: BootManifest = {
+  sidebarIds,
+  projectSlots,
+  projectRanks,
+  projectSlugs: catalog.projects.map((project) => project.slug),
+  tagKeys,
+};
+const bootCss = buildBootCss(bootManifest);
+const bootScript = buildBootScript(bootManifest);
 ---
 
 <!doctype html>
@@ -52,6 +90,16 @@ const jsonLdText = jsonLd ? serializeJsonLd(jsonLd) : null;
       type="font/woff2"
       crossorigin="anonymous"
     />
+
+    <!-- First-paint view/sort/sidebar state (no layout change after hydration). -->
+    <style is:inline set:html={bootCss} />
+    <script is:inline set:html={bootScript} />
+    <noscript>
+      <style is:inline>
+        html [data-sidebar-live] { display: block !important; }
+        [data-sidebar-reserve] { display: none !important; }
+      </style>
+    </noscript>
 
     <!--
       Apply the saved theme before first paint to avoid a flash.

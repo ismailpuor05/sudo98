@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import {
   addRecentTag,
   isRecordableRecentTag,
@@ -67,6 +67,7 @@ export function useSidebarTags(
   const [recentProjects, setRecentProjects] = useState<string[]>([]);
   const [pinnedProjects, setPinnedProjects] = useState<string[]>([]);
   const [recentOrder, setRecentOrder] = useState<RecentOrderEntry[]>([]);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const reload = () => {
@@ -78,6 +79,7 @@ export function useSidebarTags(
     };
 
     reload();
+    setReady(true);
 
     const onCollections = () => reload();
     const onStorage = () => reload();
@@ -89,6 +91,13 @@ export function useSidebarTags(
       window.removeEventListener('storage', onStorage);
     };
   }, []);
+
+  // Swap the reserved sidebar space for the real pinned/recent rows.
+  useLayoutEffect(() => {
+    if (ready && typeof document !== 'undefined') {
+      document.documentElement.dataset.sidebarReady = '';
+    }
+  }, [ready]);
 
   const tagLookup = useMemo(() => {
     const map = new Map<string, FacetTagRef>();

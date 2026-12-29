@@ -312,7 +312,7 @@ export default function SidebarTagSection({
   const listId = `sidebar-section-${id}`;
 
   return (
-    <section dir="ltr" aria-label={title} class="flex flex-col gap-1">
+    <section dir="ltr" aria-label={title} class="flex flex-col gap-1" data-sidebar-section={id}>
       <button
         type="button"
         dir="ltr"
@@ -330,7 +330,7 @@ export default function SidebarTagSection({
       </button>
 
       {open && (
-        <div id={listId} class="flex flex-col gap-0.5">
+        <div id={listId} class="flex flex-col gap-0.5" data-sidebar-section-body>
           {entries.length > 0 ? (
             entries.map((entry) => {
               const key =

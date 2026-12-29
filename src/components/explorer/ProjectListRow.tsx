@@ -6,6 +6,7 @@ import type { Project } from '../../lib/types';
 interface Props {
   project: Project;
   highlighted?: boolean;
+  slot?: number;
 }
 
 /**
@@ -13,7 +14,7 @@ interface Props {
  * one LTR flow with the star count pinned to the right end. On narrow screens
  * the description drops under the name. The whole row is one real anchor.
  */
-export default function ProjectListRow({ project, highlighted = false }: Props) {
+export default function ProjectListRow({ project, highlighted = false, slot }: Props) {
   const hasName = project.name.trim().length > 0;
   const hasSummary = project.summary.trim().length > 0;
   const stars = project.stats?.stars ?? null;
@@ -23,6 +24,7 @@ export default function ProjectListRow({ project, highlighted = false }: Props) 
       href={withBase(`p/${project.slug}`)}
       dir="ltr"
       data-project={project.slug}
+      data-catalog-slot={slot}
       class={`group flex min-w-0 items-start justify-between gap-3 rounded-sm px-2 py-1.5 text-start transition-colors hover:bg-surface-hover ${
         highlighted ? 'bg-surface-hover' : ''
       }`}

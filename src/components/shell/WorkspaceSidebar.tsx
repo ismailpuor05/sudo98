@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
-import { createPortal } from 'preact/compat';
 import Sidebar from '../explorer/Sidebar';
-import SidebarToggle from '../explorer/SidebarToggle';
 import LazyCommandPalette from '../explorer/LazyCommandPalette';
 import { useSidebarVisibility } from './useSidebarVisibility';
 import { useSidebarTags } from './useSidebarTags';
@@ -57,11 +55,9 @@ export default function WorkspaceSidebar({
   submitHref,
   repoHref,
   contributingHref,
-  slashBrand = false,
 }: Props) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteTab, setPaletteTab] = useState<PaletteTab>('all');
-  const [topbarSlot, setTopbarSlot] = useState<HTMLElement | null>(null);
   const { collapsed, drawerOpen, setDrawerOpen, toggleSidebar, closeSidebar } =
     useSidebarVisibility({ paletteOpen });
 
@@ -93,9 +89,17 @@ export default function WorkspaceSidebar({
     return hrefs;
   }, [collections, taxonomy]);
 
+  // The topbar toggle is server-rendered; delegate its clicks after hydration.
   useEffect(() => {
-    setTopbarSlot(document.getElementById('page-topbar-row'));
-  }, []);
+    const onClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (!target.closest('[data-workspace-sidebar-toggle] [data-sidebar-toggle]')) return;
+      toggleSidebar();
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [toggleSidebar]);
 
   const openPalette = useCallback((tab: PaletteTab = 'all') => {
     setPaletteTab(tab);
@@ -200,17 +204,6 @@ export default function WorkspaceSidebar({
         repoHref={repoHref}
         contributingHref={contributingHref}
       />
-
-      {topbarSlot &&
-        createPortal(
-          <SidebarToggle
-            homeHref={homeHref}
-            sidebarCollapsed={collapsed}
-            onToggleSidebar={toggleSidebar}
-            slashBrand={slashBrand}
-          />,
-          topbarSlot,
-        )}
 
       {paletteOpen && (
         <LazyCommandPalette
