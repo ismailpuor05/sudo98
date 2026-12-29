@@ -1,0 +1,13 @@
+name: Persian Calendar
+summary: تقویم هجری شمسی برای Obsidian با پشتیبانی از یادداشت‌های دوره‌ای، تعطیلات، تقویم قمری و رابط فارسی و انگلیسی.
+repo: https://github.com/karfekr/obsidian-persian-calendar
+links:
+  - type: website
+    url: https://community.obsidian.md/plugins/persian-calendar
+license: GPL-3.0-only
+interfaces: [gui]
+topics: [calendar, persian, obsidian]
+alternative_to: []
+persian_support: full
+iran_link: iranian_made
+needs_support: false

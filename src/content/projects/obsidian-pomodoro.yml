@@ -1,0 +1,10 @@
+name: Pomodoro Dial
+summary: تایمر پومودورو برای Obsidian با ظاهر ساعت آشپزخانه، آمار روزانه و رابط فارسی و انگلیسی.
+repo: https://github.com/yasinaziziclud-rgb/obsidian-pomodoro
+license: MIT
+interfaces: [gui]
+topics: [obsidian, productivity, persian]
+alternative_to: []
+persian_support: full
+iran_link: iranian_made
+needs_support: false

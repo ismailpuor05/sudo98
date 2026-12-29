@@ -1,0 +1,15 @@
+name: PersianLabs/ui
+summary: رجیستری کامپوننت‌های React و Tailwind با طراحی راست‌به‌چپ برای رابط‌های فارسی، شامل کامپوننت‌های عمومی و قطعه‌های ویژهٔ ایران.
+repo: https://github.com/persianlabs/ui
+links:
+  - type: website
+    url: https://ui.persian-labs.ir
+  - type: docs
+    url: https://ui.persian-labs.ir/docs
+platforms: [web]
+interfaces: [library]
+topics: [react, javascript, persian]
+alternative_to: []
+persian_support: full
+iran_link: iranian_made
+needs_support: false

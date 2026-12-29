@@ -1,0 +1,19 @@
+name: Persian Icons
+summary: مجموعه‌ای متن‌باز و تایپ‌شده از لوگوهای بانک‌ها، درگاه‌های پرداخت و برندهای ایرانی برای React و Vue.
+repo: https://github.com/persianlabs/icons
+links:
+  - type: website
+    url: https://icons.persian-labs.ir
+license: MIT
+platforms: [web]
+interfaces: [library]
+installs:
+  - manager: npm
+    command: npm install @persianlabs/icons
+    primary: true
+    os: [linux, windows, macos]
+topics: [icons, react, persian]
+alternative_to: []
+persian_support: full
+iran_link: iranian_made
+needs_support: false

@@ -1,0 +1,11 @@
+name: NoSidian
+summary: استودیوی متن‌باز مدیریت دانش، مطالعه، پروژه و تمرکز برای ویندوز، لینوکس، اندروید و وب با هستهٔ Rust و رابط SolidJS.
+repo: https://github.com/RezaNoel/NoSidian
+license: MIT
+platforms: [linux, windows, android, web]
+interfaces: [gui]
+topics: [notes, productivity, persian]
+alternative_to: []
+persian_support: full
+iran_link: iranian_made
+needs_support: false
