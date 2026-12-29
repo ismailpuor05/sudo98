@@ -3,7 +3,8 @@ summary: ربات تلگرام برای مدیریت حساب شخصی، بده�
 repo: https://github.com/ali-92007/tgledger
 platforms: [linux, web]
 interfaces: [gui, web]
-topics: [telegram, accounting, persian]
+category: apps
+tags: [telegram, accounting, farsi]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

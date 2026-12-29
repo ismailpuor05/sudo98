@@ -4,7 +4,8 @@ repo: https://github.com/Prot0nX/NotchFlow
 license: MIT
 platforms: [windows]
 interfaces: [gui]
-topics: [monitoring]
+category: apps
+tags: [monitoring]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

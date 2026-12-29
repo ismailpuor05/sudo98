@@ -2,6 +2,7 @@
 // URLs. No DOM or Astro imports so Node tests can load it.
 
 import {
+  categoryValues,
   installOsValues,
   interfaceValues,
   iranLinkValues,
@@ -37,6 +38,7 @@ export function buildAllowedValuesText(packageManagers: readonly string[]): stri
     .join(' | ');
 
   return [
+    `category: ${categoryValues.join(' | ')}`,
     `platforms: ${platformValues.join(' | ')}`,
     `interfaces: ${interfaceValues.join(' | ')}`,
     `links[].type: ${linkTypeValues.join(' | ')}`,
@@ -65,7 +67,8 @@ export function buildAiPrompt(repo: string, reference: SubmitPromptReference): s
     '- فقط از حقایقی استفاده کن که در مخزن پروژه یا مستندات رسمی آن پیدا می‌شود.',
     '- خلاصه (summary) را به زبان فارسی بنویس.',
     '- تعداد ستاره، نسخه‌ها، مجوز و دستورهای نصب را هرگز حدس نزن یا نساز.',
-    '- فقط فیلدهای قالب را بنویس؛ همهٔ فیلدها به‌جز name، summary، repo و topics اختیاری‌اند. فیلدهای اختیاری را اگر مقدار قطعی‌شان را نمی‌دانی حذف کن؛ هرگز unknown یا مقدار خالی ننویس.',
+    '- فقط فیلدهای قالب را بنویس؛ همهٔ فیلدها به‌جز name، summary، repo و category اختیاری‌اند. دسته (category) را دقیقاً یکی از مقادیر مجاز انتخاب کن. فیلدهای اختیاری را اگر مقدار قطعی‌شان را نمی‌دانی حذف کن؛ هرگز unknown یا مقدار خالی ننویس.',
+    '- tags اختیاری است: فهرست تگ‌های آزاد انگلیسی، lowercase و kebab-case (مثل developer-tools)؛ تگ تکراری ننویس. این aliasها را به شکل کانونیک بنویس: persian → farsi، command-line → cli، terminal-ui → tui.',
     `- لینک‌ها حداکثر یکی از هر نوع باشند؛ لینک تلگرام فقط https://t.me/... و لینک‌های استور فقط https روی دامنهٔ رسمی باشند: ${storeLinkTypeValues.join(' | ')}.`,
     '- هر دستور نصب باید manager، command و حداقل یک os داشته باشد؛ حداکثر یک دستور primary: true باشد. برای manager: script، script_url اجباری است. دستورهای جایگزین یک تب با tab مشترک و label کوتاه (انگلیسی) نوشته شوند؛ guide_label و guide_url فقط با هم بیایند.',
     '- videos فقط لینک استاندارد watch یوتیوب یا آپارات باشد.',

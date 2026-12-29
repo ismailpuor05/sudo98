@@ -11,7 +11,8 @@ links:
 license: LicenseRef-Widgetify-NonCommercial-1.0
 platforms: [linux, windows, macos, web]
 interfaces: [gui, web]
-topics: [browser-extension, persian, calendar]
+category: apps
+tags: [browser-extension, farsi, calendar]
 alternative_to: []
 iran_link: iranian_made
 needs_support: false

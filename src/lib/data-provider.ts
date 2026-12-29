@@ -95,8 +95,8 @@ function dynamicNodes(
     .sort((a, b) => a.localeCompare(b, 'fa'))
     .map((value) => {
       const match: FacetMatch =
-        source === 'topics'
-          ? { topics: [value] }
+        source === 'tags'
+          ? { tags: [value] }
           : source === 'license'
             ? { license: [value] }
             : { alternative_to: [value] };

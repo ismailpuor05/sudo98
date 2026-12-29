@@ -1,7 +1,8 @@
 name: Vim & Neovim Mastery
 summary: دورهٔ آموزشی فارسی Vim و Neovim از صفر تا حرفه‌ای، شامل حرکت و ویرایش متن، جست‌وجو، پیکربندی، پلاگین‌ها، LSP و چیت‌شیت نهایی.
 repo: https://github.com/MortalSyndrome/vim-nvim-mastery
-topics: [editor, persian]
+category: learning-data
+tags: [editor, farsi]
 alternative_to: []
 persian_support: full
 iran_link: serves_iranians

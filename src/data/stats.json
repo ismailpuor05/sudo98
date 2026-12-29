@@ -161,56 +161,6 @@
       "archived": false,
       "fetched_at": "2026-12-29T08:54:07.680Z"
     },
-    "motmaenbash-android": {
-      "repo": "motmaenbash/motmaenbash-android",
-      "stars": 176,
-      "language": "Kotlin",
-      "latest_version": "1.0.4",
-      "released_at": "2025-08-01T10:37:53Z",
-      "pushed_at": "2026-11-02T11:25:42Z",
-      "archived": false,
-      "fetched_at": "2026-12-29T08:54:07.680Z"
-    },
-    "motmaenbash-chrome": {
-      "repo": "motmaenbash/motmaenbash-chrome",
-      "stars": 37,
-      "language": "JavaScript",
-      "latest_version": "1.1.0",
-      "released_at": "2023-12-10T22:07:01Z",
-      "pushed_at": "2025-08-01T09:40:16Z",
-      "archived": false,
-      "fetched_at": "2026-12-29T08:54:07.680Z"
-    },
-    "motmaenbash-data": {
-      "repo": "miladnouri/motmaenbash-data",
-      "stars": 50,
-      "language": null,
-      "latest_version": null,
-      "released_at": null,
-      "pushed_at": "2025-09-21T12:20:44Z",
-      "archived": false,
-      "fetched_at": "2026-12-29T08:54:07.680Z"
-    },
-    "motmaenbash-firefox": {
-      "repo": "motmaenbash/motmaenbash-firefox",
-      "stars": 30,
-      "language": "JavaScript",
-      "latest_version": "1.1.0",
-      "released_at": "2023-12-10T22:04:08Z",
-      "pushed_at": "2025-08-01T09:45:28Z",
-      "archived": false,
-      "fetched_at": "2026-12-29T08:54:07.680Z"
-    },
-    "motmaenbash-website": {
-      "repo": "motmaenbash/motmaenbash-website",
-      "stars": 42,
-      "language": "HTML",
-      "latest_version": null,
-      "released_at": null,
-      "pushed_at": "2026-12-05T08:17:05Z",
-      "archived": false,
-      "fetched_at": "2026-12-29T08:54:07.680Z"
-    },
     "nosidian": {
       "repo": "RezaNoel/NoSidian",
       "stars": 11,
@@ -468,6 +418,16 @@
       "latest_version": "v2.0.2",
       "released_at": "2026-11-01T01:32:13Z",
       "pushed_at": "2026-12-28T19:17:50Z",
+      "archived": false,
+      "fetched_at": "2026-12-29T08:54:07.680Z"
+    },
+    "motmaenbash": {
+      "repo": "motmaenbash/motmaenbash-android",
+      "stars": 176,
+      "language": "Kotlin",
+      "latest_version": "1.0.4",
+      "released_at": "2025-08-01T10:37:53Z",
+      "pushed_at": "2026-11-02T11:25:42Z",
       "archived": false,
       "fetched_at": "2026-12-29T08:54:07.680Z"
     }

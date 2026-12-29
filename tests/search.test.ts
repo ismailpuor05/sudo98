@@ -18,7 +18,8 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
     platforms: [],
     interfaces: [],
     installs: [],
-    topics: [],
+    category: 'dev-tools',
+    tags: [],
     alternative_to: [],
     links: [],
     videos: [],
@@ -54,7 +55,7 @@ test('search config indexes tags with the approved boosts', () => {
 test('ranking puts name above tags/alternative_to and summary last', () => {
   const projects = [
     makeProject({ slug: 'name-match', name: 'Persian Suite', summary: 'x' }),
-    makeProject({ slug: 'tag-match', name: 'Suite One', summary: 'x', topics: ['persian'] }),
+    makeProject({ slug: 'tag-match', name: 'Suite One', summary: 'x', tags: ['persian'] }),
     makeProject({
       slug: 'alt-match',
       name: 'Suite Two',
@@ -65,7 +66,7 @@ test('ranking puts name above tags/alternative_to and summary last', () => {
     makeProject({ slug: 'unrelated', name: 'Suite Four', summary: 'nothing here' }),
   ];
 
-  const index = createProjectSearch(projects, { persian: 'فارسی' });
+  const index = createProjectSearch(projects);
   const results = searchProjectResults(index, 'persian');
 
   assert.equal(results[0], 'name-match');
@@ -75,16 +76,14 @@ test('ranking puts name above tags/alternative_to and summary last', () => {
   assert.deepEqual(searchProjectSlugs(index, 'persian'), new Set(results));
 });
 
-test('tags index both raw topic ids and Persian labels', () => {
+test('tags index English free-text tags', () => {
   const index = createProjectSearch(
-    [makeProject({ slug: 'hazm', name: 'Hazm', summary: 'x', topics: ['nlp', 'persian'] })],
-    { nlp: 'پردازش زبان طبیعی', persian: 'فارسی' },
+    [makeProject({ slug: 'hazm', name: 'Hazm', summary: 'x', tags: ['nlp', 'farsi'] })],
   );
 
-  assert.deepEqual(searchProjectResults(index, 'persian'), ['hazm']);
-  assert.deepEqual(searchProjectResults(index, 'فارسی'), ['hazm']);
+  assert.deepEqual(searchProjectResults(index, 'farsi'), ['hazm']);
   assert.deepEqual(searchProjectResults(index, 'nlp'), ['hazm']);
-  assert.deepEqual(searchProjectResults(index, 'پردازش'), ['hazm']);
+  assert.deepEqual(searchProjectResults(index, 'persian'), []);
 });
 
 test('search matches ي/ك variants and Persian digits', () => {

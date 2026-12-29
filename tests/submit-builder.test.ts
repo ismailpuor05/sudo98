@@ -54,7 +54,8 @@ function validState(patch: Partial<BuilderState> = {}): BuilderState {
     repo: 'https://github.com/example/my-app',
     license: 'MIT',
     platforms: ['linux', 'web'],
-    topics: ['cli', 'persian'],
+    category: 'dev-tools',
+    tags: ['cli', 'persian'],
     ...patch,
   };
 }
@@ -70,7 +71,8 @@ test('builder starts with internal unknown defaults but emits no empty or unknow
   assert.equal(state.worksInIran, 'unknown');
   assert.equal(state.iranLink, 'unknown');
   assert.deepEqual(state.platforms, []);
-  assert.deepEqual(state.topics, []);
+  assert.deepEqual(state.tags, []);
+  assert.equal(state.category, '');
   assert.deepEqual(state.installs, []);
   assert.deepEqual(state.links, []);
   assert.deepEqual(state.videos, []);
@@ -85,15 +87,15 @@ test('builder starts with internal unknown defaults but emits no empty or unknow
   assert.equal(yaml.includes('unknown'), false);
 });
 
-test('empty state validation only requires name, summary, repo and topics', () => {
+test('empty state validation only requires name, summary, repo and category', () => {
   const result = validate(createEmptyBuilderState());
 
   assert.equal(result.valid, false);
   assert.equal(result.data, null);
-  assert.deepEqual(Object.keys(result.errors), ['name', 'summary', 'repo', 'topics']);
+  assert.deepEqual(Object.keys(result.errors), ['name', 'summary', 'repo', 'category']);
   assert.deepEqual(
     result.issues.map((issue) => issue.key),
-    ['name', 'summary', 'repo', 'topics'],
+    ['name', 'summary', 'repo', 'category'],
   );
   for (const key of ['license', 'platforms', 'slug', 'persian_support', 'works_in_iran']) {
     assert.equal(key in result.errors, false, `unexpected error for ${key}`);
@@ -105,7 +107,8 @@ test('optional fields are omitted from YAML and only defaulted internally by the
   state.name = 'Minimal App';
   state.summary = 'یک ابزار آزمایشی برای بررسی.';
   state.repo = 'https://github.com/example/minimal-app';
-  state.topics = ['cli'];
+  state.category = 'dev-tools';
+  state.tags = ['cli'];
 
   const result = validate(state);
   assert.equal(result.valid, true, JSON.stringify(result.errors));
@@ -117,7 +120,8 @@ test('optional fields are omitted from YAML and only defaulted internally by the
     name: 'Minimal App',
     summary: 'یک ابزار آزمایشی برای بررسی.',
     repo: 'https://github.com/example/minimal-app',
-    topics: ['cli'],
+    category: 'dev-tools',
+    tags: ['cli'],
   });
   const yaml = dumpProjectYaml(raw);
   for (const field of [
@@ -200,7 +204,8 @@ test('valid state builds YAML from raw chosen values and round-trips through the
     name: '  My App  ',
     summary: '  خلاصه  ',
     repo: 'https://github.com/example/my-app ',
-    topics: ['cli'],
+    category: 'dev-tools',
+    tags: ['cli'],
     platforms: ['linux'],
   });
   const result = validate(state);
@@ -563,8 +568,9 @@ test('draft serialization round-trips and malformed or partial drafts are safe',
   const partial = parseBuilderState(
     JSON.stringify({
       name: 'Test',
+      category: 'apps',
       platforms: ['linux', 'bogus', 'linux'],
-      topics: ['cli', ' cli ', '', 2],
+      tags: ['cli', ' cli ', '', 2],
       interfaces: ['cli', 'bogus'],
       persianSupport: 'unknown',
       worksInIran: 'bogus',
@@ -580,8 +586,9 @@ test('draft serialization round-trips and malformed or partial drafts are safe',
 
   assert.ok(partial);
   assert.equal(partial.name, 'Test');
+  assert.equal(partial.category, 'apps');
   assert.deepEqual(partial.platforms, ['linux']);
-  assert.deepEqual(partial.topics, ['cli']);
+  assert.deepEqual(partial.tags, ['cli']);
   assert.deepEqual(partial.interfaces, ['cli']);
   assert.equal(partial.persianSupport, 'unknown');
   assert.equal(partial.worksInIran, 'unknown');
@@ -683,11 +690,13 @@ test('parseGitHubRepoResponse reads only empty-fillable facts and ignores invali
     name: '  my-app  ',
     license: { spdx_id: 'MIT' },
     homepage: 'https://example.com',
+    topics: ['linux', 'windows', 'bogus'],
   });
   assert.deepEqual(parsed, {
     name: 'my-app',
     license: 'MIT',
     homepage: 'https://example.com',
+    platforms: ['linux', 'windows'],
   });
 
   assert.deepEqual(
@@ -696,16 +705,17 @@ test('parseGitHubRepoResponse reads only empty-fillable facts and ignores invali
       license: { spdx_id: 'NOASSERTION' },
       homepage: 'javascript:alert(1)',
     }),
-    { name: null, license: null, homepage: null },
+    { name: null, license: null, homepage: null, platforms: [] },
   );
   assert.deepEqual(
     parseGitHubRepoResponse({ license: { spdx_id: 'NONE' }, homepage: 'ftp://example.com' }),
-    { name: null, license: null, homepage: null },
+    { name: null, license: null, homepage: null, platforms: [] },
   );
   assert.deepEqual(parseGitHubRepoResponse(null), {
     name: null,
     license: null,
     homepage: null,
+    platforms: [],
   });
 });
 
@@ -720,6 +730,7 @@ test('applyGitHubAutofill fills only empty name, license and website fields', ()
     name: 'fetched-app',
     license: 'MIT',
     homepage: 'https://example.com',
+    platforms: [],
   };
   const applied = applyGitHubAutofill(state, info, { licenseOptions: ['MIT', 'Apache-2.0'] });
 
@@ -753,7 +764,7 @@ test('applyGitHubAutofill fills only empty name, license and website fields', ()
 
   const customLicense = applyGitHubAutofill(
     validState({ name: 'App', license: '', links: [] }),
-    { name: 'App', license: 'BSD-3-Clause', homepage: null },
+    { name: 'App', license: 'BSD-3-Clause', homepage: null, platforms: [] },
     { licenseOptions: ['MIT'] },
   );
   assert.deepEqual(customLicense.filled, ['license']);
@@ -761,6 +772,13 @@ test('applyGitHubAutofill fills only empty name, license and website fields', ()
   assert.equal(customLicense.state.licenseOtherActive, true);
   assert.equal(customLicense.state.licenseOther, 'BSD-3-Clause');
   assert.equal(effectiveLicense(customLicense.state), 'BSD-3-Clause');
+
+  const withPlatforms = applyGitHubAutofill(
+    validState({ name: 'App', license: 'MIT', platforms: [], links: [{ type: 'website', url: 'https://example.com' }] }),
+    { name: null, license: null, homepage: null, platforms: ['linux', 'web'] },
+  );
+  assert.deepEqual(withPlatforms.filled, ['platforms']);
+  assert.deepEqual(withPlatforms.state.platforms, ['linux', 'web']);
 });
 
 test('fetchGitHubRepoInfo returns parsed fields on success and null on failures', async () => {
@@ -775,6 +793,7 @@ test('fetchGitHubRepoInfo returns parsed fields on success and null on failures'
             name: 'Repo',
             license: { spdx_id: 'MIT' },
             homepage: 'https://repo.example',
+            topics: ['linux', 'web'],
           };
         },
       };
@@ -784,6 +803,7 @@ test('fetchGitHubRepoInfo returns parsed fields on success and null on failures'
     name: 'Repo',
     license: 'MIT',
     homepage: 'https://repo.example',
+    platforms: ['linux', 'web'],
   });
   assert.deepEqual(calls, [
     {
@@ -997,7 +1017,8 @@ repo: https://github.com/rastikerdar/vazirmatn
 license: OFL-1.1
 platforms: [linux, windows, web]
 interfaces: [font]
-topics: [font, persian]
+category: farsi
+tags: [font, persian]
 alternative_to: [Vazir, Sahel]
 videos:
   - https://www.youtube.com/watch?v=dQw4w9WgXcQ
@@ -1055,7 +1076,8 @@ support_url: https://example.com/support
   assert.equal(parsed.state.licenseOtherActive, false);
   assert.deepEqual(parsed.state.platforms, ['linux', 'windows', 'web']);
   assert.deepEqual(parsed.state.interfaces, ['font']);
-  assert.deepEqual(parsed.state.topics, ['font', 'persian']);
+  assert.equal(parsed.state.category, 'farsi');
+  assert.deepEqual(parsed.state.tags, ['font', 'persian']);
   assert.equal(parsed.state.alternatives, 'Vazir, Sahel');
   assert.deepEqual(parsed.state.videos, [
     'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
@@ -1106,7 +1128,8 @@ test('parseYamlForBuilder sends unknown licenses to the custom-license field', (
       'name: Demo App',
       'summary: یک ابزار آزمایشی.',
       'repo: https://github.com/example/demo',
-      'topics: [cli]',
+      'category: dev-tools',
+      'tags: [cli]',
       'license: Custom-1.0',
     ].join('\n'),
     { licenseOptions: ['MIT'] },
@@ -1150,7 +1173,8 @@ test('parseYamlForBuilder keeps schema errors for the builder and warns on unkno
     'repo: ftp://example.com/demo',
     'platforms: [linux, solaris]',
     'interfaces: [quantum]',
-    'topics: []',
+    'category: nope',
+    'tags: [Bad Tag]',
     'installs:',
     '  - manager: script',
     '    command: curl https://example.com/install.sh | sh',
@@ -1188,7 +1212,7 @@ test('parseYamlForBuilder keeps schema errors for the builder and warns on unkno
   assert.equal(parsed.state.repo, 'ftp://example.com/demo');
   assert.deepEqual(parsed.state.platforms, ['linux', 'solaris']);
   assert.deepEqual(parsed.state.interfaces, ['quantum']);
-  assert.deepEqual(parsed.state.topics, []);
+  assert.deepEqual(parsed.state.tags, ['Bad Tag']);
   assert.equal(parsed.state.installs.length, 3);
   assert.deepEqual(parsed.state.installs[0].os, ['linux']);
   assert.deepEqual(parsed.state.installs[1].os, []);
@@ -1202,7 +1226,8 @@ test('parseYamlForBuilder keeps schema errors for the builder and warns on unkno
   assert.ok(result.errors.repo);
   assert.ok(result.errors.platforms);
   assert.ok(result.errors.interfaces);
-  assert.ok(result.errors.topics);
+  assert.ok(result.errors.category);
+  assert.ok(result.errors.tags);
   assert.ok(result.errors['installs.0.script_url']);
   assert.ok(result.errors['installs.1.os']);
   assert.ok(result.errors['installs.2.os']);

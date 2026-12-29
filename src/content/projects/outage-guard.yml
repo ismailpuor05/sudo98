@@ -4,7 +4,8 @@ repo: https://github.com/Amin-Sib/outage-guard
 license: MIT
 platforms: [windows]
 interfaces: [gui]
-topics: [power, iran]
+category: apps
+tags: [power, iran]
 alternative_to: []
 persian_support: full
 iran_link: serves_iranians

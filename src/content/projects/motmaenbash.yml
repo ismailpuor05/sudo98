@@ -1,4 +1,4 @@
-name: MotmaenBash Android
+name: MotmaenBash
 summary: اپ اندروید متن‌باز برای تشخیص پیامک‌های فیشینگ، سایت‌های کلاهبرداری و اپلیکیشن‌های مشکوک، با پایگاه‌دادهٔ به‌روز و بررسی روی دستگاه.
 repo: https://github.com/motmaenbash/motmaenbash-android
 links:
@@ -8,12 +8,17 @@ links:
     url: https://play.google.com/store/apps/details?id=nu.milad.motmaenbash
   - type: telegram
     url: https://t.me/miladnourichannel
+  - type: chrome_extension
+    url: https://chromewebstore.google.com/detail/motmaenbash-%D9%85%D8%B7%D9%85%D8%A6%D9%86-%D8%A8%D8%A7%D8%B4/efhpmpdbeaganelnekhbffjphahncbgn
+  - type: firefox_addon
+    url: https://addons.mozilla.org/en-US/firefox/addon/motmaenbash-%D9%85%D8%B7%D9%85%D8%A6%D9%86-%D8%A8%D8%A7%D8%B4/
   - type: donate
     url: https://motmaenbash.ir/donate.html
 license: Apache-2.0
 platforms: [android]
 interfaces: [gui]
-topics: [security, privacy, iran]
+category: network-security
+tags: [security, privacy, iran]
 alternative_to: []
 persian_support: full
 works_in_iran: "yes"

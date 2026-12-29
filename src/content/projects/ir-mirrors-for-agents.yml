@@ -4,7 +4,8 @@ repo: https://github.com/Ryan-PG/ir-mirrors-for-agents
 videos:
   - https://www.youtube.com/watch?v=DJKefHSJTu0
 platforms: [linux, windows, macos]
-topics: [dev-tools, networking, iran]
+category: dev-tools
+tags: [dev-tools, networking, iran]
 alternative_to: []
 persian_support: full
 works_in_iran: "yes"

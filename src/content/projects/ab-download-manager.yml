@@ -33,7 +33,8 @@ installs:
     command: brew install --cask amir1376/tap/ab-download-manager
     primary: false
     os: [macos, linux]
-topics: [downloader, networking, persian]
+category: apps
+tags: [downloader, networking, farsi]
 alternative_to: []
 persian_support: full
 works_in_iran: "yes"

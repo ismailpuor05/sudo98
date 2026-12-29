@@ -5,12 +5,14 @@
 
 import { dump, load } from 'js-yaml';
 import { projectSchema } from './schemas.ts';
+import { normalizeTag } from './tags.ts';
 import {
   isStoreLinkType,
   projectLinkLabels,
   storeLinkUrlHints,
 } from './project-links.ts';
 import {
+  categoryValues,
   installOsValues,
   interfaceValues,
   iranLinkValues,
@@ -18,6 +20,7 @@ import {
   persianSupportValues,
   platformValues,
   worksInIranValues,
+  type Category,
   type InstallOs,
   type Interface,
   type IranLink,
@@ -58,7 +61,8 @@ export interface BuilderState {
   licenseOther: string;
   licenseOtherActive: boolean;
   platforms: Platform[];
-  topics: string[];
+  category: Category | '';
+  tags: string[];
   interfaces: Interface[];
   alternatives: string;
   installs: InstallRow[];
@@ -252,7 +256,8 @@ export function createEmptyBuilderState(): BuilderState {
     licenseOther: '',
     licenseOtherActive: false,
     platforms: [],
-    topics: [],
+    category: '',
+    tags: [],
     interfaces: [],
     alternatives: '',
     installs: [],
@@ -396,8 +401,9 @@ function buildRaw(state: BuilderState): RawBuildResult {
     });
   }
 
-  const topics = uniqueStrings(state.topics);
-  if (topics.length > 0) raw.topics = topics;
+  if (state.category) raw.category = state.category;
+  const tags = uniqueStrings(state.tags.map((tag) => normalizeTag(tag)).filter(Boolean));
+  if (tags.length > 0) raw.tags = tags;
 
   const alternatives = splitAlternatives(state.alternatives);
   if (alternatives.length > 0) raw.alternative_to = alternatives;
@@ -457,7 +463,8 @@ function fieldLabel(key: string): string {
     repo: 'لینک مخزن',
     license: 'مجوز',
     platforms: 'پلتفرم‌ها',
-    topics: 'موضوع‌ها',
+    category: 'دسته‌بندی',
+    tags: 'تگ‌ها',
     interfaces: 'محیط‌ها',
     alternative_to: 'جایگزین‌ها',
     persian_support: 'پشتیبانی فارسی',
@@ -498,7 +505,7 @@ function fieldLabel(key: string): string {
   return topLabels[top] ?? 'فرم';
 }
 
-const VISIBLE_FORM_FIELDS = new Set(['name', 'summary', 'repo', 'topics', 'installs']);
+const VISIBLE_FORM_FIELDS = new Set(['name', 'summary', 'repo', 'category', 'tags', 'installs']);
 
 function sectionForField(key: string, state: BuilderState): FieldIssue['section'] {
   const parts = key.split('.');
@@ -532,8 +539,10 @@ function persianIssueMessage(
       return 'مقدار مجوز معتبر نیست.';
     case 'platforms':
       return 'پلتفرم‌های انتخاب‌شده معتبر نیستند.';
-    case 'topics':
-      return 'حداقل یک موضوع انتخاب کن.';
+    case 'category':
+      return 'یک دسته‌بندی انتخاب کن.';
+    case 'tags':
+      return 'تگ‌ها باید انگلیسی، حروف کوچک و با خط تیره باشند (مثل developer-tools).';
     case 'interfaces':
       return 'محیط‌های انتخاب‌شده معتبر نیستند.';
     case 'alternative_to':
@@ -625,7 +634,8 @@ const FIELD_ORDER = [
   'name',
   'summary',
   'repo',
-  'topics',
+  'category',
+  'tags',
   'slug',
   'license',
   'platforms',
@@ -706,7 +716,7 @@ function validateWithContext(
       if (
         top === 'platforms' ||
         top === 'interfaces' ||
-        top === 'topics' ||
+        top === 'tags' ||
         top === 'alternative_to'
       ) {
         // Array item errors still belong to the single chip field.
@@ -829,7 +839,8 @@ const KNOWN_PROJECT_KEYS = new Set([
   'platforms',
   'interfaces',
   'installs',
-  'topics',
+  'category',
+  'tags',
   'alternative_to',
   'links',
   'videos',
@@ -963,7 +974,11 @@ function convertImportedData(
 
   state.platforms = stringList(data.platforms) as Platform[];
   state.interfaces = stringList(data.interfaces) as Interface[];
-  state.topics = stringList(data.topics);
+  const category = asString(data.category);
+  state.category = (categoryValues as readonly string[]).includes(category)
+    ? (category as Category)
+    : (category as Category | '');
+  state.tags = stringList(data.tags);
   state.alternatives = stringList(data.alternative_to).join(', ');
   state.installs = Array.isArray(data.installs)
     ? data.installs.map(importInstallRow)
@@ -1045,19 +1060,21 @@ export interface GitHubRepoRef {
   repo: string;
 }
 
-export type AutofillField = 'name' | 'license' | 'homepage';
+export type AutofillField = 'name' | 'license' | 'homepage' | 'platforms';
 
 /** Persian labels shown in the autofill status note. */
 export const autofillFieldLabels: Record<AutofillField, string> = {
   name: 'نام',
   license: 'مجوز',
   homepage: 'وب‌سایت',
+  platforms: 'پلتفرم‌ها',
 };
 
 export interface GitHubRepoInfo {
   name: string | null;
   license: string | null;
   homepage: string | null;
+  platforms: Platform[];
 }
 
 function isHttpUrl(value: string): boolean {
@@ -1095,7 +1112,7 @@ export function githubRepoApiUrl(input: string): string | null {
 
 /** Read only the fields the public GitHub repository endpoint provides. */
 export function parseGitHubRepoResponse(data: unknown): GitHubRepoInfo {
-  const empty: GitHubRepoInfo = { name: null, license: null, homepage: null };
+  const empty: GitHubRepoInfo = { name: null, license: null, homepage: null, platforms: [] };
   if (!data || typeof data !== 'object' || Array.isArray(data)) return empty;
   const source = data as Record<string, unknown>;
 
@@ -1115,12 +1132,20 @@ export function parseGitHubRepoResponse(data: unknown): GitHubRepoInfo {
   const rawHomepage = typeof source.homepage === 'string' ? source.homepage.trim() : '';
   const homepage = rawHomepage && isHttpUrl(rawHomepage) ? rawHomepage : null;
 
-  return { name, license, homepage };
+  const rawTopics = Array.isArray(source.topics) ? source.topics : [];
+  const platformSet = new Set(
+    rawTopics
+      .filter((topic): topic is string => typeof topic === 'string')
+      .map((topic) => topic.trim().toLowerCase()),
+  );
+  const platforms = platformValues.filter((platform) => platformSet.has(platform));
+
+  return { name, license, homepage, platforms };
 }
 
 /**
  * Fill only empty fields from the GitHub API response: name, license and the
- * website link (homepage). Existing user input and platforms are untouched.
+ * website link (homepage) and explicit platform topics. Existing user input is untouched.
  */
 export function applyGitHubAutofill(
   state: BuilderState,
@@ -1169,6 +1194,11 @@ export function applyGitHubAutofill(
       }
       filled.push('homepage');
     }
+  }
+
+  if (next.platforms.length === 0 && info.platforms.length > 0) {
+    next.platforms = [...info.platforms];
+    filled.push('platforms');
   }
 
   return { state: filled.length > 0 ? next : state, filled };
@@ -1256,7 +1286,8 @@ export function buildPreviewProject(state: BuilderState, slug: string): Project 
     platforms: [...state.platforms],
     interfaces: [...state.interfaces],
     installs,
-    topics: [...state.topics],
+    category: (state.category || '') as Category,
+    tags: state.tags.map((tag) => normalizeTag(tag)).filter(Boolean),
     alternative_to: splitAlternatives(state.alternatives),
     links,
     videos: [],
@@ -1375,7 +1406,10 @@ export function parseBuilderState(raw: string | null): BuilderState | null {
       asBoolean(source.license_other_active),
     ),
     platforms: filterAllowed(source.platforms, platformValues),
-    topics: uniqueStrings(source.topics),
+    category: (categoryValues as readonly string[]).includes(asString(source.category))
+      ? (asString(source.category) as Category)
+      : '',
+    tags: uniqueStrings(source.tags),
     interfaces: filterAllowed(source.interfaces, interfaceValues),
     alternatives: asString(source.alternatives, asString(source.alternative_to)),
     installs,
@@ -1412,7 +1446,8 @@ export function hasBuilderContent(state: BuilderState): boolean {
       state.licenseOther.trim() ||
       state.licenseOtherActive ||
       state.platforms.length ||
-      state.topics.length ||
+      state.category ||
+      state.tags.length ||
       state.interfaces.length ||
       state.alternatives.trim() ||
       state.installs.length ||

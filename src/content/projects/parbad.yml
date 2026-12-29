@@ -12,7 +12,8 @@ installs:
     command: dotnet add package Parbad
     primary: true
     os: [linux, windows, macos]
-topics: [payments, dotnet, iran]
+category: libraries
+tags: [payments, dotnet, iran]
 alternative_to: []
 persian_support: full
 works_in_iran: "yes"

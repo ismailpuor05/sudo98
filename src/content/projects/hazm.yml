@@ -12,7 +12,8 @@ installs:
     command: pip install hazm
     primary: true
     os: [linux, windows, macos]
-topics: [nlp, persian]
+category: farsi
+tags: [nlp, farsi]
 alternative_to: []
 persian_support: full
 works_in_iran: "yes"

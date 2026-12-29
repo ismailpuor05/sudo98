@@ -22,7 +22,8 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
     platforms: [],
     interfaces: [],
     installs: [],
-    topics: [],
+    category: 'dev-tools',
+    tags: [],
     alternative_to: [],
     links: [],
     videos: [],
@@ -40,8 +41,8 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
 
 const tags: PaletteTag[] = [
   {
-    groupId: 'topics',
-    groupLabel: 'موضوع',
+    groupId: 'tags',
+    groupLabel: 'تگ‌ها',
     nodeId: 'persian',
     label: 'فارسی',
     count: 4,

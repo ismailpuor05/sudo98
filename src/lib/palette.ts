@@ -51,9 +51,9 @@ export function flattenPaletteTags(groups: FacetGroupView[]): PaletteTag[] {
   return tags;
 }
 
-/** True for the dynamic `topics` taxonomy group (shown as «تگ‌ها»). */
+/** True for the dynamic `tags` taxonomy group (shown as «تگ‌ها»). */
 export function isTopicTag(tag: PaletteTag): boolean {
-  return tag.groupId === 'topics';
+  return tag.groupId === 'tags';
 }
 
 /** Split palette tags into topic tags vs every other facet/group. */

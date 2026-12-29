@@ -51,14 +51,11 @@ export function buildProjectJsonLd(
   project: Project,
   options: ProjectJsonLdOptions = {},
 ): SoftwareSourceCodeJsonLd {
-  const { topicLabels = {}, siteUrl = null, base = '/' } = options;
+  const { siteUrl = null, base = '/' } = options;
 
   const keywords = [
     ...new Set(
-      project.topics
-        .map((topic) => topicLabels[topic] ?? topic)
-        .map((keyword) => keyword.trim())
-        .filter(Boolean),
+      project.tags.map((keyword) => keyword.trim()).filter(Boolean),
     ),
   ];
 

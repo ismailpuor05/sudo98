@@ -9,7 +9,8 @@ links:
 license: GPL-3.0-or-later
 platforms: [android]
 interfaces: [gui]
-topics: [calendar, persian]
+category: apps
+tags: [calendar, farsi]
 alternative_to: []
 persian_support: full
 iran_link: serves_iranians

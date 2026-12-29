@@ -24,7 +24,8 @@ installs:
     command: sudo pacman -U ./glider-0.3.0-1-x86_64.pkg.tar.zst
     primary: false
     os: [linux]
-topics: [telegram, persian]
+category: apps
+tags: [telegram, farsi]
 alternative_to: []
 persian_support: partial
 iran_link: iranian_made

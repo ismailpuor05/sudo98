@@ -51,22 +51,13 @@ export function tokenizeSearchText(text: string): string[] {
 }
 
 /**
- * `tags` contains both the raw topic ids and their Persian taxonomy labels,
- * so searching `persian` and «فارسی» both work.
+ * Tags are free-text English labels, indexed exactly as authored.
  */
-function toSearchDoc(project: Project, topicLabels: Record<string, string>): SearchDoc {
-  const tags = new Set<string>();
-
-  for (const topic of project.topics) {
-    tags.add(topic);
-    const label = topicLabels[topic];
-    if (label) tags.add(label);
-  }
-
+function toSearchDoc(project: Project): SearchDoc {
   return {
     slug: project.slug,
     name: project.name,
-    tags: [...tags].join(' '),
+    tags: project.tags.join(' '),
     summary: project.summary,
     description: project.long_description?.text ?? '',
     alternative_to: project.alternative_to.join(' '),
@@ -76,7 +67,7 @@ function toSearchDoc(project: Project, topicLabels: Record<string, string>): Sea
 /** Build the MiniSearch index used by the home explorer. */
 export function createProjectSearch(
   projects: Project[],
-  topicLabels: Record<string, string> = {},
+  _topicLabels: Record<string, string> = {},
 ): MiniSearch<SearchDoc> {
   const index = new MiniSearch<SearchDoc>({
     idField: 'slug',
@@ -85,7 +76,7 @@ export function createProjectSearch(
     processTerm: (term) => normalizeSearchText(term),
   });
 
-  index.addAll(projects.map((project) => toSearchDoc(project, topicLabels)));
+  index.addAll(projects.map((project) => toSearchDoc(project)));
   return index;
 }
 

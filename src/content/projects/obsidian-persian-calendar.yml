@@ -6,7 +6,8 @@ links:
     url: https://community.obsidian.md/plugins/persian-calendar
 license: GPL-3.0-only
 interfaces: [gui]
-topics: [calendar, persian, obsidian]
+category: apps
+tags: [calendar, farsi, obsidian]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

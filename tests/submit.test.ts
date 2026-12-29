@@ -70,7 +70,7 @@ test('buildAiPrompt includes the repo, rules, real template and allowed values',
   assert.equal(prompt.includes('دستورهای نصب'), true);
   assert.equal(prompt.includes('فیلدهای اختیاری'), true);
   assert.equal(prompt.includes('هرگز unknown یا مقدار خالی ننویس'), true);
-  assert.equal(prompt.includes('name، summary، repo و topics'), true);
+  assert.equal(prompt.includes('name، summary، repo و category'), true);
   for (const storeType of storeLinkTypeValues) {
     assert.equal(prompt.includes(storeType), true, `missing store type ${storeType}`);
   }

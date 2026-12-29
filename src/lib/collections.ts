@@ -7,17 +7,21 @@ import type { Collection, CollectionDefinition } from './types.ts';
 
 export interface CollectionProjectLike {
   slug: string;
-  topics: readonly string[];
+  category?: string;
+  tags: readonly string[];
 }
 
 /** Union of explicit topic ids and project slugs (no platform matching). */
 export function collectionMatchesProject(
-  collection: Pick<CollectionDefinition, 'topics' | 'projects'>,
+  collection: Pick<CollectionDefinition, 'categories' | 'tags' | 'projects'>,
   project: CollectionProjectLike,
 ): boolean {
-  const topicMatch = collection.topics.some((topic) => project.topics.includes(topic));
+  const categoryMatch = collection.categories.some(
+    (category) => project.category === category,
+  );
+  const tagMatch = collection.tags.some((tag) => project.tags.includes(tag));
   const slugMatch = collection.projects.includes(project.slug);
-  return topicMatch || slugMatch;
+  return categoryMatch || tagMatch || slugMatch;
 }
 
 /**
@@ -41,7 +45,8 @@ export function resolveCollections(
       id: definition.id,
       title: definition.title,
       icon: definition.icon,
-      topics: [...definition.topics],
+      categories: [...definition.categories],
+      tags: [...definition.tags],
       projects: [...definition.projects],
       projectSlugs,
     });

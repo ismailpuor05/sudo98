@@ -7,6 +7,7 @@ links:
 license: MIT
 platforms: [linux, windows, macos]
 interfaces: [gui]
-topics: [music]
+category: apps
+tags: [music]
 alternative_to: []
 needs_support: false

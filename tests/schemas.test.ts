@@ -13,7 +13,8 @@ const baseProject = {
   repo: 'https://github.com/example/repo',
   license: 'MIT',
   platforms: ['linux'],
-  topics: ['cli'],
+  category: 'dev-tools',
+  tags: ['cli'],
   persian_support: 'unknown',
   works_in_iran: 'unknown',
   iran_link: 'unknown',
@@ -285,13 +286,14 @@ test('accepts curated collections, defaults member lists and rejects duplicate i
         id: 'games',
         title: 'بازی',
         icon: 'Gamepad2',
-        topics: ['game'],
+        categories: ['games'],
         projects: ['fun-game'],
       },
     ],
   });
 
-  assert.deepEqual(parsed.collections[0].topics, []);
+  assert.deepEqual(parsed.collections[0].categories, []);
+  assert.deepEqual(parsed.collections[0].tags, []);
   assert.deepEqual(parsed.collections[0].projects, []);
   assert.deepEqual(parsed.collections[1].projects, ['fun-game']);
 
@@ -313,7 +315,8 @@ test('optional project fields can be omitted and default internally without visi
     name: 'Minimal',
     summary: 'خلاصهٔ نمونه',
     repo: 'https://github.com/example/minimal',
-    topics: ['cli'],
+    category: 'dev-tools',
+  tags: ['cli'],
   };
   const parsed = projectSchema.parse(minimal);
 

@@ -19,7 +19,8 @@ installs:
     os: [windows]
     label: کلاینت
     script_url: https://raw.githubusercontent.com/SamNet-dev/paqctl/main/windows/paqet-client.ps1
-topics: [networking, cli, iran]
+category: network-security
+tags: [networking, cli, iran]
 alternative_to: []
 persian_support: none
 works_in_iran: "yes"

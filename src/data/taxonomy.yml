@@ -87,52 +87,41 @@ groups:
         label: وب
         match: { platforms: [web] }
 
-  - id: topics
-    label: موضوع
-    param: topic
+  - id: category
+    label: دسته‌بندی
+    param: category
+    kind: tree
+    nodes:
+      - id: dev-tools
+        label: ابزار برنامه‌نویسی
+        match: { category: [dev-tools] }
+      - id: terminal
+        label: ترمینال
+        match: { category: [terminal] }
+      - id: libraries
+        label: کتابخانه و کامپوننت
+        match: { category: [libraries] }
+      - id: farsi
+        label: فارسی‌سازی
+        match: { category: [farsi] }
+      - id: network-security
+        label: شبکه و امنیت
+        match: { category: [network-security] }
+      - id: apps
+        label: کاربردی و روزمره
+        match: { category: [apps] }
+      - id: games
+        label: بازی
+        match: { category: [games] }
+      - id: learning-data
+        label: آموزش و داده
+        match: { category: [learning-data] }
+
+  - id: tags
+    label: تگ‌ها
+    param: tag
     kind: dynamic
-    source: topics
-    labels:
-      accessibility: دسترس‌پذیری
-      accounting: حسابداری
-      ai: هوش مصنوعی
-      browser-extension: افزونهٔ مرورگر
-      calendar: تقویم
-      cli: خط فرمان
-      dart: دارت
-      dataset: داده‌ها
-      dev-tools: ابزار توسعه
-      dotnet: دات‌نت
-      downloader: دانلود منیجر
-      editor: ویرایشگر
-      fonts: فونت
-      game: بازی
-      git: گیت
-      icons: آیکون‌ها
-      iran: ایران
-      javascript: جاوااسکریپت
-      markdown: مارک‌داون
-      monitoring: پایش سیستم
-      music: موسیقی
-      networking: شبکه
-      nlp: پردازش زبان طبیعی
-      notes: یادداشت‌برداری
-      obsidian: اُبسیدین
-      ocr: تشخیص متن
-      packaging: بسته‌بندی
-      payments: پرداخت
-      persian: فارسی
-      power: برق و انرژی
-      privacy: حریم خصوصی
-      productivity: بهره‌وری
-      react: ری‌اکت
-      regex: رجکس
-      rust: راست
-      search: جست‌وجو
-      security: امنیت
-      telegram: تلگرام
-      ui-components: کامپوننت‌های رابط کاربری
-      vscode: وی‌اس‌کد
+    source: tags
 
   - id: license
     label: مجوز

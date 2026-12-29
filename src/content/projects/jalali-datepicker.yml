@@ -12,7 +12,8 @@ installs:
     command: npm i @majidh1/jalalidatepicker
     primary: true
     os: [linux, windows, macos]
-topics: [javascript, calendar, persian]
+category: farsi
+tags: [javascript, calendar, farsi]
 alternative_to: []
 persian_support: full
 works_in_iran: "yes"

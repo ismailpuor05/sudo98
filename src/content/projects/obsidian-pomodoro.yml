@@ -3,7 +3,8 @@ summary: تایمر پومودورو برای Obsidian با ظاهر ساعت آ
 repo: https://github.com/yasinaziziclud-rgb/obsidian-pomodoro
 license: MIT
 interfaces: [gui]
-topics: [obsidian, productivity, persian]
+category: apps
+tags: [obsidian, productivity, farsi]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

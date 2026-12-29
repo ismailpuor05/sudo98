@@ -28,7 +28,7 @@ export async function loadPaletteData(signal?: AbortSignal): Promise<PaletteData
   }
 
   const catalog = (await response.json()) as Catalog;
-  const topicLabels = facets.taxonomyGroupLabels(catalog.taxonomy, 'topics');
+  const topicLabels = facets.taxonomyGroupLabels(catalog.taxonomy, 'tags');
   const counts = filters.computeFacetCounts(catalog.projects, catalog.taxonomy, {});
 
   return {

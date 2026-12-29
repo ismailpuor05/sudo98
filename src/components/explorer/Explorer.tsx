@@ -114,7 +114,7 @@ export default function Explorer({
   );
   const labels = useMemo(
     () => ({
-      topics: taxonomyGroupLabels(taxonomy, 'topics'),
+      topics: taxonomyGroupLabels(taxonomy, 'tags'),
       persianSupport: taxonomyGroupLabels(taxonomy, 'persian-support'),
     }),
     [taxonomy],

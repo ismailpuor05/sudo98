@@ -4,6 +4,7 @@
 // Explicit .ts extension so Node's test runner can load this module directly.
 import { isStoreLinkType, projectLinkLabels } from './project-links.ts';
 import { buildTagHref } from './url-state.ts';
+import { taxonomyGroupLabels } from './facets.ts';
 import {
   linkTypeValues,
   type Install,
@@ -291,7 +292,19 @@ export function buildProjectAbout(
 
   return {
     links,
-    topics: project.topics.map((id) => chipFor(taxonomy, 'topics', id, labels.topics, base)),
+    topics: [
+      ...(project.category
+        ? [
+            {
+              id: project.category,
+              label:
+                taxonomyGroupLabels(taxonomy, 'category')[project.category] ?? project.category,
+              href: resolveTagHref(taxonomy, 'category', project.category, base),
+            },
+          ]
+        : []),
+      ...project.tags.map((id) => chipFor(taxonomy, 'tags', id, labels.topics, base)),
+    ],
     platforms: project.platforms.map((id) => ({
       id,
       label: platformShortLabels[id] ?? id,
@@ -349,8 +362,8 @@ export function getRelatedProjects(
   for (const candidate of projects) {
     if (candidate.slug === current.slug) continue;
 
-    const sharedTopics = current.topics.filter((topic) =>
-      candidate.topics.includes(topic),
+    const sharedTopics = current.tags.filter((tag) =>
+      candidate.tags.includes(tag),
     ).length;
     const sharedAlternatives = current.alternative_to.filter((alt) =>
       candidate.alternative_to.includes(alt),

@@ -9,7 +9,8 @@ installs:
     command: go build -trimpath -ldflags="-s -w" -o cleanenv .
     primary: true
     os: [linux]
-topics: [cli, privacy, networking, iran]
+category: terminal
+tags: [cli, privacy, networking, iran]
 alternative_to: []
 persian_support: partial
 works_in_iran: "yes"

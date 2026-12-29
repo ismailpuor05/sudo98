@@ -4,7 +4,8 @@ repo: https://github.com/ohmydevops/arvancloud-radar-notif
 license: MIT
 platforms: [linux, windows, macos]
 interfaces: [cli]
-topics: [networking, monitoring, iran]
+category: network-security
+tags: [networking, monitoring, iran]
 alternative_to: []
 iran_link: serves_iranians
 needs_support: true

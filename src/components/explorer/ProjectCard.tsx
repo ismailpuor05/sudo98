@@ -5,6 +5,7 @@ import { withBase } from '../../lib/url';
 import { formatJalaliDate, formatNumber } from '../../lib/format';
 import { findProjectLink, projectLinkLabels } from '../../lib/project-links';
 import { resolveTagHref } from '../../lib/project-detail';
+import { taxonomyGroupLabels } from '../../lib/facets';
 import type { Project, Taxonomy } from '../../lib/types';
 
 interface Props {
@@ -31,7 +32,7 @@ const tagLinkClass = `${tagBaseClass} transition-colors hover:border-border-stro
 export default function ProjectCard({
   project,
   taxonomy,
-  topicLabels,
+  topicLabels: _topicLabels,
   persianSupportLabels,
   highlighted = false,
   slot,
@@ -55,16 +56,29 @@ export default function ProjectCard({
       project.repo.trim(),
   );
 
+  const categoryLabels = taxonomyGroupLabels(taxonomy, 'category');
   const tags = [
-    ...project.topics
-      .filter((topic) => topic.trim())
-      .map((topic) => ({
-        key: `topic:${topic}`,
-        label: topicLabels[topic] ?? topic,
-        href: resolveTagHref(taxonomy, 'topics', topic),
-        mono: false,
+    ...(project.category
+      ? [
+          {
+            key: `category:${project.category}`,
+            label: categoryLabels[project.category] ?? project.category,
+            href: resolveTagHref(taxonomy, 'category', project.category),
+            mono: false,
+            surface2: false,
+            dir: 'auto' as const,
+          },
+        ]
+      : []),
+    ...project.tags
+      .filter((tag) => tag.trim())
+      .map((tag) => ({
+        key: `tag:${tag}`,
+        label: tag,
+        href: resolveTagHref(taxonomy, 'tags', tag),
+        mono: true,
         surface2: false,
-        dir: 'auto' as const,
+        dir: 'ltr' as const,
       })),
     ...(persianSupportLabel
       ? [

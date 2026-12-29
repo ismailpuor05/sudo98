@@ -4,6 +4,7 @@ repo: https://github.com/Sajadapp/Marshal
 license: MIT OR Apache-2.0
 platforms: [windows]
 interfaces: [gui, cli]
-topics: [dev-tools, cli]
+category: dev-tools
+tags: [dev-tools, cli]
 alternative_to: []
 needs_support: false

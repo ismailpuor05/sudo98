@@ -7,7 +7,8 @@ links:
 license: MIT
 platforms: [linux, windows, macos, android, ios]
 interfaces: [library]
-topics: [payments, iran, dart]
+category: libraries
+tags: [payments, iran, dart]
 alternative_to: []
 persian_support: full
 works_in_iran: "yes"

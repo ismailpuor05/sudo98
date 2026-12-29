@@ -4,7 +4,8 @@ repo: https://github.com/RezaNoel/NoSidian
 license: MIT
 platforms: [linux, windows, android, web]
 interfaces: [gui]
-topics: [notes, productivity, persian]
+category: apps
+tags: [notes, productivity, farsi]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

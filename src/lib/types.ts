@@ -13,6 +13,16 @@ export const iranLinkValues = [
 export const platformValues = ['linux', 'windows', 'macos', 'android', 'ios', 'web'] as const;
 export const installOsValues = ['windows', 'macos', 'linux'] as const;
 export const interfaceValues = ['cli', 'tui', 'gui', 'web', 'library', 'font'] as const;
+export const categoryValues = [
+  'dev-tools',
+  'terminal',
+  'libraries',
+  'farsi',
+  'network-security',
+  'apps',
+  'games',
+  'learning-data',
+] as const;
 export const storeLinkTypeValues = [
   'google_play',
   'fdroid',
@@ -36,6 +46,7 @@ export type IranLink = (typeof iranLinkValues)[number];
 export type Platform = (typeof platformValues)[number];
 export type InstallOs = (typeof installOsValues)[number];
 export type Interface = (typeof interfaceValues)[number];
+export type Category = (typeof categoryValues)[number];
 export type LinkType = (typeof linkTypeValues)[number];
 export type StoreLinkType = (typeof storeLinkTypeValues)[number];
 export type VideoProvider = (typeof videoProviderValues)[number];
@@ -86,7 +97,8 @@ export interface ProjectData {
   platforms: Platform[];
   interfaces: Interface[];
   installs: Install[];
-  topics: string[];
+  category: Category;
+  tags: string[];
   alternative_to: string[];
   links: ProjectLink[];
   /** Authored watch URLs; validated and normalized when the catalog is built. */
@@ -130,7 +142,8 @@ export interface FacetMatch {
   platforms?: Platform[];
   interfaces?: Interface[];
   package_managers?: string[];
-  topics?: string[];
+  category?: Category[];
+  tags?: string[];
   alternative_to?: string[];
   license?: string[];
   persian_support?: PersianSupport[];
@@ -145,7 +158,7 @@ export interface TaxonomyNode {
   children?: TaxonomyNode[];
 }
 
-export type TaxonomySource = 'topics' | 'alternative_to' | 'license';
+export type TaxonomySource = 'tags' | 'alternative_to' | 'license';
 
 export interface TaxonomyGroup {
   id: string;
@@ -167,7 +180,8 @@ export interface CollectionDefinition {
   title: string;
   /** Lucide icon name; the sidebar maps known names with a safe fallback. */
   icon: string;
-  topics: string[];
+  categories: string[];
+  tags: string[];
   projects: string[];
 }
 

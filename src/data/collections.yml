@@ -1,17 +1,17 @@
-# Curated sidebar collections. Match members by topic ids and/or explicit
-# project slugs (union). Collections with no matching projects stay hidden.
-# Add a project:  projects: [slug]
-# New collection: copy an entry, use a unique id, Persian title, lucide icon
-# name (e.g. Terminal, Gamepad2, Layers), and its topics/projects.
+# Curated sidebar collections. Match members by category ids, tag ids and/or
+# explicit project slugs (union). Collections with no matching projects stay
+# hidden. Add a project with projects: [slug].
 collections:
   - id: linux-tools
     title: دنیای پنگوئن‌ها
     icon: Terminal
-    topics: []
+    categories: []
+    tags: []
     projects: [glider, cleanenv, voidforge, sung]
 
   - id: games
     title: بازی
     icon: Gamepad2
-    topics: [game]
+    categories: [games]
+    tags: []
     projects: [dollar-runner, chogan]

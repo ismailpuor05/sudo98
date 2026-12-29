@@ -14,7 +14,8 @@ installs:
     command: npm install @raasta/editor
     primary: true
     os: [linux, windows, macos]
-topics: [editor, markdown, persian]
+category: apps
+tags: [editor, markdown, farsi]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

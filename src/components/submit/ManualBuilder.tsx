@@ -34,6 +34,7 @@ import {
   type LinkRow,
 } from '../../lib/submit-builder';
 import { detectPastedInput, detectScriptUrl } from '../../lib/command-detect';
+import { normalizeTag } from '../../lib/tags';
 import ProjectLinkIcon from '../ProjectLinkIcon';
 import { interfaceLabels } from '../../lib/project-detail';
 import { installOsLabels } from '../../lib/install-os';
@@ -53,6 +54,7 @@ import {
   platformValues,
   storeLinkTypeValues,
   worksInIranValues,
+  type Category,
   type InstallOs,
   type Interface,
   type IranLink,
@@ -179,6 +181,7 @@ export default function ManualBuilder({
   const [pasteKind, setPasteKind] = useState<'' | 'install' | 'store'>('');
   const [pasteManager, setPasteManager] = useState('');
   const [pasteStoreType, setPasteStoreType] = useState<StoreLinkType | ''>('');
+  const [tagInput, setTagInput] = useState('');
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -187,7 +190,10 @@ export default function ManualBuilder({
 
   useEffect(() => {
     const stored = loadBuilderDraft();
-    if (stored) setState(stored);
+    if (stored) {
+      setState(stored);
+      setTagInput(stored.tags.join(', '));
+    }
     setHydrated(true);
   }, []);
 
@@ -216,6 +222,7 @@ export default function ManualBuilder({
     }
 
     setState(importRequest.state);
+    setTagInput(importRequest.state.tags.join(', '));
     setTouched(importedTouched);
     setAutofill(null);
     setPasteValue('');
@@ -283,7 +290,8 @@ export default function ManualBuilder({
     };
   }, [state.repo, hydrated]);
 
-  const topicLabels = useMemo(() => taxonomyGroupLabels(taxonomy, 'topics'), [taxonomy]);
+  const topicLabels = useMemo(() => taxonomyGroupLabels(taxonomy, 'tags'), [taxonomy]);
+  const categoryLabels = useMemo(() => taxonomyGroupLabels(taxonomy, 'category'), [taxonomy]);
   const platformLabels = useMemo(
     () => taxonomyGroupLabels(taxonomy, 'platform'),
     [taxonomy],
@@ -305,15 +313,14 @@ export default function ManualBuilder({
     [taxonomy],
   );
 
-  const topicOptions = useMemo(
+  const categoryOptions = useMemo(
     () =>
-      Object.entries(topicLabels).map(([id, label]) => ({
-        id,
+      Object.entries(categoryLabels).map(([id, label]) => ({
+        value: id,
         label,
       })),
-    [topicLabels],
+    [categoryLabels],
   );
-  const extraTopicIds = state.topics.filter((id) => !(id in topicLabels));
 
   const platformOptions = platformValues.map((value) => ({
     value,
@@ -549,6 +556,7 @@ export default function ManualBuilder({
 
   const clearAll = () => {
     setState(createEmptyBuilderState());
+    setTagInput('');
     setTouched({});
     setAutofill(null);
     setUnknownKeysNotice(null);
@@ -779,60 +787,55 @@ export default function ManualBuilder({
               </p>
             )}
           </div>
-          <fieldset
-            id={fieldDomId('topics')}
-            class="flex min-w-0 flex-col gap-2 border-0 p-0"
-          >
-            <legend class="mb-1 p-0 text-sm font-bold text-fg">موضوع‌ها</legend>
-            <div class="flex flex-wrap gap-1.5">
-              {topicOptions.map((option) => {
-                const selected = state.topics.includes(option.id);
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    class={chipClass(selected)}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setState((previous) => ({
-                        ...previous,
-                        topics: toggleArrayValue(previous.topics, option.id),
-                      }));
-                      markTouched('topics');
-                    }}
-                  >
-                    {selected && (
-                      <Check size={12} strokeWidth={1.75} aria-hidden="true" />
-                    )}
-                    <span dir="auto">{option.label}</span>
-                  </button>
-                );
-              })}
-              {extraTopicIds.map((topic) => (
-                <button
-                  key={topic}
-                  type="button"
-                  class={chipClass(true)}
-                  aria-pressed={true}
-                  onClick={() => {
-                    setState((previous) => ({
-                      ...previous,
-                      topics: toggleArrayValue(previous.topics, topic),
-                    }));
-                    markTouched('topics');
-                  }}
-                >
-                  <Check size={12} strokeWidth={1.75} aria-hidden="true" />
-                  <span dir="auto">{topic}</span>
-                </button>
-              ))}
-            </div>
-            {errorText('topics') && (
-              <p id={errorDomId('topics')} class="text-xs text-danger">
-                {errorText('topics')}
+          <SingleChoiceField
+            fieldKey="category"
+            legend="دسته‌بندی"
+            options={categoryOptions}
+            value={state.category}
+            error={errorText('category')}
+            onChange={(value) => {
+              setState((previous) => ({ ...previous, category: value as Category }));
+              markTouched('category');
+            }}
+          />
+          <div id={fieldDomId('tags')} class="flex flex-col gap-1.5">
+            <label for="builder-tags" class="text-sm font-bold text-fg">
+              تگ‌ها <span class="font-normal text-fg-muted">(اختیاری)</span>
+            </label>
+            <input
+              id="builder-tags"
+              type="text"
+              class={`input ${errorText('tags') ? 'border-danger' : ''}`}
+              dir="ltr"
+              placeholder="cli, farsi, developer-tools"
+              value={tagInput}
+              onInput={(event) => {
+                const value = (event.target as HTMLInputElement).value;
+                setTagInput(value);
+                const tags = [
+                  ...new Set(
+                    value
+                      .split(',')
+                      .map((tag) => normalizeTag(tag))
+                      .filter(Boolean),
+                  ),
+                ];
+                setState((previous) => ({ ...previous, tags }));
+                markTouched('tags');
+              }}
+              onBlur={() => markTouched('tags')}
+              aria-invalid={errorText('tags') ? 'true' : undefined}
+              aria-describedby="builder-tags-hint"
+            />
+            <p id="builder-tags-hint" class="text-xs text-fg-muted">
+              انگلیسی، حروف کوچک و با خط تیره؛ با کاما جدا کن.
+            </p>
+            {errorText('tags') && (
+              <p id={errorDomId('tags')} class="text-xs text-danger">
+                {errorText('tags')}
               </p>
             )}
-          </fieldset>
+          </div>
         </div>
 
         <div class="flex flex-col gap-4 border-t border-border pt-5">

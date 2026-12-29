@@ -16,7 +16,8 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
     platforms: ['linux'],
     interfaces: ['library'],
     installs: [],
-    topics: [],
+    category: 'dev-tools',
+    tags: [],
     alternative_to: [],
     links: [],
     videos: [],
@@ -40,10 +41,9 @@ test('builds required SoftwareSourceCode fields', () => {
         html: '<p>توضیح کامل پروژه</p>',
         text: 'توضیح کامل پروژه',
       },
-      topics: ['nlp', 'persian'],
+      tags: ['nlp', 'farsi'],
       persian_support: 'full',
     }),
-    { topicLabels: { nlp: 'پردازش زبان طبیعی', persian: 'فارسی' } },
   );
 
   assert.deepEqual(jsonLd, {
@@ -53,17 +53,17 @@ test('builds required SoftwareSourceCode fields', () => {
     description: 'توضیح کامل پروژه',
     codeRepository: 'https://github.com/example/hazm',
     license: 'MIT',
-    keywords: ['پردازش زبان طبیعی', 'فارسی'],
+    keywords: ['nlp', 'farsi'],
     inLanguage: 'fa',
   });
 });
 
-test('falls back to summary and raw topic ids, and omits missing optional fields', () => {
+test('falls back to summary and raw tags, and omits missing optional fields', () => {
   const jsonLd = buildProjectJsonLd(
     makeProject({
       slug: 'plain',
       license: '  ',
-      topics: ['cli', 'cli'],
+      tags: ['cli', 'cli'],
       persian_support: 'none',
     }),
   );
@@ -75,8 +75,8 @@ test('falls back to summary and raw topic ids, and omits missing optional fields
   assert.equal('url' in jsonLd, false);
 });
 
-test('omits keywords entirely when a project has no topics', () => {
-  const jsonLd = buildProjectJsonLd(makeProject({ slug: 'empty-topics', topics: [] }));
+test('omits keywords entirely when a project has no tags', () => {
+  const jsonLd = buildProjectJsonLd(makeProject({ slug: 'empty-tags', tags: [] }));
   assert.equal('keywords' in jsonLd, false);
 });
 

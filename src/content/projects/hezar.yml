@@ -16,7 +16,8 @@ installs:
     command: uv add hezar
     primary: false
     os: [linux, windows, macos]
-topics: [ai, nlp, persian]
+category: farsi
+tags: [ai, nlp, farsi]
 alternative_to: []
 persian_support: full
 works_in_iran: unknown

@@ -15,7 +15,8 @@ installs:
     script_url: https://raw.githubusercontent.com/sartoopjj/thefeed/main/scripts/install.sh
     guide_label: نصب با Docker (راهنمای README)
     guide_url: https://github.com/sartoopjj/thefeed#option-b--docker
-topics: [networking, privacy, iran]
+category: network-security
+tags: [networking, privacy, iran]
 alternative_to: []
 persian_support: unknown
 works_in_iran: "yes"

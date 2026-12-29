@@ -4,6 +4,7 @@ repo: https://github.com/simurgh-ui/simurgh
 license: MIT
 platforms: [web]
 interfaces: [library]
-topics: [ui-components, accessibility, react]
+category: libraries
+tags: [ui-components, accessibility, react]
 alternative_to: []
 needs_support: false

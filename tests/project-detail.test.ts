@@ -24,7 +24,8 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
     platforms: ['linux'],
     interfaces: [],
     installs: [],
-    topics: [],
+    category: 'dev-tools',
+    tags: [],
     alternative_to: [],
     links: [],
     videos: [],
@@ -102,20 +103,20 @@ test('getRelatedProjects is deterministic, excludes current and ranks shared top
   const current = makeProject({
     slug: 'current',
     name: 'Current',
-    topics: ['nlp', 'persian'],
+    tags: ['nlp', 'persian'],
     iran_link: 'iranian_made',
   });
   const projects = [
     current,
     makeProject({ slug: 'same-link', name: 'Same Link', iran_link: 'iranian_made' }),
-    makeProject({ slug: 'topic-match', name: 'Zeta', topics: ['persian'], iran_link: 'general' }),
+    makeProject({ slug: 'tag-match', name: 'Zeta', tags: ['persian'], iran_link: 'general' }),
     makeProject({
-      slug: 'two-topics',
+      slug: 'two-tags',
       name: 'Beta',
-      topics: ['nlp', 'persian'],
+      tags: ['nlp', 'persian'],
       iran_link: 'general',
     }),
-    makeProject({ slug: 'unrelated', name: 'Unrelated', topics: ['networking'] }),
+    makeProject({ slug: 'unrelated', name: 'Unrelated', tags: ['networking'] }),
     makeProject({ slug: 'unknown-link', name: 'Unknown', iran_link: 'unknown' }),
   ];
 
@@ -124,7 +125,7 @@ test('getRelatedProjects is deterministic, excludes current and ranks shared top
 
   assert.deepEqual(
     first.map((project) => project.slug),
-    ['two-topics', 'topic-match', 'same-link'],
+    ['two-tags', 'tag-match', 'same-link'],
   );
   assert.deepEqual(
     second.map((project) => project.slug),
@@ -226,11 +227,19 @@ const aboutTaxonomy: Taxonomy = {
       ],
     },
     {
-      id: 'topics',
-      label: 'موضوع',
-      param: 'topic',
+      id: 'category',
+      label: 'دسته‌بندی',
+      param: 'category',
       kind: 'tree',
-      nodes: [{ id: 'persian', label: 'فارسی', match: { topics: ['persian'] } }],
+      nodes: [{ id: 'dev-tools', label: 'ابزار برنامه‌نویسی', match: { category: ['dev-tools'] } }],
+    },
+    {
+      id: 'tags',
+      label: 'تگ‌ها',
+      param: 'tag',
+      kind: 'dynamic',
+      source: 'tags',
+      nodes: [{ id: 'persian', label: 'persian', match: { tags: ['persian'] } }],
     },
     {
       id: 'alternatives',
@@ -297,7 +306,7 @@ const aboutTaxonomy: Taxonomy = {
 };
 
 const aboutLabels = {
-  topics: { persian: 'فارسی' },
+  topics: {},
   alternatives: { 'react-datepicker': 'react-datepicker' },
 };
 
@@ -318,7 +327,7 @@ test('buildProjectAbout keeps links, chips and known negative facts visible', ()
       name: 'Demo',
       license: 'MIT',
       platforms: ['linux', 'windows', 'web'],
-      topics: ['persian'],
+      tags: ['persian'],
       alternative_to: ['react-datepicker'],
       iran_link: 'iranian_made',
       persian_support: 'none',
@@ -347,7 +356,8 @@ test('buildProjectAbout keeps links, chips and known negative facts visible', ()
   );
   assert.equal(about.links[0]?.label, 'گیت‌هاب پروژه');
   assert.equal(about.links[0]?.url, 'https://github.com/example/repo');
-  assert.equal(about.topics[0]?.href, '/sudo98/?topic=persian');
+  assert.equal(about.topics[0]?.href, '/sudo98/?category=dev-tools');
+  assert.equal(about.topics[1]?.href, '/sudo98/?tag=persian');
   assert.equal(about.license, 'MIT');
   assert.equal(about.licenseHref, '/sudo98/?license=MIT');
   assert.deepEqual(about.platforms, [

@@ -32,7 +32,8 @@ installs:
     os: [linux]
     tab: dnf
     label: All variants
-topics: [fonts, persian]
+category: farsi
+tags: [fonts, farsi]
 alternative_to: [IRANSans]
 persian_support: full
 works_in_iran: "yes"

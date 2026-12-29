@@ -8,7 +8,8 @@ links:
     url: https://ui.persian-labs.ir/docs
 platforms: [web]
 interfaces: [library]
-topics: [react, javascript, persian]
+category: libraries
+tags: [react, javascript, farsi]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

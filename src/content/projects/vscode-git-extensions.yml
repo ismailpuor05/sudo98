@@ -7,7 +7,8 @@ links:
 license: MIT
 platforms: [linux, windows, macos]
 interfaces: [gui]
-topics: [git, vscode]
+category: dev-tools
+tags: [git, vscode]
 alternative_to: []
 persian_support: partial
 iran_link: iranian_made

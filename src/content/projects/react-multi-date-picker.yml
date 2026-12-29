@@ -12,7 +12,8 @@ installs:
     command: npm install react-multi-date-picker
     primary: true
     os: [linux, windows, macos]
-topics: [react, javascript, calendar, persian]
+category: farsi
+tags: [react, javascript, calendar, farsi]
 alternative_to: [react-datepicker]
 persian_support: full
 works_in_iran: "yes"

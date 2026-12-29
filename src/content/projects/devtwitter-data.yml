@@ -8,7 +8,8 @@ links:
     url: https://hamibash.com/devtwitter
 license: MIT
 interfaces: [library]
-topics: [dataset, persian, nlp]
+category: learning-data
+tags: [dataset, farsi, nlp]
 alternative_to: []
 persian_support: full
 iran_link: serves_iranians

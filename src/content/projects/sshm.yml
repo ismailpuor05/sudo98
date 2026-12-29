@@ -11,6 +11,7 @@ installs:
     command: npm install -g @parvvaresh/sshm
     primary: true
     os: [linux, macos]
-topics: [networking, cli]
+category: terminal
+tags: [networking, cli]
 alternative_to: []
 needs_support: false

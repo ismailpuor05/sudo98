@@ -9,7 +9,8 @@ installs:
     command: pip install ketab-ocr
     primary: true
     os: [linux, windows, macos]
-topics: [ocr, ai, persian]
+category: farsi
+tags: [ocr, ai, farsi]
 alternative_to: []
 persian_support: full
 works_in_iran: unknown

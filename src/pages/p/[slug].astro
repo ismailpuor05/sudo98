@@ -28,7 +28,7 @@ const project = catalog.projects.find((item) => item.slug === slug);
 if (!project) throw new Error(`Project "${slug}" was not found in the catalog.`);
 
 const base = import.meta.env.BASE_URL || '/';
-const topicLabels = taxonomyGroupLabels(catalog.taxonomy, 'topics');
+const topicLabels = taxonomyGroupLabels(catalog.taxonomy, 'tags');
 const alternativeLabels = taxonomyGroupLabels(catalog.taxonomy, 'alternatives');
 const managerLabels = taxonomyGroupLabels(catalog.taxonomy, 'package-managers');
 

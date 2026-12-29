@@ -6,7 +6,7 @@
 # Optional long description: add src/content/projects/<slug>.md (same slug, no
 # frontmatter) with sanitized Markdown. See docs/project-description-example.md.
 
-# Required: name, summary, repo and at least one topic.
+# Required: name, summary, repo and one category (see below). tags is optional.
 # Optional fields: include only facts you can verify from the repository or
 # official docs. Omit any optional field you do not know; never write
 # `unknown` or empty values.
@@ -55,7 +55,8 @@
 #     label: Optional command comment      # short # comment inside the terminal (English for grouped tabs)
 #     guide_label: Optional guide label    # optional; must be paired with guide_url
 #     guide_url: https://example.com/docs  # optional; e.g. Docker instructions
-# topics: [persian, nlp]                   # topic ids; add labels in src/data/taxonomy.yml
+# category: dev-tools                      # required: dev-tools | terminal | libraries | farsi | network-security | apps | games | learning-data
+# tags: [cli, farsi, developer-tools]      # optional free-text English tags, lowercase kebab-case
 # alternative_to: []                       # e.g. [Evernote, Notion]
 # persian_support: full                   # optional: full | partial | none
 # works_in_iran: "yes"                    # optional: "yes" | "no" (keep quotes)

@@ -12,6 +12,7 @@ installs:
     command: pip install brinicle
     primary: true
     os: [linux, windows, macos]
-topics: [search, ai]
+category: libraries
+tags: [search, ai]
 alternative_to: []
 needs_support: false

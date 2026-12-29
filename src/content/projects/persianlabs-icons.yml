@@ -12,7 +12,8 @@ installs:
     command: npm install @persianlabs/icons
     primary: true
     os: [linux, windows, macos]
-topics: [icons, react, persian]
+category: libraries
+tags: [icons, react, farsi]
 alternative_to: []
 persian_support: full
 iran_link: iranian_made

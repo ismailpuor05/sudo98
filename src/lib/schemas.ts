@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isStoreLinkType, isTelegramUrl, isValidStoreUrl } from './project-links.ts';
 import {
+  categoryValues,
   installOsValues,
   interfaceValues,
   iranLinkValues,
@@ -12,6 +13,7 @@ import {
   type FacetMatch,
   type TaxonomyNode,
 } from './types.ts';
+import { normalizeTag, TAG_PATTERN } from './tags.ts';
 import { parseVideoUrl, videoKey } from './videos.ts';
 
 // ── Projects ────────────────────────────────────────────────────────────────
@@ -89,6 +91,14 @@ export const installSchema = z
     }
   });
 
+const tagSchema = z
+  .string()
+  .min(1)
+  .transform((value) => normalizeTag(value))
+  .refine((value) => TAG_PATTERN.test(value), {
+    message: 'Tags must be lowercase English kebab-case (e.g. "developer-tools").',
+  });
+
 export const projectSchema = z
   .object({
     name: z.string().min(1),
@@ -98,7 +108,8 @@ export const projectSchema = z
     platforms: z.array(z.enum(platformValues)).default([]),
     interfaces: z.array(z.enum(interfaceValues)).default([]),
     installs: z.array(installSchema).default([]),
-    topics: z.array(z.string().min(1)).min(1),
+    category: z.enum(categoryValues),
+    tags: z.array(tagSchema).default([]),
     alternative_to: z.array(z.string().min(1)).default([]),
     links: z.array(projectLinkSchema).default([]),
     videos: z.array(videoUrlSchema).default([]),
@@ -161,7 +172,8 @@ const facetMatchSchema: z.ZodType<FacetMatch> = z.object({
   platforms: z.array(z.enum(platformValues)).optional(),
   interfaces: z.array(z.enum(interfaceValues)).optional(),
   package_managers: z.array(z.string().min(1)).optional(),
-  topics: z.array(z.string().min(1)).optional(),
+  category: z.array(z.enum(categoryValues)).optional(),
+  tags: z.array(z.string().min(1)).optional(),
   alternative_to: z.array(z.string().min(1)).optional(),
   license: z.array(z.string().min(1)).optional(),
   persian_support: z.array(z.enum(persianSupportValues)).optional(),
@@ -184,7 +196,7 @@ export const taxonomyGroupSchema = z
     label: z.string().min(1),
     param: z.string().min(1),
     kind: z.enum(['tree', 'dynamic']).default('tree'),
-    source: z.enum(['topics', 'alternative_to', 'license']).optional(),
+    source: z.enum(['tags', 'alternative_to', 'license']).optional(),
     labels: z.record(z.string(), z.string()).default({}),
     nodes: z.array(taxonomyNodeSchema).default([]),
   })
@@ -208,7 +220,8 @@ const collectionDefinitionSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   icon: z.string().min(1),
-  topics: z.array(z.string().min(1)).default([]),
+  categories: z.array(z.enum(categoryValues)).default([]),
+  tags: z.array(z.string().min(1)).default([]),
   projects: z.array(z.string().min(1)).default([]),
 });
 
