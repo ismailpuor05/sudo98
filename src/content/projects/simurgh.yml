@@ -1,0 +1,9 @@
+name: Simurgh UI
+summary: کتابخانهٔ کامپوننت‌های رابط کاربری دسترس‌پذیر و متن‌باز برای React، Vue، Angular و چند فریم‌ورک دیگر که سورس کامپوننت‌ها را با CLI وارد پروژه می‌کند.
+repo: https://github.com/simurgh-ui/simurgh
+license: MIT
+platforms: [web]
+interfaces: [library]
+topics: [ui-components, accessibility, react]
+alternative_to: []
+needs_support: false

@@ -1,0 +1,15 @@
+name: pardakht
+summary: پکیج Dart با یک رابط واحد برای اتصال به هفت درگاه پرداخت ایرانی مثل زرین‌پال، زیبال، آیدی‌پی و پرداخت، بدون وابستگی به Flutter.
+repo: https://github.com/naeimlotfali/pardakht
+links:
+  - type: website
+    url: https://pub.dev/packages/pardakht
+license: MIT
+platforms: [linux, windows, macos, android, ios]
+interfaces: [library]
+topics: [payments, iran, dart]
+alternative_to: []
+persian_support: full
+works_in_iran: "yes"
+iran_link: serves_iranians
+needs_support: false

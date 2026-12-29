@@ -1,6 +1,16 @@
 {
-  "generated_at": "2026-12-29T05:54:39.683Z",
+  "generated_at": "2026-12-29T05:57:17.895Z",
   "projects": {
+    "100-iranian-regex-patterns": {
+      "repo": "ImLeoNova/100-Iranian-Regex-Patterns",
+      "stars": 57,
+      "language": null,
+      "latest_version": null,
+      "released_at": null,
+      "pushed_at": "2025-10-22T09:28:53Z",
+      "archived": false,
+      "fetched_at": "2026-12-29T05:57:17.895Z"
+    },
     "ab-download-manager": {
       "repo": "amir1376/ab-download-manager",
       "stars": 20123,
@@ -9,7 +19,17 @@
       "released_at": "2026-12-11T10:10:45Z",
       "pushed_at": "2026-12-14T07:22:45Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
+    },
+    "brinicle": {
+      "repo": "bicardinal/brinicle",
+      "stars": 103,
+      "language": "Python",
+      "latest_version": "v0.1.7",
+      "released_at": "2026-12-25T15:46:00Z",
+      "pushed_at": "2026-12-25T15:38:56Z",
+      "archived": false,
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "chogan": {
       "repo": "choganhq/chogan",
@@ -19,7 +39,7 @@
       "released_at": "2026-12-28T16:12:03Z",
       "pushed_at": "2026-12-28T23:12:51Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "cleanenv": {
       "repo": "FatemehTarashi/cleanenv",
@@ -29,7 +49,17 @@
       "released_at": "2026-12-23T07:43:01Z",
       "pushed_at": "2026-12-23T07:43:01Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
+    },
+    "devtwitter-data": {
+      "repo": "devtwitter/devtwitter-data",
+      "stars": 94,
+      "language": null,
+      "latest_version": null,
+      "released_at": null,
+      "pushed_at": "2026-06-13T14:57:07Z",
+      "archived": false,
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "dollar-runner": {
       "repo": "nabeghe/dollar-runner",
@@ -39,7 +69,7 @@
       "released_at": null,
       "pushed_at": "2026-12-12T13:23:58Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "glider": {
       "repo": "taiwbi/glider",
@@ -49,7 +79,7 @@
       "released_at": "2026-12-22T08:59:18Z",
       "pushed_at": "2026-12-28T20:28:31Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "hazm": {
       "repo": "roshan-research/hazm",
@@ -59,7 +89,7 @@
       "released_at": "2026-04-01T18:46:52Z",
       "pushed_at": "2026-04-01T18:55:05Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "hezar": {
       "repo": "hezarai/hezar",
@@ -69,7 +99,7 @@
       "released_at": "2026-03-09T12:50:15Z",
       "pushed_at": "2026-03-09T12:52:24Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "jalali-datepicker": {
       "repo": "majidh1/JalaliDatePicker",
@@ -79,7 +109,7 @@
       "released_at": null,
       "pushed_at": "2026-12-28T11:40:44Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "ketab-ocr": {
       "repo": "iw4p/ketab-ocr",
@@ -89,7 +119,7 @@
       "released_at": "2026-12-12T22:06:28Z",
       "pushed_at": "2026-12-12T22:12:23Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "nosidian": {
       "repo": "RezaNoel/NoSidian",
@@ -99,7 +129,7 @@
       "released_at": "2026-12-27T09:14:14Z",
       "pushed_at": "2026-12-27T19:00:50Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "obsidian-persian-calendar": {
       "repo": "karfekr/obsidian-persian-calendar",
@@ -109,7 +139,7 @@
       "released_at": "2026-12-27T17:15:47Z",
       "pushed_at": "2026-12-27T17:16:42Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "obsidian-pomodoro": {
       "repo": "yasinaziziclud-rgb/obsidian-pomodoro",
@@ -119,7 +149,7 @@
       "released_at": "2026-12-19T13:58:55Z",
       "pushed_at": "2026-12-19T13:58:54Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "paqctl": {
       "repo": "SamNet-dev/paqctl",
@@ -129,7 +159,7 @@
       "released_at": "2026-12-29T02:57:23Z",
       "pushed_at": "2026-12-29T02:52:23Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "parbad": {
       "repo": "Sina-Soltani/Parbad",
@@ -139,7 +169,17 @@
       "released_at": "2026-12-03T23:26:50Z",
       "pushed_at": "2026-12-23T14:08:32Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
+    },
+    "pardakht": {
+      "repo": "naeimlotfali/pardakht",
+      "stars": 16,
+      "language": "Dart",
+      "latest_version": null,
+      "released_at": null,
+      "pushed_at": "2026-08-15T14:16:21Z",
+      "archived": false,
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "parsivar": {
       "repo": "ICTRC/Parsivar",
@@ -149,7 +189,7 @@
       "released_at": null,
       "pushed_at": "2024-01-02T16:22:43Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "persianlabs-icons": {
       "repo": "persianlabs/icons",
@@ -159,7 +199,7 @@
       "released_at": "2026-10-12T22:07:34Z",
       "pushed_at": "2026-10-12T22:07:34Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "persianlabs-ui": {
       "repo": "persianlabs/ui",
@@ -169,7 +209,7 @@
       "released_at": "2026-09-15T18:14:00Z",
       "pushed_at": "2026-12-28T10:37:27Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "raasta": {
       "repo": "ahmz1833/raasta",
@@ -179,7 +219,7 @@
       "released_at": "2026-12-25T12:13:21Z",
       "pushed_at": "2026-12-28T20:30:09Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "react-multi-date-picker": {
       "repo": "shahabyazdi/react-multi-date-picker",
@@ -189,7 +229,17 @@
       "released_at": "2024-05-18T13:23:13Z",
       "pushed_at": "2024-09-03T09:40:56Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
+    },
+    "simurgh": {
+      "repo": "simurgh-ui/simurgh",
+      "stars": 13,
+      "language": "TypeScript",
+      "latest_version": null,
+      "released_at": null,
+      "pushed_at": "2026-09-01T17:59:23Z",
+      "archived": false,
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "sung": {
       "repo": "yappologistic/sung",
@@ -199,7 +249,7 @@
       "released_at": "2026-12-28T18:30:02Z",
       "pushed_at": "2026-12-28T18:30:02Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "thefeed": {
       "repo": "sartoopjj/thefeed",
@@ -209,7 +259,7 @@
       "released_at": "2026-12-26T15:34:52Z",
       "pushed_at": "2026-12-26T15:19:18Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "vazirmatn": {
       "repo": "rastikerdar/vazirmatn",
@@ -219,7 +269,7 @@
       "released_at": "2022-06-22T15:52:46Z",
       "pushed_at": "2023-06-14T13:12:01Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "voidforge": {
       "repo": "MortalSyndrome/voidforge",
@@ -229,7 +279,7 @@
       "released_at": "2026-12-21T07:45:35Z",
       "pushed_at": "2026-12-21T15:33:00Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "vscode-git-extensions": {
       "repo": "hadiesmaili/vscode-git-extentions",
@@ -239,7 +289,7 @@
       "released_at": "2026-11-28T12:41:45Z",
       "pushed_at": "2026-12-15T11:56:06Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     },
     "widgetify-extension": {
       "repo": "widgetify-app/widgetify-extension",
@@ -249,7 +299,7 @@
       "released_at": "2026-11-01T01:32:13Z",
       "pushed_at": "2026-12-28T19:17:50Z",
       "archived": false,
-      "fetched_at": "2026-12-29T05:54:39.683Z"
+      "fetched_at": "2026-12-29T05:57:17.895Z"
     }
   }
 }

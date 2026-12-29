@@ -1,0 +1,9 @@
+name: 100 Iranian Regex Patterns
+summary: مجموعه‌ای از ۱۰۰ الگوی Regex پرکاربرد ایرانی برای اعتبارسنجی شماره موبایل، کد ملی، کارت بانکی، تاریخ شمسی و سایر فرم‌ها.
+repo: https://github.com/ImLeoNova/100-Iranian-Regex-Patterns
+license: MIT
+topics: [regex, persian, iran]
+alternative_to: []
+persian_support: full
+iran_link: serves_iranians
+needs_support: false

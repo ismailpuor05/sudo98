@@ -1,0 +1,15 @@
+name: DevTwitter Dataset
+summary: آرشیو JSON پیام‌های کانال برنامه‌نویسی فارسی DevTwitter از سال ۲۰۲۰ تا پایان ۲۰۲۵، شامل متن‌ها، لینک‌ها، تصاویر و واکنش‌ها.
+repo: https://github.com/devtwitter/devtwitter-data
+links:
+  - type: telegram
+    url: https://t.me/devtwitter
+  - type: donate
+    url: https://hamibash.com/devtwitter
+license: MIT
+interfaces: [library]
+topics: [dataset, persian, nlp]
+alternative_to: []
+persian_support: full
+iran_link: serves_iranians
+needs_support: false

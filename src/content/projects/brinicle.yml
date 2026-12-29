@@ -1,0 +1,17 @@
+name: brinicle
+summary: موتور جست‌وجوی برداری و ترکیبی با ساختار HNSW و طراحی دیسک‌محور، با API پایتون و هستهٔ C++ برای جست‌وجوی معنایی، ساختاریافته و پیشنهاد خودکار.
+repo: https://github.com/bicardinal/brinicle
+links:
+  - type: website
+    url: https://pypi.org/project/brinicle/
+license: Apache-2.0
+platforms: [linux, windows, macos]
+interfaces: [library]
+installs:
+  - manager: pip
+    command: pip install brinicle
+    primary: true
+    os: [linux, windows, macos]
+topics: [search, ai]
+alternative_to: []
+needs_support: false

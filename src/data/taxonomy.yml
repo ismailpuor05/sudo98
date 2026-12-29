@@ -93,10 +93,13 @@ groups:
     kind: dynamic
     source: topics
     labels:
+      accessibility: دسترس‌پذیری
       ai: هوش مصنوعی
       browser-extension: افزونهٔ مرورگر
       calendar: تقویم
       cli: خط فرمان
+      dart: دارت
+      dataset: داده‌ها
       dotnet: دات‌نت
       downloader: دانلود منیجر
       editor: ویرایشگر
@@ -119,7 +122,10 @@ groups:
       privacy: حریم خصوصی
       productivity: بهره‌وری
       react: ری‌اکت
+      regex: رجکس
+      search: جست‌وجو
       telegram: تلگرام
+      ui-components: کامپوننت‌های رابط کاربری
       vscode: وی‌اس‌کد
 
   - id: license
