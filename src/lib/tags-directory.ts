@@ -70,9 +70,17 @@ function orderedCards(
   });
 }
 
+function compareByStars(a: Project, b: Project): number {
+  return (
+    (b.stats?.stars ?? -1) - (a.stats?.stars ?? -1) ||
+    a.name.localeCompare(b.name, 'fa')
+  );
+}
+
 /**
  * Pick up to two real project names per category/platform card, ordered by
- * stars descending. Projects without a star count come after starred ones.
+ * stars descending. Within each row, names already used by an earlier card
+ * are avoided when another matching project exists.
  */
 export function topProjectNamesByFacet(
   projects: Project[],
@@ -83,16 +91,33 @@ export function topProjectNamesByFacet(
 
   for (const group of taxonomy.groups) {
     if (group.id !== 'category' && group.id !== 'platform') continue;
-    for (const node of group.nodes) {
-      names[`${group.id}:${node.id}`] = projects
+    const order = group.id === 'category' ? CATEGORY_ORDER : PLATFORM_ORDER;
+    const used = new Set<string>();
+
+    for (const id of order) {
+      const node = group.nodes.find((candidate) => candidate.id === id);
+      if (!node) continue;
+
+      const candidates = projects
         .filter((project) => projectMatchesNode(project, node))
-        .sort(
-          (a, b) =>
-            (b.stats?.stars ?? -1) - (a.stats?.stars ?? -1) ||
-            a.name.localeCompare(b.name, 'fa'),
-        )
-        .slice(0, limit)
-        .map((project) => project.name);
+        .sort(compareByStars);
+      const picked: Project[] = [];
+
+      for (const project of candidates) {
+        if (picked.length >= limit) break;
+        if (used.has(project.name)) continue;
+        picked.push(project);
+        used.add(project.name);
+      }
+      // If the row has fewer distinct projects than requested, fill the rest
+      // with the highest-starred matches even if another card already shows them.
+      for (const project of candidates) {
+        if (picked.length >= limit) break;
+        if (picked.includes(project)) continue;
+        picked.push(project);
+      }
+
+      names[`${group.id}:${node.id}`] = picked.sort(compareByStars).map((project) => project.name);
     }
   }
 

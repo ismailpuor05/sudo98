@@ -315,6 +315,11 @@
 @layer base {
   html { font-family: var(--active-font); background: var(--canvas); color: var(--fg); scrollbar-gutter: stable; }
   body { font-size: var(--text-base); line-height: var(--text-base--line-height); }
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
   :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 6px; }
   code, pre, kbd { direction: ltr; unicode-bidi: isolate; font-family: var(--font-mono); }
 }
@@ -368,12 +373,10 @@
   .filter-rail::-webkit-scrollbar {
     display: none;
   }
-  /* Horizontal card rows on /tags: swipe on touch, arrows on desktop. */
-  .card-row {
-    scrollbar-width: none;
-  }
-  .card-row::-webkit-scrollbar {
-    display: none;
+  /* Embla row on /tags: trailing room lets the last card align at the left. */
+  .card-row::after {
+    content: '';
+    flex: 0 0 calc(100% - 16rem - 0.75rem);
   }
   /* Sanitized long-description Markdown on project pages. */
   .prose {

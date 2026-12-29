@@ -188,23 +188,24 @@ export default function TagsBrowser({
         )}
       </div>
 
-      <div class="flex items-center justify-between gap-2 border-b border-border pb-2 text-xs text-fg-muted">
-        <span dir="auto">
-          {hasQuery ? 'نتیجه جست‌وجو' : 'دسته‌ها، سیستم‌ها و برچسب‌ها'}
-        </span>
-        <span dir="auto">از {formatNumber(totalProjects)} پروژه</span>
-      </div>
-
       {!hasResults ? (
-        <p class="border-y border-border py-8 text-center text-sm text-fg-muted" dir="auto">
+        <p class="py-8 text-center text-sm text-fg-muted" dir="auto">
           دسته‌ای با این عبارت پیدا نشد.
         </p>
       ) : (
-        <div class="flex flex-col gap-5">
-          {categoryCards.length > 0 && <FacetCardRow title="کاربرد" cards={categoryCards} />}
-          {platformCards.length > 0 && <FacetCardRow title="سیستم" cards={platformCards} />}
+        <>
+          <div class="flex items-center justify-between gap-2 border-b border-border pb-2 text-xs text-fg-muted">
+            <span dir="auto">
+              {hasQuery ? 'نتیجه جست‌وجو' : 'دسته‌ها، سیستم‌ها و برچسب‌ها'}
+            </span>
+            <span dir="auto">از {formatNumber(totalProjects)} پروژه</span>
+          </div>
 
-          {directory.more.length > 0 && (
+          <div class="flex flex-col gap-5">
+            {categoryCards.length > 0 && <FacetCardRow title="کاربرد" cards={categoryCards} />}
+            {platformCards.length > 0 && <FacetCardRow title="سیستم" cards={platformCards} />}
+
+            {directory.more.length > 0 && (
             <details
               class="group border-t border-border pt-3"
               open={hasQuery || moreOpen}
@@ -258,8 +259,9 @@ export default function TagsBrowser({
                 ))}
               </div>
             </details>
-          )}
-        </div>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

@@ -99,14 +99,27 @@ test('hides empty chips and groups, and filters labels with Persian normalizatio
 
 test('picks two real project names per card, most stars first', () => {
   const projects = [
-    { name: 'Beta', category: 'dev-tools', platforms: ['linux'], stats: { stars: 5 } },
-    { name: 'Alpha', category: 'dev-tools', platforms: ['windows'], stats: { stars: 10 } },
-    { name: 'Gamma', category: 'dev-tools', platforms: ['linux'], stats: null },
+    {
+      name: 'Alpha',
+      category: 'dev-tools',
+      platforms: ['linux', 'windows'],
+      stats: { stars: 10 },
+    },
+    {
+      name: 'Beta',
+      category: 'dev-tools',
+      platforms: ['linux', 'windows'],
+      stats: { stars: 8 },
+    },
+    { name: 'Gamma', category: 'dev-tools', platforms: ['linux'], stats: { stars: 7 } },
+    { name: 'Delta', category: 'dev-tools', platforms: ['windows'], stats: { stars: 6 } },
   ] as unknown as Project[];
 
   const names = topProjectNamesByFacet(projects, taxonomy);
   assert.deepEqual(names['category:dev-tools'], ['Alpha', 'Beta']);
   assert.deepEqual(names['category:games'], []);
-  assert.deepEqual(names['platform:linux'], ['Beta', 'Gamma']);
-  assert.deepEqual(names['platform:windows'], ['Alpha']);
+  assert.deepEqual(names['platform:windows'], ['Alpha', 'Beta']);
+  // Linux avoids globally shared top picks and falls back only for the second slot.
+  assert.deepEqual(names['platform:linux'], ['Alpha', 'Gamma']);
+  assert.deepEqual(names['platform:web'], []);
 });
