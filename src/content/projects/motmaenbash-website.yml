@@ -1,0 +1,17 @@
+name: MotmaenBash Website
+summary: وب‌سایت رسمی و چندزبانهٔ پروژهٔ مطمئن باش به فارسی، انگلیسی و کردی سورانی، همراه با لینک‌های دریافت افزونه‌ها و اپ اندروید و راهنمای پروژه.
+repo: https://github.com/motmaenbash/motmaenbash-website
+links:
+  - type: website
+    url: https://motmaenbash.ir
+  - type: donate
+    url: https://motmaenbash.ir/donate.html
+license: MIT
+platforms: [web]
+interfaces: [web]
+topics: [security, privacy, iran]
+alternative_to: []
+persian_support: full
+works_in_iran: "yes"
+iran_link: iranian_made
+needs_support: false

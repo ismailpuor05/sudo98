@@ -1,0 +1,9 @@
+name: Omega
+summary: ابزار خط فرمان جست‌وجوی سریع فایل و پوشه در ویندوز، مک و لینوکس با پردازش موازی، تطبیق فازی، جست‌وجوی محتوا و خروجی CSV.
+repo: https://github.com/naseridev/omega
+license: GPL-3.0-only
+platforms: [linux, windows, macos]
+interfaces: [cli]
+topics: [cli, search]
+alternative_to: []
+needs_support: false

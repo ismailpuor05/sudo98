@@ -1,0 +1,18 @@
+name: MotmaenBash Firefox Extension
+summary: افزونهٔ فایرفاکس برای بررسی اصالت درگاه‌های پرداخت ایرانی روی shaparak.ir و نمایش نشان درگاه امن روی صفحه.
+repo: https://github.com/motmaenbash/motmaenbash-firefox
+links:
+  - type: website
+    url: https://motmaenbash.ir
+  - type: firefox_addon
+    url: https://addons.mozilla.org/en-US/firefox/addon/motmaenbash-%D9%85%D8%B7%D9%85%D8%A6%D9%86-%D8%A8%D8%A7%D8%B4/
+  - type: donate
+    url: https://motmaenbash.ir/donate.html
+license: MIT
+platforms: [linux, windows, macos, web]
+interfaces: [gui]
+topics: [browser-extension, security, privacy, iran]
+alternative_to: []
+works_in_iran: "yes"
+iran_link: iranian_made
+needs_support: false

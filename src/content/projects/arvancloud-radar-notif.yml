@@ -1,0 +1,12 @@
+name: Radar Notif
+summary: ابزار دسکتاپ برای پایش اتصال اینترنت اپراتورهای ایرانی از طریق سرویس رادار آروان و نمایش اعلان قطعی و بازگشت اتصال؛ طبق README در حال حاضر به دلیل محافظ API کار نمی‌کند.
+repo: https://github.com/ohmydevops/arvancloud-radar-notif
+license: MIT
+platforms: [linux, windows, macos]
+interfaces: [cli]
+topics: [networking, monitoring, iran]
+alternative_to: []
+iran_link: serves_iranians
+needs_support: true
+support_note: برای دور زدن محافظ Arcshield در API رادار آروان به کمک نیاز دارد.
+support_url: https://github.com/ohmydevops/arvancloud-radar-notif/issues

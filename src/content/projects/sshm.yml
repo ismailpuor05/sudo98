@@ -1,0 +1,16 @@
+name: sshm
+summary: مدیر سریع و کلیدمحور سرورهای SSH و SFTP با رابط ترمینال، جست‌وجوی زنده، اتصال هم‌زمان چند سرور در tmux و داشبورد وب برای پایش منابع.
+repo: https://github.com/parvvaresh/sshm
+links:
+  - type: website
+    url: https://www.npmjs.com/package/@parvvaresh/sshm
+platforms: [linux, macos]
+interfaces: [cli, tui, web]
+installs:
+  - manager: npm
+    command: npm install -g @parvvaresh/sshm
+    primary: true
+    os: [linux, macos]
+topics: [networking, cli]
+alternative_to: []
+needs_support: false
