@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Check, Copy } from 'lucide-preact';
+import { copyText } from '../lib/clipboard';
 
 interface Props {
   text: string;
@@ -28,14 +29,10 @@ export default function CopyTextButton({
 
   const copy = async () => {
     if (disabled) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      if (timer.current !== null) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      /* clipboard may be blocked; leave the label unchanged */
-    }
+    if (!(await copyText(text))) return;
+    setCopied(true);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1600);
   };
 
   const currentLabel = copied ? 'کپی شد' : label;
