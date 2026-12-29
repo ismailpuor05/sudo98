@@ -1,0 +1,11 @@
+name: NotchFlow
+summary: ناچ پویا و استودیوی پایش سخت‌افزار برای ویندوز ۱۰ و ۱۱ با نمایش زندهٔ CPU، RAM، GPU، دما، فن، توان و پینگ، بدون نیاز به دسترسی ادمین.
+repo: https://github.com/Prot0nX/NotchFlow
+license: MIT
+platforms: [windows]
+interfaces: [gui]
+topics: [monitoring]
+alternative_to: []
+persian_support: full
+iran_link: iranian_made
+needs_support: false

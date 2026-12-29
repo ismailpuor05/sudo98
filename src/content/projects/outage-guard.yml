@@ -1,0 +1,11 @@
+name: Outage Guard
+summary: اپ سینی ویندوز که پیش از قطعی برنامه‌ریزی‌شدهٔ برق هشدار می‌دهد و رایانه را هایبرنیت یا خاموش می‌کند.
+repo: https://github.com/Amin-Sib/outage-guard
+license: MIT
+platforms: [windows]
+interfaces: [gui]
+topics: [power, iran]
+alternative_to: []
+persian_support: full
+iran_link: serves_iranians
+needs_support: false

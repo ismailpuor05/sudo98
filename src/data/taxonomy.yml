@@ -94,12 +94,14 @@ groups:
     source: topics
     labels:
       accessibility: دسترس‌پذیری
+      accounting: حسابداری
       ai: هوش مصنوعی
       browser-extension: افزونهٔ مرورگر
       calendar: تقویم
       cli: خط فرمان
       dart: دارت
       dataset: داده‌ها
+      dev-tools: ابزار توسعه
       dotnet: دات‌نت
       downloader: دانلود منیجر
       editor: ویرایشگر
@@ -110,6 +112,7 @@ groups:
       iran: ایران
       javascript: جاوااسکریپت
       markdown: مارک‌داون
+      monitoring: پایش سیستم
       music: موسیقی
       networking: شبکه
       nlp: پردازش زبان طبیعی
@@ -119,6 +122,7 @@ groups:
       packaging: بسته‌بندی
       payments: پرداخت
       persian: فارسی
+      power: برق و انرژی
       privacy: حریم خصوصی
       productivity: بهره‌وری
       react: ری‌اکت

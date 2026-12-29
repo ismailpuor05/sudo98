@@ -1,0 +1,10 @@
+name: TgLedger
+summary: ربات تلگرام برای مدیریت حساب شخصی، بدهی‌ها و طلب‌ها با افراد مختلف، همراه با مینی‌اپ، مدیریت اقساط و گزارش‌های مالی.
+repo: https://github.com/ali-92007/tgledger
+platforms: [linux, web]
+interfaces: [gui, web]
+topics: [telegram, accounting, persian]
+alternative_to: []
+persian_support: full
+iran_link: iranian_made
+needs_support: false
