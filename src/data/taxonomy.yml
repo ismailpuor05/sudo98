@@ -94,22 +94,29 @@ groups:
     source: topics
     labels:
       ai: هوش مصنوعی
+      browser-extension: افزونهٔ مرورگر
       calendar: تقویم
       cli: خط فرمان
       dotnet: دات‌نت
       downloader: دانلود منیجر
+      editor: ویرایشگر
       fonts: فونت
       game: بازی
+      git: گیت
       iran: ایران
       javascript: جاوااسکریپت
+      markdown: مارک‌داون
+      music: موسیقی
       networking: شبکه
       nlp: پردازش زبان طبیعی
       ocr: تشخیص متن
+      packaging: بسته‌بندی
       payments: پرداخت
       persian: فارسی
       privacy: حریم خصوصی
       react: ری‌اکت
       telegram: تلگرام
+      vscode: وی‌اس‌کد
 
   - id: license
     label: مجوز

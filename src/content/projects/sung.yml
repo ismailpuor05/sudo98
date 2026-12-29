@@ -1,0 +1,12 @@
+name: Sung
+summary: پخش‌کنندهٔ موسیقی بومی برای یوتیوب‌موسیقی بدون نیاز به حساب کاربری، فایل‌های محلی و سرورهای موسیقی، برای لینوکس، ویندوز و مک‌اواس.
+repo: https://github.com/yappologistic/sung
+links:
+  - type: donate
+    url: https://buymeacoffee.com/e_gurl
+license: MIT
+platforms: [linux, windows, macos]
+interfaces: [gui]
+topics: [music]
+alternative_to: []
+needs_support: false

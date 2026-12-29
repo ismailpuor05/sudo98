@@ -1,0 +1,17 @@
+name: Widgetify
+summary: افزونهٔ مرورگر برای تبدیل تب جدید به داشبوردی شخصی با ویجت‌هایی مثل آب‌وهوا، قیمت ارز، تقویم، یادداشت و مدیریت کارها.
+repo: https://github.com/widgetify-app/widgetify-extension
+links:
+  - type: website
+    url: https://widgetify.ir
+  - type: chrome_extension
+    url: https://chromewebstore.google.com/detail/widgetify/ajaaioiiekongmlakdbellaoglnffmoh
+  - type: firefox_addon
+    url: https://addons.mozilla.org/en-US/firefox/addon/widgetify-app/
+license: LicenseRef-Widgetify-NonCommercial-1.0
+platforms: [linux, windows, macos, web]
+interfaces: [gui, web]
+topics: [browser-extension, persian, calendar]
+alternative_to: []
+iran_link: iranian_made
+needs_support: false

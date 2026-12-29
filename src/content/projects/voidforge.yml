@@ -1,0 +1,11 @@
+name: VoidForge
+summary: محیط کاری ترمینالی برای توسعه و ساخت بسته‌های Void Linux با ویرایش قالب‌ها، اجرای واقعی xbps-src و عیب‌یابی خروجی ساخت.
+repo: https://github.com/MortalSyndrome/voidforge
+license: MIT
+platforms: [linux]
+interfaces: [tui]
+topics: [cli, packaging]
+alternative_to: []
+persian_support: partial
+iran_link: serves_iranians
+needs_support: false

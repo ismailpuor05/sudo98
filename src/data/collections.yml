@@ -8,7 +8,7 @@ collections:
     title: دنیای پنگوئن‌ها
     icon: Terminal
     topics: []
-    projects: [glider, cleanenv]
+    projects: [glider, cleanenv, voidforge, sung]
 
   - id: games
     title: بازی

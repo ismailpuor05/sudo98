@@ -1,0 +1,14 @@
+name: Git Workspace Graph
+summary: افزونهٔ VS Code برای نمایش گراف رنگی گیت، مدیریت تغییرات از سایدبار و نمایش inline blame بدون نیاز به ترمینال.
+repo: https://github.com/hadiesmaili/vscode-git-extentions
+links:
+  - type: website
+    url: https://marketplace.visualstudio.com/items?itemName=HadiEsmaeili.git-workspace-graph
+license: MIT
+platforms: [linux, windows, macos]
+interfaces: [gui]
+topics: [git, vscode]
+alternative_to: []
+persian_support: partial
+iran_link: iranian_made
+needs_support: false

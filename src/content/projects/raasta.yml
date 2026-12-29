@@ -1,0 +1,21 @@
+name: Raasta
+summary: ویرایشگر Markdown و MDX مستقل از فریم‌ورک با پشتیبانی از رابط فارسی، متن راست‌به‌چپ و ویرایش بصری، متن و نمایش هم‌زمان.
+repo: https://github.com/ahmz1833/raasta
+links:
+  - type: website
+    url: https://raastaeditor.ir
+  - type: docs
+    url: https://raastaeditor.ir/docs/
+license: GPL-3.0-only
+platforms: [linux, windows, macos, web]
+interfaces: [gui, library]
+installs:
+  - manager: npm
+    command: npm install @raasta/editor
+    primary: true
+    os: [linux, windows, macos]
+topics: [editor, markdown, persian]
+alternative_to: []
+persian_support: full
+iran_link: iranian_made
+needs_support: false
