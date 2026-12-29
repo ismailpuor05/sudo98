@@ -251,7 +251,9 @@
 .reduced-motion .facet-card,
 .reduced-motion .facet-card-icon,
 .reduced-motion .facet-card-watermark,
-.reduced-motion .facet-card-arrow {
+.reduced-motion .facet-card-arrow,
+.reduced-motion .drawer-panel,
+.reduced-motion .drawer-backdrop {
   transition: none;
 }
 .reduced-motion .facet-viewport:not([data-dragging='true']) .facet-card:hover,
@@ -266,7 +268,9 @@
   .facet-card,
   .facet-card-icon,
   .facet-card-watermark,
-  .facet-card-arrow {
+  .facet-card-arrow,
+  .drawer-panel,
+  .drawer-backdrop {
     transition: none;
   }
   .facet-viewport:not([data-dragging='true']) .facet-card:hover,
@@ -413,6 +417,20 @@
     flex: 0 0 calc(100% - 16rem - 0.75rem);
   }
   /* Category cards on /tags use their own tone for hover/focus feedback. */
+  /* Mobile drawer follows the finger via --drawer-progress (0..1). */
+  .drawer-panel {
+    transform: translateX(calc(var(--drawer-progress, 1) * 100% - 100%));
+    transition: transform 180ms ease;
+  }
+  .drawer-backdrop {
+    background-color: var(--canvas);
+    opacity: calc(var(--drawer-progress, 1) * 0.72);
+    transition: opacity 180ms ease;
+  }
+  html[data-drawer-dragging='true'] .drawer-panel,
+  html[data-drawer-dragging='true'] .drawer-backdrop {
+    transition: none;
+  }
   .facet-card {
     --facet-tone: var(--accent);
     transition:

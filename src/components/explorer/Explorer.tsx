@@ -174,7 +174,7 @@ export default function Explorer({
 
   const facetGroups = useMemo(() => buildFacetView(taxonomy, counts, ''), [taxonomy, counts]);
 
-  const { collapsed, drawerOpen, setDrawerOpen, toggleSidebar, closeSidebar } =
+  const { collapsed, drawerMounted, setDrawerOpen, toggleSidebar, closeSidebar } =
     useSidebarVisibility({ paletteOpen });
   const {
     pinnedEntries,
@@ -541,9 +541,9 @@ export default function Explorer({
 
   return (
     <div id="app-shell" dir="ltr" class="flex min-h-screen bg-canvas">
-      {drawerOpen && (
+      {drawerMounted && (
         <div
-          class="fixed inset-0 z-30 bg-transparent lg:hidden"
+          class="drawer-backdrop fixed inset-0 z-30 lg:hidden"
           aria-hidden="true"
           onClick={() => setDrawerOpen(false)}
         />
@@ -558,7 +558,7 @@ export default function Explorer({
         activeCollectionId={collectionId}
         onSelectCollection={showCollection}
         collapsed={collapsed}
-        drawerOpen={drawerOpen}
+        drawerVisible={drawerMounted}
         onOpenSearch={() => openPalette('all')}
         onSelectAll={() => {
           clearFilters();

@@ -59,7 +59,7 @@ interface Props {
   collectionHrefs?: Record<string, string>;
   onSelectCollection?: (collectionId: string) => void;
   collapsed: boolean;
-  drawerOpen: boolean;
+  drawerVisible: boolean;
   onOpenSearch: () => void;
   onSelectAll: () => void;
   onApplyTag: (groupId: string, nodeId: string) => void;
@@ -95,7 +95,7 @@ export default function Sidebar({
   collectionHrefs,
   onSelectCollection,
   collapsed,
-  drawerOpen,
+  drawerVisible,
   onOpenSearch,
   onSelectAll,
   onApplyTag,
@@ -269,8 +269,8 @@ export default function Sidebar({
   const asideClass = [
     'flex-col border-border bg-sidebar text-fg',
     'w-full max-w-none',
-    drawerOpen
-      ? 'fixed inset-y-0 start-0 z-40 flex border-e shadow-panel'
+    drawerVisible
+      ? 'drawer-panel fixed inset-y-0 start-0 z-40 flex border-e shadow-panel'
       : 'relative hidden',
     collapsed
       ? ''

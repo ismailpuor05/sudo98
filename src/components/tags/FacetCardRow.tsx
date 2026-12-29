@@ -174,6 +174,7 @@ export default function FacetCardRow({ title, cards }: Props) {
       <div
         ref={viewportRef}
         dir="ltr"
+        data-carousel
         data-dragging={dragging ? 'true' : undefined}
         class="facet-viewport touch-pan-y overflow-hidden"
         onPointerDown={(event) => {

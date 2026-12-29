@@ -58,7 +58,7 @@ export default function WorkspaceSidebar({
 }: Props) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteTab, setPaletteTab] = useState<PaletteTab>('all');
-  const { collapsed, drawerOpen, setDrawerOpen, toggleSidebar, closeSidebar } =
+  const { collapsed, drawerOpen, drawerMounted, setDrawerOpen, toggleSidebar, closeSidebar } =
     useSidebarVisibility({ paletteOpen });
 
   const baselineGroups = useMemo(
@@ -168,9 +168,9 @@ export default function WorkspaceSidebar({
 
   return (
     <div class="contents">
-      {drawerOpen && (
+      {drawerMounted && (
         <div
-          class="fixed inset-0 z-30 bg-transparent lg:hidden"
+          class="drawer-backdrop fixed inset-0 z-30 lg:hidden"
           aria-hidden="true"
           onClick={() => setDrawerOpen(false)}
         />
@@ -185,7 +185,7 @@ export default function WorkspaceSidebar({
         activeCollectionId={null}
         collectionHrefs={collectionHrefs}
         collapsed={collapsed}
-        drawerOpen={drawerOpen}
+        drawerVisible={drawerMounted}
         onOpenSearch={() => openPalette('all')}
         onSelectAll={() => navigate(presetHrefs.all)}
         onApplyTag={(groupId, nodeId) => navigate(getApplyHref(groupId, nodeId))}
