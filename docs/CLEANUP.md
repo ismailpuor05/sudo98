@@ -10,13 +10,13 @@ Items marked **Deferred** need a decision or a larger dedicated change.
 - [x] **Delete obsolete prototype and stale plan** — `docs/sudo98-preview-v5.html` (100 KB visual prototype that loads Google Fonts remotely) and `docs/PLAN.md` (54 KB outdated Phase 1 plan) are superseded by the app and current docs. Remove both. Keep `docs/projects-inbox.md` and `docs/project-descriptions.md`.
 - [x] **Refresh user-facing docs** — `README.md` lists a non-existent `/needs-support` page, says the palette has four tabs (it has five), and uses outdated Phase 1 wording; `CONTRIBUTING.md` points to a non-existent `topics` taxonomy group and omits current store link types/tags rules; `ROADMAP.md` still marks Sidebar v2 as Next although it is implemented. Update them to match the current code.
 - [x] **Shorten and split `AGENTS.md`** — it is a 92-line wall of long contract paragraphs with outdated Phase 1/2/3 sections and references to a non-existent `src/styles/dock.css`. Keep current rules and a project map in `AGENTS.md`; move detailed UI/data/submit contracts to files under `docs/agent/`. State that the branch is `main`.
+- [x] **Update stale sidebar footer comment** — `src/components/explorer/sidebar/SidebarFooter.tsx` still mentioned “Phase 1” / “Phase 2” although theme presets, sidebar resizing and customisation exist. Comment-only update; no behaviour change.
 
 ## Deferred (do not change now without a decision)
 
 - **Split oversized files** — `src/components/submit/ManualBuilder.tsx` (2,411 lines), `src/lib/submit-builder.ts` (1,490 lines), and `src/components/explorer/CommandPalette.tsx` (741 lines). Explicitly deferred: high regression risk in interactive flows; splitting is a large refactor.
 - **Stats sync error handling** — `scripts/sync-stats.mjs` writes `{ generated_at: null, projects: {} }` on catch and overwrites `src/data/stats.json` with partial results when some projects fail. The workflow guards only the zero-project case in `.github/workflows/sync-stats.yml`. Needs a decision on whether to keep/merge previous stats per project.
 - **No `packageManager` field** — `.github/workflows/*.yml` pin pnpm `12.29.0` manually because `package.json` has no `packageManager` entry. Adding it affects local tooling; needs a decision.
-- **Outdated sidebar footer comment** — `src/components/explorer/sidebar/SidebarFooter.tsx` mentions “Phase 1” / “Phase 2” while theme presets, sidebar resizing, and customization already exist. Comment-only change; handle during the AGENTS/docs pass if convenient.
 
 ## Security & privacy notes (listed, not changed)
 

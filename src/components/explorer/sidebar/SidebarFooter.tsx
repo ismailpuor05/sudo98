@@ -38,10 +38,10 @@ interface FloatingPosition {
 }
 
 /**
- * Sidebar footer popover with the agreed Phase 1 links plus a side-opening
+ * Sidebar footer popover with the main navigation links plus a side-opening
  * sidebar customization submenu. Menus portal to document.body so they sit
  * above every page stacking context (including project cards). Settings and
- * keyboard shortcuts stay absent until Phase 2.
+ * keyboard shortcuts menus are intentionally absent.
  */
 export default function SidebarFooter({
   roadmapHref,
