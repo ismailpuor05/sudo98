@@ -185,7 +185,7 @@ export default function SidebarCustomizePanel({
               <button
                 type="button"
                 data-sidebar-drag-handle={item.id}
-                class="inline-flex h-7 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-sidebar-fg transition-colors hover:bg-surface-hover active:cursor-grabbing"
+                class="inline-flex h-7 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-sidebar-fg transition-colors hover:bg-surface-hover hover:text-fg-bright active:cursor-grabbing"
                 title="جابجایی با کشیدن یا کلیدهای بالا و پایین"
                 aria-label={`جابجایی ${item.label}`}
                 onPointerDown={(event) => startDrag(event, item.id)}

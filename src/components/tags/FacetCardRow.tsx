@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import EmblaCarousel, { type EmblaCarouselType } from 'embla-carousel';
-import { ChevronLeft, ChevronRight } from 'lucide-preact';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-preact';
 import { formatNumber } from '../../lib/format';
 
 export interface FacetCard {
@@ -14,6 +14,8 @@ export interface FacetCard {
   toneClass: string;
   /** Accent text alone for the faint corner watermark. */
   toneTextClass: string;
+  /** Full accent colour value for hover/focus border and arrow. */
+  tone: string;
   icon: (size: number) => ComponentChildren;
 }
 
@@ -30,9 +32,10 @@ interface CarouselState {
 }
 
 /**
- * Embla-powered horizontal directory row: mouse/touch dragging with snapping,
- * one edge chevron while more cards exist that way, and clickable dots taken
- * from Embla's snap points. A click guard keeps drags from opening cards.
+ * Embla-powered horizontal directory row grouped into full pages: one swipe,
+ * arrow click or dot moves one page. Both header chevrons stay visible and dim
+ * at the ends, dots are derived from Embla's page snaps, and a click guard
+ * keeps drags from opening cards.
  */
 export default function FacetCardRow({ title, cards }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -40,6 +43,7 @@ export default function FacetCardRow({ title, cards }: Props) {
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const draggedRef = useRef(false);
   const suppressClickRef = useRef(false);
+  const [dragging, setDragging] = useState(false);
   const [carousel, setCarousel] = useState<CarouselState>({
     snaps: 0,
     selected: 0,
@@ -51,12 +55,16 @@ export default function FacetCardRow({ title, cards }: Props) {
     const viewport = viewportRef.current;
     if (!viewport) return;
 
+    const reduceMotion =
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.classList.contains('reduced-motion');
     const embla = EmblaCarousel(viewport, {
       align: 'start',
       containScroll: false,
       dragFree: false,
       skipSnaps: false,
-      duration: 25,
+      slidesToScroll: 'auto',
+      duration: reduceMotion ? 0 : 25,
     });
     emblaRef.current = embla;
 
@@ -91,25 +99,29 @@ export default function FacetCardRow({ title, cards }: Props) {
     };
   }, [cards]);
 
-  // Track pointer travel only to suppress the click that follows a real drag.
+  // Track pointer travel only to suppress the click that follows a real drag
+  // and to disable card hover feedback while dragging.
   useEffect(() => {
     const move = (event: PointerEvent) => {
       const start = pointerStartRef.current;
       if (!start) return;
-      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) {
+      if (!draggedRef.current && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) {
         draggedRef.current = true;
+        setDragging(true);
       }
     };
     const finish = () => {
       if (!pointerStartRef.current) return;
       pointerStartRef.current = null;
-      if (draggedRef.current) {
+      const wasDragging = draggedRef.current;
+      draggedRef.current = false;
+      if (wasDragging) {
         suppressClickRef.current = true;
+        setDragging(false);
         window.setTimeout(() => {
           suppressClickRef.current = false;
         }, 80);
       }
-      draggedRef.current = false;
     };
 
     window.addEventListener('pointermove', move);
@@ -124,99 +136,111 @@ export default function FacetCardRow({ title, cards }: Props) {
 
   const scrollToSnap = (index: number) => emblaRef.current?.scrollTo(index);
   const hasPaging = carousel.snaps > 1;
+  const chevronClass =
+    'icon-btn h-7 w-7 rounded-full border border-border bg-surface text-fg hover:border-border-strong hover:text-fg-bright disabled:pointer-events-none disabled:opacity-40';
 
   return (
     <section class="flex min-w-0 flex-col gap-2" aria-labelledby={`row-${title}`}>
-      <h2 id={`row-${title}`} class="text-sm font-bold text-fg">
-        <span dir="auto">{title}</span>
-      </h2>
+      <div class="flex items-center gap-2">
+        <h2 id={`row-${title}`} class="text-sm font-bold text-fg">
+          <span dir="auto">{title}</span>
+        </h2>
+        {hasPaging && (
+          <div class="flex items-center gap-0.5">
+            <button
+              type="button"
+              class={chevronClass}
+              aria-label={`${title}: کارت‌های قبلی`}
+              title="کارت‌های قبلی"
+              disabled={!carousel.canPrev}
+              onClick={() => emblaRef.current?.scrollPrev()}
+            >
+              <ChevronLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class={chevronClass}
+              aria-label={`${title}: کارت‌های بعدی`}
+              title="کارت‌های بعدی"
+              disabled={!carousel.canNext}
+              onClick={() => emblaRef.current?.scrollNext()}
+            >
+              <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
 
-      <div class="relative">
-        <div
-          ref={viewportRef}
-          dir="ltr"
-          class="touch-pan-y overflow-hidden"
-          onPointerDown={(event) => {
-            if (event.pointerType === 'mouse' && event.button !== 0) return;
-            pointerStartRef.current = { x: event.clientX, y: event.clientY };
-            draggedRef.current = false;
-          }}
-          onDragStart={(event) => event.preventDefault()}
-          onClickCapture={(event) => {
-            if (!suppressClickRef.current) return;
-            suppressClickRef.current = false;
-            event.preventDefault();
-            event.stopPropagation();
-          }}
-        >
-          <div class="card-row flex cursor-grab select-none gap-3 active:cursor-grabbing">
-            {cards.map((card) => (
-              <a
-                key={card.id}
-                href={card.href}
-                draggable={false}
-                title={card.label}
-                class="relative flex h-44 w-64 shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-surface p-4 transition-colors hover:border-border-strong hover:bg-surface-2"
+      <div
+        ref={viewportRef}
+        dir="ltr"
+        data-dragging={dragging ? 'true' : undefined}
+        class="facet-viewport touch-pan-y overflow-hidden"
+        onPointerDown={(event) => {
+          if (event.pointerType === 'mouse' && event.button !== 0) return;
+          pointerStartRef.current = { x: event.clientX, y: event.clientY };
+          draggedRef.current = false;
+        }}
+        onDragStart={(event) => event.preventDefault()}
+        onClickCapture={(event) => {
+          if (!suppressClickRef.current) return;
+          suppressClickRef.current = false;
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      >
+        <div class="card-row flex cursor-grab select-none gap-3 active:cursor-grabbing">
+          {cards.map((card) => (
+            <a
+              key={card.id}
+              href={card.href}
+              draggable={false}
+              title={card.label}
+              style={`--facet-tone: ${card.tone}`}
+              class="facet-card relative flex h-44 w-64 shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-surface p-4"
+            >
+              <span
+                aria-hidden="true"
+                class={`facet-card-watermark pointer-events-none absolute -bottom-4 -end-3 ${card.toneTextClass}`}
               >
+                {card.icon(96)}
+              </span>
+
+              <span class="relative flex items-start justify-between gap-3">
                 <span
                   aria-hidden="true"
-                  class={`pointer-events-none absolute -bottom-4 -end-3 opacity-10 ${card.toneTextClass}`}
+                  class={`facet-card-icon flex h-11 w-11 items-center justify-center rounded-lg ${card.toneClass}`}
                 >
-                  {card.icon(96)}
+                  {card.icon(26)}
                 </span>
+                <span class="pt-1 font-mono text-xs text-fg-muted" dir="ltr">
+                  {formatNumber(card.count)}
+                </span>
+              </span>
 
-                <span class="relative flex items-start justify-between gap-3">
-                  <span
-                    aria-hidden="true"
-                    class={`flex h-11 w-11 items-center justify-center rounded-lg ${card.toneClass}`}
-                  >
-                    {card.icon(26)}
-                  </span>
-                  <span class="pt-1 font-mono text-xs text-fg-muted" dir="ltr">
-                    {formatNumber(card.count)}
-                  </span>
+              <span
+                class="relative mt-auto flex min-w-0 flex-col gap-0.5 pe-6 text-start"
+                dir="ltr"
+              >
+                <span class="truncate text-sm font-bold text-fg">
+                  <bdi dir="auto">{card.label}</bdi>
                 </span>
+                {card.projects.map((name) => (
+                  <span key={name} class="truncate text-xs text-fg-muted">
+                    <bdi dir="auto">{name}</bdi>
+                  </span>
+                ))}
+              </span>
 
-                <span
-                  class="relative mt-auto flex min-w-0 flex-col gap-0.5 text-start"
-                  dir="ltr"
-                >
-                  <span class="truncate text-sm font-bold text-fg">
-                    <bdi dir="auto">{card.label}</bdi>
-                  </span>
-                  {card.projects.map((name) => (
-                    <span key={name} class="truncate text-xs text-fg-muted">
-                      <bdi dir="auto">{name}</bdi>
-                    </span>
-                  ))}
-                </span>
-              </a>
-            ))}
-          </div>
+              <ArrowRight
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                class="facet-card-arrow pointer-events-none absolute bottom-4 end-4"
+              />
+            </a>
+          ))}
         </div>
-
-        {hasPaging && carousel.canPrev && (
-          <button
-            type="button"
-            class="icon-btn absolute start-1 top-1/2 z-10 h-7 w-7 -translate-y-1/2 rounded-full border border-border bg-surface text-fg hover:border-border-strong"
-            aria-label={`${title}: کارت‌های قبلی`}
-            title="کارت‌های قبلی"
-            onClick={() => emblaRef.current?.scrollPrev()}
-          >
-            <ChevronLeft size={15} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        )}
-        {hasPaging && carousel.canNext && (
-          <button
-            type="button"
-            class="icon-btn absolute end-1 top-1/2 z-10 h-7 w-7 -translate-y-1/2 rounded-full border border-border bg-surface text-fg hover:border-border-strong"
-            aria-label={`${title}: کارت‌های بعدی`}
-            title="کارت‌های بعدی"
-            onClick={() => emblaRef.current?.scrollNext()}
-          >
-            <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        )}
       </div>
 
       {hasPaging && (
@@ -229,14 +253,13 @@ export default function FacetCardRow({ title, cards }: Props) {
             <button
               key={index}
               type="button"
-              class="inline-flex h-5 w-4 items-center justify-center rounded-full"
+              class="group inline-flex h-5 w-4 items-center justify-center rounded-full"
               aria-label={`${title}: صفحه ${formatNumber(index + 1)}`}
               aria-current={index === carousel.selected ? 'page' : undefined}
-              title={`صفحه ${formatNumber(index + 1)}`}
               onClick={() => scrollToSnap(index)}
             >
               <span
-                class={`block h-1.5 rounded-full transition-all ${
+                class={`block h-1.5 rounded-full transition-all duration-150 group-hover:bg-fg-bright ${
                   index === carousel.selected ? 'w-4 bg-accent' : 'w-1.5 bg-border-strong'
                 }`}
               />

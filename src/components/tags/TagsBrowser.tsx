@@ -31,6 +31,7 @@ interface Props {
 interface ToneClasses {
   box: string;
   text: string;
+  tone: string;
 }
 
 const categoryIcons: Record<string, typeof Code> = {
@@ -46,38 +47,86 @@ const categoryIcons: Record<string, typeof Code> = {
 
 // Full class strings keep Tailwind's scanner happy; colors live in global.css.
 const categoryTones: Record<string, ToneClasses> = {
-  'dev-tools': { box: 'bg-tone-dev-tools-soft text-tone-dev-tools', text: 'text-tone-dev-tools' },
-  terminal: { box: 'bg-tone-terminal-soft text-tone-terminal', text: 'text-tone-terminal' },
-  libraries: { box: 'bg-tone-libraries-soft text-tone-libraries', text: 'text-tone-libraries' },
-  farsi: { box: 'bg-tone-farsi-soft text-tone-farsi', text: 'text-tone-farsi' },
+  'dev-tools': {
+    box: 'bg-tone-dev-tools-soft text-tone-dev-tools',
+    text: 'text-tone-dev-tools',
+    tone: 'var(--tone-dev-tools)',
+  },
+  terminal: {
+    box: 'bg-tone-terminal-soft text-tone-terminal',
+    text: 'text-tone-terminal',
+    tone: 'var(--tone-terminal)',
+  },
+  libraries: {
+    box: 'bg-tone-libraries-soft text-tone-libraries',
+    text: 'text-tone-libraries',
+    tone: 'var(--tone-libraries)',
+  },
+  farsi: {
+    box: 'bg-tone-farsi-soft text-tone-farsi',
+    text: 'text-tone-farsi',
+    tone: 'var(--tone-farsi)',
+  },
   'network-security': {
     box: 'bg-tone-network-security-soft text-tone-network-security',
     text: 'text-tone-network-security',
+    tone: 'var(--tone-network-security)',
   },
-  apps: { box: 'bg-tone-apps-soft text-tone-apps', text: 'text-tone-apps' },
-  games: { box: 'bg-tone-games-soft text-tone-games', text: 'text-tone-games' },
+  apps: {
+    box: 'bg-tone-apps-soft text-tone-apps',
+    text: 'text-tone-apps',
+    tone: 'var(--tone-apps)',
+  },
+  games: {
+    box: 'bg-tone-games-soft text-tone-games',
+    text: 'text-tone-games',
+    tone: 'var(--tone-games)',
+  },
   'learning-data': {
     box: 'bg-tone-learning-data-soft text-tone-learning-data',
     text: 'text-tone-learning-data',
+    tone: 'var(--tone-learning-data)',
   },
 };
 
 // Each platform gets a distinct calm tone; no shared coral.
 const platformTones: Record<string, ToneClasses> = {
-  windows: { box: 'bg-tone-dev-tools-soft text-tone-dev-tools', text: 'text-tone-dev-tools' },
-  linux: { box: 'bg-tone-games-soft text-tone-games', text: 'text-tone-games' },
+  windows: {
+    box: 'bg-tone-dev-tools-soft text-tone-dev-tools',
+    text: 'text-tone-dev-tools',
+    tone: 'var(--tone-dev-tools)',
+  },
+  linux: {
+    box: 'bg-tone-games-soft text-tone-games',
+    text: 'text-tone-games',
+    tone: 'var(--tone-games)',
+  },
   macos: {
     box: 'bg-tone-learning-data-soft text-tone-learning-data',
     text: 'text-tone-learning-data',
+    tone: 'var(--tone-learning-data)',
   },
-  android: { box: 'bg-tone-apps-soft text-tone-apps', text: 'text-tone-apps' },
-  ios: { box: 'bg-tone-farsi-soft text-tone-farsi', text: 'text-tone-farsi' },
-  web: { box: 'bg-tone-terminal-soft text-tone-terminal', text: 'text-tone-terminal' },
+  android: {
+    box: 'bg-tone-apps-soft text-tone-apps',
+    text: 'text-tone-apps',
+    tone: 'var(--tone-apps)',
+  },
+  ios: {
+    box: 'bg-tone-farsi-soft text-tone-farsi',
+    text: 'text-tone-farsi',
+    tone: 'var(--tone-farsi)',
+  },
+  web: {
+    box: 'bg-tone-terminal-soft text-tone-terminal',
+    text: 'text-tone-terminal',
+    tone: 'var(--tone-terminal)',
+  },
 };
 
 const fallbackTone: ToneClasses = {
   box: 'bg-accent-soft text-accent-text',
   text: 'text-accent-text',
+  tone: 'var(--accent)',
 };
 
 function isLatinLabel(text: string): boolean {
@@ -139,6 +188,7 @@ export default function TagsBrowser({
       href: buildTagHref(item.param, item.id),
       toneClass: tone.box,
       toneTextClass: tone.text,
+      tone: tone.tone,
       icon: (size) => <Icon size={size} strokeWidth={1.75} aria-hidden="true" />,
     };
   });
@@ -153,6 +203,7 @@ export default function TagsBrowser({
       href: buildTagHref(item.param, item.id),
       toneClass: tone.box,
       toneTextClass: tone.text,
+      tone: tone.tone,
       icon: (size) => <PlatformGlyph id={item.id} size={size} />,
     };
   });

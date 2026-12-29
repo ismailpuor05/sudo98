@@ -50,6 +50,7 @@
   --border: #e2e0dc;
   --border-strong: #c6c3bc;
   --fg: #18181b;
+  --fg-bright: var(--fg);
   --fg-muted: #65635e;
   --sidebar-fg: var(--fg);
 
@@ -119,6 +120,7 @@
   --border: #2f2f2f;
   --border-strong: #2f2f2f;
   --fg: #faf9f5;
+  --fg-bright: #ffffff;
   --fg-muted: #9f9f9f;
   --sidebar-fg: #faf9f5;
   --sidebar-active-bg: #242424;
@@ -224,6 +226,7 @@
   --highlight-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --card-hover-border: var(--border-strong);
   --link-hover: var(--fg);
+  --fg-bright: #ffffff;
   --sidebar-fg: #ffffff;
   --sidebar-active-icon: var(--sidebar-fg);
   --about-bg: var(--sidebar-bg);
@@ -245,6 +248,36 @@
   transition-duration: 0.01ms !important;
   animation-duration: 0.01ms !important;
 }
+.reduced-motion .facet-card,
+.reduced-motion .facet-card-icon,
+.reduced-motion .facet-card-watermark,
+.reduced-motion .facet-card-arrow {
+  transition: none;
+}
+.reduced-motion .facet-viewport:not([data-dragging='true']) .facet-card:hover,
+.reduced-motion .facet-card:focus-visible,
+.reduced-motion .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-icon,
+.reduced-motion .facet-card:focus-visible .facet-card-icon,
+.reduced-motion .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-arrow,
+.reduced-motion .facet-card:focus-visible .facet-card-arrow {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .facet-card,
+  .facet-card-icon,
+  .facet-card-watermark,
+  .facet-card-arrow {
+    transition: none;
+  }
+  .facet-viewport:not([data-dragging='true']) .facet-card:hover,
+  .facet-card:focus-visible,
+  .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-icon,
+  .facet-card:focus-visible .facet-card-icon,
+  .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-arrow,
+  .facet-card:focus-visible .facet-card-arrow {
+    transform: none;
+  }
+}
 
 /* ── ۴) نگاشت توکن‌ها به کلاس‌های Tailwind ── */
 @theme inline {
@@ -258,6 +291,7 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-fg: var(--fg);
+  --color-fg-bright: var(--fg-bright);
   --color-fg-muted: var(--fg-muted);
   --color-sidebar-fg: var(--sidebar-fg);
   --color-accent: var(--accent);
@@ -333,7 +367,7 @@
     @apply inline-flex items-center justify-center gap-2 rounded-md border border-border-strong bg-surface-2 px-3 py-1.5 text-xs text-fg transition-colors hover:bg-surface-hover;
   }
   .icon-btn {
-    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg;
+    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg-bright;
   }
   .card {
     @apply rounded-lg border border-border bg-surface p-4 shadow-card transition-colors hover:border-card-hover;
@@ -377,6 +411,48 @@
   .card-row::after {
     content: '';
     flex: 0 0 calc(100% - 16rem - 0.75rem);
+  }
+  /* Category cards on /tags use their own tone for hover/focus feedback. */
+  .facet-card {
+    --facet-tone: var(--accent);
+    transition:
+      border-color 170ms ease,
+      background-color 170ms ease,
+      transform 170ms ease;
+  }
+  .facet-card-icon {
+    transition: transform 170ms ease;
+  }
+  .facet-card-watermark {
+    opacity: 0.1;
+    transition: opacity 170ms ease;
+  }
+  .facet-card-arrow {
+    color: var(--facet-tone);
+    opacity: 0;
+    transform: translateX(-2px);
+    transition:
+      opacity 170ms ease,
+      transform 170ms ease;
+  }
+  .facet-viewport:not([data-dragging='true']) .facet-card:hover,
+  .facet-card:focus-visible {
+    border-color: var(--facet-tone);
+    background-color: var(--surface-hover);
+    transform: translateY(-2px);
+  }
+  .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-icon,
+  .facet-card:focus-visible .facet-card-icon {
+    transform: scale(1.08);
+  }
+  .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-watermark,
+  .facet-card:focus-visible .facet-card-watermark {
+    opacity: 0.24;
+  }
+  .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-arrow,
+  .facet-card:focus-visible .facet-card-arrow {
+    opacity: 1;
+    transform: translateX(0);
   }
   /* Sanitized long-description Markdown on project pages. */
   .prose {
