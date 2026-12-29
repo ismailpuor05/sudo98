@@ -1,0 +1,16 @@
+name: Android Persian Calendar
+summary: تقویم ساده، رایگان و متن‌باز اندروید با رابط فارسی و انگلیسی.
+repo: https://github.com/persian-calendar/persian-calendar
+links:
+  - type: google_play
+    url: https://play.google.com/store/apps/details?id=com.byagowi.persiancalendar
+  - type: fdroid
+    url: https://f-droid.org/packages/com.byagowi.persiancalendar
+license: GPL-3.0-or-later
+platforms: [android]
+interfaces: [gui]
+topics: [calendar, persian]
+alternative_to: []
+persian_support: full
+iran_link: serves_iranians
+needs_support: false
