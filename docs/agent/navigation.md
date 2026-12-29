@@ -1,0 +1,68 @@
+# Sidebar, navigation and catalog UI contract
+
+## Shared sidebar and shell
+
+- Every page uses the same shared sidebar (same toggle position, persisted open/closed state, mobile drawer, footer theme row) with no duplicated sidebar markup.
+- Sidebar is collapsible and drag-resizable (234–500 px) on the left; the reopen button stays on the same physical edge where the sidebar collapsed.
+- Top of sidebar (`sudo98` brand + collapse button) stays `dir="ltr"`.
+- Bottom of sidebar has the Claude-style popover menu with `Roadmap`, `Sponsors`, `GitHub` (only when `PUBLIC_REPO_URL` is set), `Contributing guide` and the accent `+ ثبت` CTA, plus a theme row. Do not add Settings or Keyboard shortcuts and never show "coming soon" placeholders.
+- Sidebar catalog rows are real links built through `src/lib/catalog-links.ts` + `src/lib/url-state.ts` helpers and restore the matching filters.
+- Sidebar «همه دسته‌ها» is a direct BASE_URL-aware link to `/tags` (not the search dialog).
+- Workspace pages without header content render no top header bar, while the portaled sidebar toggle keeps the shared header-row position.
+
+## Sidebar colours
+
+- Sidebar nav rows use the `--sidebar-fg` / `text-sidebar-fg` token (bright white in dark themes, readable `--fg` in light themes) for both text and icons across primary nav, Pinned/Recents items, «همه دسته‌ها» and the bottom help button.
+- The sidebar toggle icon, Pinned/Recents section titles and their chevrons stay muted (`text-fg-muted`).
+
+## Recents and pins
+
+- Sidebar recents never record any `persian-support` tag; legacy stored entries from that group are dropped on load.
+- «اخیرها» mixes recently visited projects with recent tags/categories newest-first (`sudo98-recent-projects` + `sudo98-recent-order`, try/catch guarded), drops slugs that no longer exist in the catalog, links project rows base-aware to `p/<slug>`, uses a distinct project icon (tags keep `#`), and shows the project-or-category empty copy.
+- «پین‌شده‌ها» includes pinned projects (`sudo98-pinned-projects`, try/catch guarded) alongside pinned tags, never repeats a pinned project in Recents, and the project page `⋯` menu includes «پین کردن» / «برداشتن پین». Sidebar/header islands refresh through one shared collections event.
+
+## Sidebar customisation
+
+- Rows are customised from the footer `⋯` help menu's portaled «سایدبار» submenu (accessible label only; no in-panel title, no locked-row or empty-text labels).
+- The flat list contains the primary rows (search, submit project, all projects), optional presets and every curated collection from `src/data/collections.yml` (empty collections stay listed muted but render no sidebar link).
+- Every row can be hidden/unhidden and reordered with its pointer/keyboard drag handle, including search, submit project and all projects.
+- The submenu opens on hover/click/keyboard beside the menu on desktop and as the mobile overlay with a top «بازگشت» row.
+- Hidden ids (`sudo98-sidebar-hidden`) and order (`sudo98-sidebar-order`) persist with try/catch; new items default visible and append, legacy stored orders load as saved, and the icon-only bottom reset button («بازنشانی») restores both.
+- The `⋯` help trigger/footer and the `sudo98` brand home link always stay, and hiding search never disables `Ctrl+K` or `/`. Menus portal above all page content.
+
+## Command palette
+
+- Shortcut: `Ctrl+K` / `/`. Dialog is an LTR overlay while Persian text uses `dir="auto"`.
+- No magnifier icon and exactly one right-side × button (clears text when present; closes when empty, same as Esc).
+- Horizontal left-aligned tabs: `همه | پروژه‌ها | تگ‌ها | دسته‌ها | جایگزین‌ها` (default «همه»; تگ‌ها = tags group, دسته‌ها = every other facet group, جایگزین‌ها = alternative_to matches).
+- Compact single-line rows with a small icon. An «اخیر» recent section appears when the input is empty (up to 5 recent projects in `sudo98-recent-projects`, try/catch guarded, plus existing recent tags).
+- «همه» mixes project and tag/category results; project rows there carry a small accent-coloured icon so they stand out.
+- Footer hints use visible `kbd-key` boxes: Esc/↑↓/Enter on the left, and ← → «تغییر بخش» on the right only when the input is empty.
+- Left/Right arrows change tabs only when the input is empty (otherwise native cursor movement); Tab keeps normal focus order but focus stays trapped inside the dialog.
+- Dialog is taller (`h-128`) and keeps a fixed width and height in every state/tab (capped to the viewport on mobile); only the results area flexes and scrolls, and the footer never changes height.
+- Backdrop is fully transparent with no scroll lock, layout shift, shrink, dim or blur; only the dialog's own 1px border and shadow separate it, and clicking outside closes. On mobile the dialog anchors to the top of the viewport.
+
+## Mobile drawer
+
+- Backdrops are transparent (never `bg-fg`); the drawer panel is separated by border and shadow. The open drawer covers the full viewport width with its close button visible.
+- Below the `lg` breakpoint, clearly horizontal touch swipes (at least 60 px) open the drawer left to right and close it right to left. Swipes starting inside inputs or actually horizontally scrollable elements (code blocks, tabs) and swipes while the search dialog is open are ignored.
+
+## Brand assets
+
+- `public/sudo98.svg` is the single logo source; `public/favicon.svg` is an exact copy and `public/favicon.ico` is rasterised from it (never redraw).
+- Favicon links resolve through `withBase()` on every page (including under `/sudo98/`). The sidebar header shows only the `sudo98` text, tucked closer to the toggle without moving the toggle itself.
+
+## `/tags`, toolbar and cards
+
+- `/tags` uses an LTR main layout like project pages (names left, counts right, Persian text `dir="auto"`), tidy flat sections with consistent row spacing, and hides zero-count rows/groups.
+- Catalog toolbar: the active-filter rail renders only when at least one query/filter chip is active (never an empty bordered row); while present it keeps a fixed height.
+- Catalog cards: LTR card with the project name across the full top row and no badge (Iran/support/badge info stays on the project page only); long names wrap cleanly, Persian summary `dir="auto"` (RTL), and left-aligned tags, stats row and icon links.
+- No install command box or copy button on cards: install methods come from deduped `package_managers` as small tags.
+- Every card tag (category, tags, Persian support, license, install method) is a real anchor to the matching catalog facet with hover/focus styling, active chip, removal and browser history support; tags sit above the card overlay and never trigger the project link.
+- The whole card opens the project through a stretched title-anchor pseudo-element; website and GitHub remain real external anchors above the overlay with no nested `<a>`.
+
+## Keyboard shortcuts
+
+- Shortcuts match `event.code` (layout-independent, Persian-keyboard safe).
+- Current bindings: `Ctrl+K` and `/` search, `Ctrl+B` toggle sidebar, `Ctrl+Shift+L` light/dark, `V` grid/list, `Alt+R` and single-key `R` random, `Esc` close/clear.
+- Do not add `Ctrl+Shift+V` (view toggle is single-key `V`). Single-key shortcuts never fire while typing.
