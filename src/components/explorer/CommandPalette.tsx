@@ -646,7 +646,7 @@ export default function CommandPalette({
                 class="inline-flex items-center gap-1 text-xs text-fg-muted transition-colors hover:text-fg"
                 onClick={onClose}
               >
-                <span dir="auto">مشاهده صفحه همه دسته‌ها</span>
+                <span dir="auto">مشاهده صفحه دسته‌ها</span>
                 <span aria-hidden="true">→</span>
               </a>
             </div>

@@ -1,4 +1,3 @@
-import { Hash } from 'lucide-preact';
 import SidebarTagSection from './SidebarTagSection';
 import type { SidebarCollectionEntry } from '../../../lib/sidebar-collections';
 import { withBase } from '../../../lib/url';
@@ -53,10 +52,9 @@ export default function SidebarRecents({
         <a
           href={withBase('tags')}
           dir="ltr"
-          class="flex h-10 items-center gap-2.5 rounded-md px-2.5 text-start text-sm text-sidebar-fg transition-colors hover:bg-surface-hover"
+          class="flex h-10 items-center rounded-md px-2.5 text-start text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
         >
-          <Hash size={20} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-          <span>همه دسته‌ها</span>
+          <span>دسته‌ها</span>
         </a>
       }
     />

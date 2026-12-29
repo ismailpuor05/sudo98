@@ -32,10 +32,11 @@ interface CarouselState {
 }
 
 /**
- * Embla-powered horizontal directory row grouped into full pages: one swipe,
- * arrow click or dot moves one page. Both header chevrons stay visible and dim
- * at the ends, dots are derived from Embla's page snaps, and a click guard
- * keeps drags from opening cards.
+ * Embla-powered horizontal directory row. Dragging and horizontal wheel or
+ * trackpad gestures scroll freely in proportion to the input, while arrows,
+ * dots and page snaps step two cards at a time. Both header chevrons stay
+ * visible and dim at the ends, and a click guard keeps drags from opening
+ * cards.
  */
 export default function FacetCardRow({ title, cards }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -61,12 +62,38 @@ export default function FacetCardRow({ title, cards }: Props) {
     const embla = EmblaCarousel(viewport, {
       align: 'start',
       containScroll: false,
-      dragFree: false,
+      dragFree: true,
       skipSnaps: false,
-      slidesToScroll: 'auto',
-      duration: reduceMotion ? 0 : 25,
+      slidesToScroll: 2,
+      duration: reduceMotion ? 0 : 40,
     });
     emblaRef.current = embla;
+
+    // Horizontal wheel / trackpad input moves exactly by the received delta
+    // instead of jumping a fixed page. Events accumulate on Embla's target so
+    // fast trackpad scrolling stays smooth.
+    const onWheel = (event: WheelEvent) => {
+      const horizontal =
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey
+          ? event.deltaX || event.deltaY
+          : 0;
+      if (!horizontal) return;
+
+      const unit =
+        event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? window.innerWidth : 1;
+      const delta = horizontal * unit;
+      if (!delta) return;
+
+      const engine = embla.internalEngine();
+      const target = engine.target.get();
+      const { min, max } = engine.limit;
+      if ((delta > 0 && target <= min) || (delta < 0 && target >= max)) return;
+
+      event.preventDefault();
+      engine.scrollBody.useBaseFriction().useDuration(reduceMotion ? 0 : 18);
+      engine.scrollTo.distance(-delta, false);
+    };
+    viewport.addEventListener('wheel', onWheel, { passive: false });
 
     const update = () => {
       const snaps = embla.scrollSnapList().length;
@@ -94,6 +121,7 @@ export default function FacetCardRow({ title, cards }: Props) {
     embla.on('settle', update);
 
     return () => {
+      viewport.removeEventListener('wheel', onWheel);
       embla.destroy();
       emblaRef.current = null;
     };

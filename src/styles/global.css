@@ -360,6 +360,9 @@
   }
   :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 6px; }
   code, pre, kbd { direction: ltr; unicode-bidi: isolate; font-family: var(--font-mono); }
+  /* Vazirmatn glyphs sit slightly above the line-box centre; nudge icons up
+     so icon + label rows read optically centred without changing layout. */
+  svg.lucide { margin-block: -1px 1px; }
 }
 
 /* ── ۶) کامپوننت‌های مجاز ── */
