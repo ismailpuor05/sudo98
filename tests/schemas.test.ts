@@ -114,6 +114,8 @@ test('accepts store links and validates their official https URLs', () => {
         type: 'chrome_extension',
         url: 'https://chromewebstore.google.com/detail/ublock-origin/cjpalhdlnbpafiamejdnhcphjbkeiagm',
       },
+      { type: 'cafebazaar', url: 'https://cafebazaar.ir/app/com.example.app' },
+      { type: 'myket', url: 'https://myket.ir/app/com.example.app' },
     ],
   });
   assert.equal(valid.success, true);

@@ -19,6 +19,8 @@ export const projectLinkLabels: Record<LinkType, string> = {
   microsoft_store: 'مایکروسافت استور',
   firefox_addon: 'افزونهٔ فایرفاکس',
   chrome_extension: 'افزونهٔ کروم',
+  cafebazaar: 'کافه‌بازار',
+  myket: 'مایکت',
 };
 
 /** Accepted canonical URL shapes shown in builder errors. */
@@ -29,6 +31,8 @@ export const storeLinkUrlHints: Record<StoreLinkType, string> = {
   microsoft_store: 'https://apps.microsoft.com/detail/...',
   firefox_addon: 'https://addons.mozilla.org/firefox/addon/...',
   chrome_extension: 'https://chromewebstore.google.com/detail/...',
+  cafebazaar: 'https://cafebazaar.ir/app/...',
+  myket: 'https://myket.ir/app/...',
 };
 
 /** True for any official store/add-on link type. */
@@ -111,6 +115,12 @@ const storeUrlValidators: Record<StoreLinkType, (url: URL) => boolean> = {
     }
     return false;
   },
+  cafebazaar: (url) =>
+    isHost(url, 'cafebazaar.ir', 'www.cafebazaar.ir') &&
+    /^\/app\/[^/]+\/?$/i.test(url.pathname),
+  myket: (url) =>
+    isHost(url, 'myket.ir', 'www.myket.ir') &&
+    /^\/app\/[^/]+\/?$/i.test(url.pathname),
 };
 
 /** Store links must use https on the official store domain and path. */

@@ -1053,6 +1053,10 @@ links:
     url: https://addons.mozilla.org/firefox/addon/example/
   - type: chrome_extension
     url: https://chromewebstore.google.com/detail/example/abcdefghijklmnopabcdefghijklmnop
+  - type: cafebazaar
+    url: https://cafebazaar.ir/app/com.example.app
+  - type: myket
+    url: https://myket.ir/app/com.example.app
   - type: telegram
     url: https://t.me/example
 persian_support: full
@@ -1108,6 +1112,8 @@ support_url: https://example.com/support
       'microsoft_store',
       'firefox_addon',
       'chrome_extension',
+      'cafebazaar',
+      'myket',
       'telegram',
     ],
   );

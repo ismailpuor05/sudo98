@@ -30,6 +30,8 @@ export const storeLinkTypeValues = [
   'microsoft_store',
   'firefox_addon',
   'chrome_extension',
+  'cafebazaar',
+  'myket',
 ] as const;
 export const linkTypeValues = [
   'website',

@@ -27,6 +27,8 @@ const lucideIcons: Partial<Record<LinkType, typeof Globe>> = {
   telegram: Send,
   donate: HeartHandshake,
   microsoft_store: Store,
+  cafebazaar: Store,
+  myket: Store,
 };
 
 // Only the brand icons needed for store links are imported from simple-icons

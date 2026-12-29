@@ -8,6 +8,10 @@ links:
     url: https://chromewebstore.google.com/detail/widgetify/ajaaioiiekongmlakdbellaoglnffmoh
   - type: firefox_addon
     url: https://addons.mozilla.org/en-US/firefox/addon/widgetify-app/
+  - type: cafebazaar
+    url: https://cafebazaar.ir/app/com.widgetify.app
+  - type: myket
+    url: https://myket.ir/app/com.widgetify.app
 license: LicenseRef-Widgetify-NonCommercial-1.0
 platforms: [linux, windows, macos, web]
 interfaces: [gui, web]

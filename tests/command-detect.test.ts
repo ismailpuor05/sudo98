@@ -112,6 +112,11 @@ test('detects valid official store URLs and rejects other URLs', () => {
     ),
     'chrome_extension',
   );
+  assert.equal(
+    detectStoreLink('https://cafebazaar.ir/app/com.example.app'),
+    'cafebazaar',
+  );
+  assert.equal(detectStoreLink('https://myket.ir/app/com.example.app'), 'myket');
 
   assert.equal(detectStoreLink('https://example.com'), null);
   assert.equal(

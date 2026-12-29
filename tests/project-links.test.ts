@@ -11,6 +11,7 @@ import { storeLinkTypeValues } from '../src/lib/types.ts';
 
 test('project link labels are Persian for every supported type', () => {
   assert.deepEqual(Object.keys(projectLinkLabels).sort(), [
+    'cafebazaar',
     'chrome_extension',
     'docs',
     'donate',
@@ -19,6 +20,7 @@ test('project link labels are Persian for every supported type', () => {
     'flathub',
     'google_play',
     'microsoft_store',
+    'myket',
     'telegram',
     'website',
   ]);
@@ -175,5 +177,31 @@ test('Chrome extension URLs require https and official Chrome Web Store hosts', 
     'https://chromewebstore.google.com.evil.example/detail/ublock-origin/abc',
   ]) {
     assert.equal(isValidStoreUrl('chrome_extension', url), false, url);
+  }
+});
+
+test('Cafe Bazaar and Myket URLs require https and an app path on their official domains', () => {
+  for (const [type, url] of [
+    ['cafebazaar', 'https://cafebazaar.ir/app/com.example.app'],
+    ['cafebazaar', 'https://cafebazaar.ir/app/com.example.app/'],
+    ['myket', 'https://myket.ir/app/com.example.app'],
+    ['myket', 'https://myket.ir/app/com.example.app/'],
+  ] as const) {
+    assert.equal(isValidStoreUrl(type, url), true, url);
+  }
+
+  for (const [type, url] of [
+    ['cafebazaar', 'http://cafebazaar.ir/app/com.example.app'],
+    ['cafebazaar', 'https://cafebazaar.ir/app/'],
+    ['cafebazaar', 'https://cafebazaar.ir/com.example.app'],
+    ['cafebazaar', 'https://cafebazaar.ir.evil.example/app/com.example.app'],
+    ['cafebazaar', 'https://myket.ir/app/com.example.app'],
+    ['myket', 'http://myket.ir/app/com.example.app'],
+    ['myket', 'https://myket.ir/app/'],
+    ['myket', 'https://myket.ir/com.example.app'],
+    ['myket', 'https://myket.ir.evil.example/app/com.example.app'],
+    ['myket', 'https://cafebazaar.ir/app/com.example.app'],
+  ] as const) {
+    assert.equal(isValidStoreUrl(type, url), false, url);
   }
 });
