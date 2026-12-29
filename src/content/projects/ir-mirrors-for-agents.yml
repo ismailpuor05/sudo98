@@ -1,0 +1,12 @@
+name: IR Mirrors for Agents
+summary: مجموعه‌ای از پرامپت و کاتالوگ برای عامل‌های کدنویسی تا میرورهای بسته‌های ایرانی را با پشتیبان‌گیری، تست و بازگردانی خودکار روی ابزارهای توسعه تنظیم کنند.
+repo: https://github.com/Ryan-PG/ir-mirrors-for-agents
+videos:
+  - https://www.youtube.com/watch?v=DJKefHSJTu0
+platforms: [linux, windows, macos]
+topics: [dev-tools, networking, iran]
+alternative_to: []
+persian_support: full
+works_in_iran: "yes"
+iran_link: serves_iranians
+needs_support: false

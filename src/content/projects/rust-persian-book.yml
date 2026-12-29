@@ -1,0 +1,9 @@
+name: کتاب جامع آموزش Rust
+summary: کتاب متن‌باز و فارسی آموزش زبان Rust از مبانی تا مالکیت حافظه، همزمانی، Async، ماکروها و پروژهٔ پایانی خط فرمان.
+repo: https://github.com/MortalSyndrome/rust-persian-book
+license: MIT
+topics: [rust, persian]
+alternative_to: []
+persian_support: full
+iran_link: serves_iranians
+needs_support: false

@@ -1,0 +1,11 @@
+name: IRAN Docker
+summary: اسکریپت Bash برای ساده‌سازی استفاده از داکر روی سرورهای ایرانی، شامل تغییر DNS، نصب و به‌روزرسانی داکر و تنظیم میرور یا پروکسی رجیستری.
+repo: https://github.com/Linuxmaster14/iran-docker
+license: MIT
+platforms: [linux]
+interfaces: [cli]
+topics: [dev-tools, networking, iran]
+alternative_to: []
+works_in_iran: "yes"
+iran_link: serves_iranians
+needs_support: false
