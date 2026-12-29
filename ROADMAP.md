@@ -1,7 +1,9 @@
 # sudo98 Roadmap
 
 The canonical roadmap lives in `src/data/roadmap.yml` and is rendered on `/roadmap`.
-This file is a short human-readable summary.
+This file is a short human-readable summary; keep it in sync with the YAML file.
+Collections, pinned tags, recents and `/tags` are already live; the remaining
+Sidebar v2 item is the update markers on pinned tags.
 
 | Status | Item | Help wanted |
 |---|---|---|

@@ -13,7 +13,7 @@ Use the project submission form on `/submit` (once the site is running) to open 
 3. Fill in every field you can verify from the upstream repository or official docs.
 4. Remove the leading `# ` from the copied template lines and add the file.
 5. Optionally add a longer description in `src/content/projects/<slug>.md` using the **same slug** and **no frontmatter**. See `docs/project-description-example.md`.
-6. If you add a new topic id, add its Persian label under the `topics` group in `src/data/taxonomy.yml`.
+6. Pick one required `category`. Optional free-text `tags` use lowercase English kebab-case; aliases such as `persian`, `command-line` and `terminal-ui` are normalized in `src/lib/tags.ts`. Facet labels for categories and platforms live in `src/data/taxonomy.yml`.
 7. Run `pnpm check:design && pnpm astro check && pnpm test && pnpm build`.
 
 ## Optional long description (Markdown)
@@ -25,7 +25,7 @@ Use the project submission form on `/submit` (once the site is running) to open 
 
 ## Optional links and videos
 
-- `links` accepts at most one entry per type: `website`, `docs`, `telegram`, `donate`. URLs must be `http:`/`https:`; `telegram` must be an `https://t.me/...` URL. The project page shows these links with Persian labels in its About panel.
+- `links` accepts at most one entry per type. Generic types are `website`, `docs`, `telegram`, `donate` and appear in the About panel; store types are `google_play`, `fdroid`, `flathub`, `microsoft_store`, `firefox_addon`, `chrome_extension`, `cafebazaar` and `myket`, shown as store buttons in the install section. URLs must be `http:`/`https:`; `telegram` must be an `https://t.me/...` URL; store links must be `https:` on the official store domain/path.
 - `videos` accepts canonical watch URLs only: YouTube (`youtube.com/watch?v=...`, `youtu.be/...`, `youtube.com/shorts/...`) and Aparat (`aparat.com/v/<id>`). No embed code or iframe HTML belongs in project files. Videos are click-to-load with a plain watch link fallback; YouTube uses the privacy-enhanced `youtube-nocookie.com` embed domain.
 
 ## Licensing
