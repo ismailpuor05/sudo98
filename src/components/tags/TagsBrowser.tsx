@@ -24,7 +24,13 @@ import type { Taxonomy } from '../../lib/types';
 interface Props {
   taxonomy: Taxonomy;
   counts: Record<string, Record<string, number>>;
+  projectNames: Record<string, string[]>;
   totalProjects: number;
+}
+
+interface ToneClasses {
+  box: string;
+  text: string;
 }
 
 const categoryIcons: Record<string, typeof Code> = {
@@ -39,30 +45,52 @@ const categoryIcons: Record<string, typeof Code> = {
 };
 
 // Full class strings keep Tailwind's scanner happy; colors live in global.css.
-const categoryTones: Record<string, string> = {
-  'dev-tools': 'bg-tone-dev-tools-soft text-tone-dev-tools',
-  terminal: 'bg-tone-terminal-soft text-tone-terminal',
-  libraries: 'bg-tone-libraries-soft text-tone-libraries',
-  farsi: 'bg-tone-farsi-soft text-tone-farsi',
-  'network-security': 'bg-tone-network-security-soft text-tone-network-security',
-  apps: 'bg-tone-apps-soft text-tone-apps',
-  games: 'bg-tone-games-soft text-tone-games',
-  'learning-data': 'bg-tone-learning-data-soft text-tone-learning-data',
+const categoryTones: Record<string, ToneClasses> = {
+  'dev-tools': { box: 'bg-tone-dev-tools-soft text-tone-dev-tools', text: 'text-tone-dev-tools' },
+  terminal: { box: 'bg-tone-terminal-soft text-tone-terminal', text: 'text-tone-terminal' },
+  libraries: { box: 'bg-tone-libraries-soft text-tone-libraries', text: 'text-tone-libraries' },
+  farsi: { box: 'bg-tone-farsi-soft text-tone-farsi', text: 'text-tone-farsi' },
+  'network-security': {
+    box: 'bg-tone-network-security-soft text-tone-network-security',
+    text: 'text-tone-network-security',
+  },
+  apps: { box: 'bg-tone-apps-soft text-tone-apps', text: 'text-tone-apps' },
+  games: { box: 'bg-tone-games-soft text-tone-games', text: 'text-tone-games' },
+  'learning-data': {
+    box: 'bg-tone-learning-data-soft text-tone-learning-data',
+    text: 'text-tone-learning-data',
+  },
 };
 
-const platformTone = 'bg-accent-soft text-accent-text';
+// Each platform gets a distinct calm tone; no shared coral.
+const platformTones: Record<string, ToneClasses> = {
+  windows: { box: 'bg-tone-dev-tools-soft text-tone-dev-tools', text: 'text-tone-dev-tools' },
+  linux: { box: 'bg-tone-games-soft text-tone-games', text: 'text-tone-games' },
+  macos: {
+    box: 'bg-tone-learning-data-soft text-tone-learning-data',
+    text: 'text-tone-learning-data',
+  },
+  android: { box: 'bg-tone-apps-soft text-tone-apps', text: 'text-tone-apps' },
+  ios: { box: 'bg-tone-farsi-soft text-tone-farsi', text: 'text-tone-farsi' },
+  web: { box: 'bg-tone-terminal-soft text-tone-terminal', text: 'text-tone-terminal' },
+};
+
+const fallbackTone: ToneClasses = {
+  box: 'bg-accent-soft text-accent-text',
+  text: 'text-accent-text',
+};
 
 function isLatinLabel(text: string): boolean {
   return /^[\x20-\x7E]+$/.test(text);
 }
 
-function BrandGlyph({ icon }: { icon: SimpleIcon }) {
+function BrandGlyph({ icon, size }: { icon: SimpleIcon; size: number }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
-      width={18}
-      height={18}
+      width={size}
+      height={size}
       fill="currentColor"
       aria-hidden="true"
       class="shrink-0"
@@ -72,12 +100,12 @@ function BrandGlyph({ icon }: { icon: SimpleIcon }) {
   );
 }
 
-function PlatformGlyph({ id }: { id: string }) {
-  if (id === 'linux') return <BrandGlyph icon={siLinux} />;
-  if (id === 'macos' || id === 'ios') return <BrandGlyph icon={siApple} />;
-  if (id === 'android') return <BrandGlyph icon={siAndroid} />;
+function PlatformGlyph({ id, size }: { id: string; size: number }) {
+  if (id === 'linux') return <BrandGlyph icon={siLinux} size={size} />;
+  if (id === 'macos' || id === 'ios') return <BrandGlyph icon={siApple} size={size} />;
+  if (id === 'android') return <BrandGlyph icon={siAndroid} size={size} />;
   const Icon = id === 'windows' ? Laptop : Globe;
-  return <Icon size={18} strokeWidth={1.75} aria-hidden="true" />;
+  return <Icon size={size} strokeWidth={1.75} aria-hidden="true" />;
 }
 
 /**
@@ -85,36 +113,49 @@ function PlatformGlyph({ id }: { id: string }) {
  * «سیستم») and a collapsed «بیشتر» section of compact filter chips. Every item
  * links to the home explorer with its matching facet param.
  */
-export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) {
+export default function TagsBrowser({
+  taxonomy,
+  counts,
+  projectNames,
+  totalProjects,
+}: Props) {
   const [query, setQuery] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
   const hasQuery = query.trim().length > 0;
 
   const directory = useMemo(
-    () => buildTagsDirectory(taxonomy, counts, query),
-    [taxonomy, counts, query],
+    () => buildTagsDirectory(taxonomy, counts, query, projectNames),
+    [taxonomy, counts, query, projectNames],
   );
 
   const categoryCards: FacetCard[] = directory.categories.map((item) => {
     const Icon = categoryIcons[item.id] ?? Code;
+    const tone = categoryTones[item.id] ?? fallbackTone;
     return {
       id: item.id,
       label: item.label,
       count: item.count,
+      projects: item.projects,
       href: buildTagHref(item.param, item.id),
-      toneClass: categoryTones[item.id] ?? 'bg-accent-soft text-accent-text',
-      icon: <Icon size={18} strokeWidth={1.75} aria-hidden="true" />,
+      toneClass: tone.box,
+      toneTextClass: tone.text,
+      icon: (size) => <Icon size={size} strokeWidth={1.75} aria-hidden="true" />,
     };
   });
 
-  const platformCards: FacetCard[] = directory.platforms.map((item) => ({
-    id: item.id,
-    label: item.label,
-    count: item.count,
-    href: buildTagHref(item.param, item.id),
-    toneClass: platformTone,
-    icon: <PlatformGlyph id={item.id} />,
-  }));
+  const platformCards: FacetCard[] = directory.platforms.map((item) => {
+    const tone = platformTones[item.id] ?? fallbackTone;
+    return {
+      id: item.id,
+      label: item.label,
+      count: item.count,
+      projects: item.projects,
+      href: buildTagHref(item.param, item.id),
+      toneClass: tone.box,
+      toneTextClass: tone.text,
+      icon: (size) => <PlatformGlyph id={item.id} size={size} />,
+    };
+  });
 
   const hasResults =
     categoryCards.length > 0 || platformCards.length > 0 || directory.more.length > 0;

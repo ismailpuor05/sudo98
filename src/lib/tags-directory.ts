@@ -1,5 +1,6 @@
+import { projectMatchesNode } from './facets.ts';
 import { buildFacetView, type FacetNodeView } from './filters.ts';
-import type { Taxonomy } from './types.ts';
+import type { Project, Taxonomy } from './types.ts';
 
 // Presentation order for the two card rows on /tags. The card helper keeps the
 // order stable even when a search query hides some items.
@@ -24,6 +25,8 @@ export interface DirectoryCard {
   label: string;
   count: number;
   param: string;
+  /** Up to two real project names, most stars first. */
+  projects: string[];
 }
 
 export interface DirectoryChip {
@@ -49,6 +52,7 @@ function orderedCards(
   groups: ReturnType<typeof buildFacetView>,
   groupId: string,
   order: readonly string[],
+  projectNames: Record<string, string[]>,
 ): DirectoryCard[] {
   const group = groups.find((candidate) => candidate.group.id === groupId);
   if (!group) return [];
@@ -61,8 +65,38 @@ function orderedCards(
       label: node.node.label,
       count: node.count,
       param: group.group.param,
+      projects: projectNames[`${groupId}:${node.node.id}`] ?? [],
     }];
   });
+}
+
+/**
+ * Pick up to two real project names per category/platform card, ordered by
+ * stars descending. Projects without a star count come after starred ones.
+ */
+export function topProjectNamesByFacet(
+  projects: Project[],
+  taxonomy: Taxonomy,
+  limit = 2,
+): Record<string, string[]> {
+  const names: Record<string, string[]> = {};
+
+  for (const group of taxonomy.groups) {
+    if (group.id !== 'category' && group.id !== 'platform') continue;
+    for (const node of group.nodes) {
+      names[`${group.id}:${node.id}`] = projects
+        .filter((project) => projectMatchesNode(project, node))
+        .sort(
+          (a, b) =>
+            (b.stats?.stars ?? -1) - (a.stats?.stars ?? -1) ||
+            a.name.localeCompare(b.name, 'fa'),
+        )
+        .slice(0, limit)
+        .map((project) => project.name);
+    }
+  }
+
+  return names;
 }
 
 /** Flatten non-empty nodes; the three chip groups have no visible hierarchy. */
@@ -83,6 +117,7 @@ export function buildTagsDirectory(
   taxonomy: Taxonomy,
   counts: Record<string, Record<string, number>>,
   query = '',
+  projectNames: Record<string, string[]> = {},
 ): TagsDirectory {
   const groups = buildFacetView(taxonomy, counts, query);
 
@@ -100,8 +135,8 @@ export function buildTagsDirectory(
   });
 
   return {
-    categories: orderedCards(groups, 'category', CATEGORY_ORDER),
-    platforms: orderedCards(groups, 'platform', PLATFORM_ORDER),
+    categories: orderedCards(groups, 'category', CATEGORY_ORDER, projectNames),
+    platforms: orderedCards(groups, 'platform', PLATFORM_ORDER, projectNames),
     more,
   };
 }

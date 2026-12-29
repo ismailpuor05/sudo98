@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTagsDirectory } from '../src/lib/tags-directory.ts';
-import type { Taxonomy } from '../src/lib/types.ts';
+import { buildTagsDirectory, topProjectNamesByFacet } from '../src/lib/tags-directory.ts';
+import type { Project, Taxonomy } from '../src/lib/types.ts';
 
 const taxonomy: Taxonomy = {
   groups: [
@@ -95,4 +95,18 @@ test('hides empty chips and groups, and filters labels with Persian normalizatio
   }]);
   assert.equal(chipQuery.categories.length, 0);
   assert.equal(chipQuery.platforms.length, 0);
+});
+
+test('picks two real project names per card, most stars first', () => {
+  const projects = [
+    { name: 'Beta', category: 'dev-tools', platforms: ['linux'], stats: { stars: 5 } },
+    { name: 'Alpha', category: 'dev-tools', platforms: ['windows'], stats: { stars: 10 } },
+    { name: 'Gamma', category: 'dev-tools', platforms: ['linux'], stats: null },
+  ] as unknown as Project[];
+
+  const names = topProjectNamesByFacet(projects, taxonomy);
+  assert.deepEqual(names['category:dev-tools'], ['Alpha', 'Beta']);
+  assert.deepEqual(names['category:games'], []);
+  assert.deepEqual(names['platform:linux'], ['Beta', 'Gamma']);
+  assert.deepEqual(names['platform:windows'], ['Alpha']);
 });
