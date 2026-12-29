@@ -1,5 +1,5 @@
-import { projectMatchesNode } from './facets';
-import { normalizeSearchText } from './url-state';
+import { projectMatchesNode } from './facets.ts';
+import { normalizeSearchText } from './url-state.ts';
 import type { Project, Taxonomy, TaxonomyGroup, TaxonomyNode } from './types';
 
 export type SortKey = 'updated' | 'stars' | 'name';

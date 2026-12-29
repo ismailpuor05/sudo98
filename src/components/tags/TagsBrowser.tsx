@@ -1,14 +1,25 @@
 import { useMemo, useState } from 'preact/hooks';
-import { Search, X } from 'lucide-preact';
-import HighlightedLabel from '../explorer/HighlightedLabel';
 import {
-  buildFacetView,
-  type FacetGroupView,
-  type FacetNodeView,
-} from '../../lib/filters';
+  ChevronDown,
+  Code,
+  Gamepad2,
+  Globe,
+  GraduationCap,
+  Languages,
+  Laptop,
+  LayoutGrid,
+  Library,
+  Search,
+  ShieldCheck,
+  Terminal,
+  X,
+} from 'lucide-preact';
+import { siAndroid, siApple, siLinux, type SimpleIcon } from 'simple-icons';
+import FacetCardRow, { type FacetCard } from './FacetCardRow';
+import { buildTagsDirectory } from '../../lib/tags-directory';
 import { buildTagHref } from '../../lib/url-state';
 import { formatNumber } from '../../lib/format';
-import type { Taxonomy, TaxonomyGroup } from '../../lib/types';
+import type { Taxonomy } from '../../lib/types';
 
 interface Props {
   taxonomy: Taxonomy;
@@ -16,87 +27,100 @@ interface Props {
   totalProjects: number;
 }
 
+const categoryIcons: Record<string, typeof Code> = {
+  'dev-tools': Code,
+  terminal: Terminal,
+  libraries: Library,
+  farsi: Languages,
+  'network-security': ShieldCheck,
+  apps: LayoutGrid,
+  games: Gamepad2,
+  'learning-data': GraduationCap,
+};
+
+// Full class strings keep Tailwind's scanner happy; colors live in global.css.
+const categoryTones: Record<string, string> = {
+  'dev-tools': 'bg-tone-dev-tools-soft text-tone-dev-tools',
+  terminal: 'bg-tone-terminal-soft text-tone-terminal',
+  libraries: 'bg-tone-libraries-soft text-tone-libraries',
+  farsi: 'bg-tone-farsi-soft text-tone-farsi',
+  'network-security': 'bg-tone-network-security-soft text-tone-network-security',
+  apps: 'bg-tone-apps-soft text-tone-apps',
+  games: 'bg-tone-games-soft text-tone-games',
+  'learning-data': 'bg-tone-learning-data-soft text-tone-learning-data',
+};
+
+const platformTone = 'bg-accent-soft text-accent-text';
+
 function isLatinLabel(text: string): boolean {
   return /^[\x20-\x7E]+$/.test(text);
 }
 
-function countNodes(groups: FacetGroupView[]): number {
-  function count(nodes: FacetNodeView[]): number {
-    return nodes.reduce((sum, node) => sum + 1 + count(node.children), 0);
-  }
-  return groups.reduce((sum, group) => sum + count(group.nodes), 0);
-}
-
-/** Directory page hides empty facets (zero-count rows and empty groups). */
-function withoutZeroCounts(groups: FacetGroupView[]): FacetGroupView[] {
-  function prune(nodes: FacetNodeView[]): FacetNodeView[] {
-    return nodes
-      .filter((node) => node.count > 0)
-      .map((node) => ({ ...node, children: prune(node.children) }));
-  }
-
-  return groups
-    .map((group) => ({ ...group, nodes: prune(group.nodes) }))
-    .filter((group) => group.nodes.length > 0);
-}
-
-function TagNode({
-  group,
-  node,
-  query,
-}: {
-  group: TaxonomyGroup;
-  node: FacetNodeView;
-  query: string;
-}) {
-  const href = buildTagHref(group.param, node.node.id);
-  const latin = isLatinLabel(node.node.label);
-
+function BrandGlyph({ icon }: { icon: SimpleIcon }) {
   return (
-    <div class="flex flex-col">
-      {/* Real anchor to the home explorer with the matching URL param. */}
-      <a
-        href={href}
-        class="flex h-9 items-center justify-between gap-3 rounded-md px-2.5 text-sm text-fg transition-colors hover:bg-surface-hover hover:text-fg"
-        title={node.node.label}
-      >
-        <span class="min-w-0 flex-1 truncate text-start">
-          <span class={latin ? 'font-mono text-xs' : ''} dir={latin ? 'ltr' : 'auto'}>
-            <HighlightedLabel text={node.node.label} query={query} />
-          </span>
-        </span>
-        <span class="w-10 shrink-0 text-end font-mono text-xs text-fg-muted" dir="ltr">
-          {formatNumber(node.count)}
-        </span>
-      </a>
-
-      {node.children.length > 0 && (
-        <div class="ms-4 flex flex-col border-s border-border ps-3">
-          {node.children.map((child) => (
-            <TagNode key={child.node.id} group={group} node={child} query={query} />
-          ))}
-        </div>
-      )}
-    </div>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width={18}
+      height={18}
+      fill="currentColor"
+      aria-hidden="true"
+      class="shrink-0"
+    >
+      <path d={icon.path} />
+    </svg>
   );
+}
+
+function PlatformGlyph({ id }: { id: string }) {
+  if (id === 'linux') return <BrandGlyph icon={siLinux} />;
+  if (id === 'macos' || id === 'ios') return <BrandGlyph icon={siApple} />;
+  if (id === 'android') return <BrandGlyph icon={siAndroid} />;
+  const Icon = id === 'windows' ? Laptop : Globe;
+  return <Icon size={18} strokeWidth={1.75} aria-hidden="true" />;
 }
 
 /**
- * Client island for /tags: LTR directory with one compact search input,
- * grouped sections and real tag anchors. Names sit on the left, counts on the
- * right, Persian labels use dir="auto", and zero-count rows stay hidden.
- * Filtering uses the shared Persian normalization; links are BASE_URL-aware.
+ * Client island for /tags: search plus two horizontal card rows («کاربرد» and
+ * «سیستم») and a collapsed «بیشتر» section of compact filter chips. Every item
+ * links to the home explorer with its matching facet param.
  */
 export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) {
   const [query, setQuery] = useState('');
-  const groups = useMemo(
-    () => withoutZeroCounts(buildFacetView(taxonomy, counts, query)),
+  const [moreOpen, setMoreOpen] = useState(false);
+  const hasQuery = query.trim().length > 0;
+
+  const directory = useMemo(
+    () => buildTagsDirectory(taxonomy, counts, query),
     [taxonomy, counts, query],
   );
-  const visibleTags = useMemo(() => countNodes(groups), [groups]);
+
+  const categoryCards: FacetCard[] = directory.categories.map((item) => {
+    const Icon = categoryIcons[item.id] ?? Code;
+    return {
+      id: item.id,
+      label: item.label,
+      count: item.count,
+      href: buildTagHref(item.param, item.id),
+      toneClass: categoryTones[item.id] ?? 'bg-accent-soft text-accent-text',
+      icon: <Icon size={18} strokeWidth={1.75} aria-hidden="true" />,
+    };
+  });
+
+  const platformCards: FacetCard[] = directory.platforms.map((item) => ({
+    id: item.id,
+    label: item.label,
+    count: item.count,
+    href: buildTagHref(item.param, item.id),
+    toneClass: platformTone,
+    icon: <PlatformGlyph id={item.id} />,
+  }));
+
+  const hasResults =
+    categoryCards.length > 0 || platformCards.length > 0 || directory.more.length > 0;
 
   return (
-    <div dir="ltr" class="flex flex-col gap-4">
+    <div dir="ltr" class="flex flex-col gap-5">
       <div class="relative flex max-w-md items-center">
         <span class="pointer-events-none absolute start-3 flex items-center text-fg-muted">
           <Search size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -124,39 +148,76 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
       </div>
 
       <div class="flex items-center justify-between gap-2 border-b border-border pb-2 text-xs text-fg-muted">
-        <span dir="auto">{formatNumber(visibleTags)} دسته</span>
+        <span dir="auto">
+          {hasQuery ? 'نتیجه جست‌وجو' : 'دسته‌ها، سیستم‌ها و برچسب‌ها'}
+        </span>
         <span dir="auto">از {formatNumber(totalProjects)} پروژه</span>
       </div>
 
-      {groups.length === 0 ? (
-        <p
-          class="border-y border-border py-8 text-center text-sm text-fg-muted"
-          dir="auto"
-        >
+      {!hasResults ? (
+        <p class="border-y border-border py-8 text-center text-sm text-fg-muted" dir="auto">
           دسته‌ای با این عبارت پیدا نشد.
         </p>
       ) : (
-        <div class="flex flex-col">
-          {groups.map((group) => (
-            <section
-              key={group.group.id}
-              class="flex flex-col gap-1 border-b border-border py-4 first:pt-0 last:border-b-0 last:pb-0"
+        <div class="flex flex-col gap-5">
+          {categoryCards.length > 0 && <FacetCardRow title="کاربرد" cards={categoryCards} />}
+          {platformCards.length > 0 && <FacetCardRow title="سیستم" cards={platformCards} />}
+
+          {directory.more.length > 0 && (
+            <details
+              class="group border-t border-border pt-3"
+              open={hasQuery || moreOpen}
+              onToggle={(event) => {
+                if (!hasQuery) setMoreOpen((event.currentTarget as HTMLDetailsElement).open);
+              }}
             >
-              <h2 class="px-2.5 pb-0.5 text-sm font-bold text-fg">
-                <span dir="auto">{group.group.label}</span>
-              </h2>
-              <div class="flex flex-col">
-                {group.nodes.map((node) => (
-                  <TagNode
-                    key={node.node.id}
-                    group={group.group}
-                    node={node}
-                    query={query}
-                  />
+              <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md py-1 text-sm font-bold text-fg hover:text-accent-text">
+                <ChevronDown
+                  size={16}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  class="transition-transform group-open:rotate-180"
+                />
+                <span dir="auto">بیشتر</span>
+                <span class="text-xs font-normal text-fg-muted" dir="auto">
+                  تگ‌ها، پکیج‌منیجرها و مجوزها
+                </span>
+              </summary>
+
+              <div class="flex flex-col gap-4 pb-1 pt-3">
+                {directory.more.map((group) => (
+                  <section key={group.id} class="flex flex-col gap-2" aria-label={group.label}>
+                    <h2 class="text-xs font-bold text-fg-muted" dir="auto">
+                      {group.label}
+                    </h2>
+                    <div class="flex flex-wrap gap-1.5">
+                      {group.chips.map((chip) => {
+                        const latin = isLatinLabel(chip.label);
+                        return (
+                          <a
+                            key={chip.id}
+                            href={buildTagHref(group.param, chip.id)}
+                            title={chip.label}
+                            class="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-fg transition-colors hover:border-border-strong hover:bg-surface-2"
+                          >
+                            <span
+                              class={`truncate ${latin ? 'font-mono' : ''}`}
+                              dir={latin ? 'ltr' : 'auto'}
+                            >
+                              {chip.label}
+                            </span>
+                            <span class="shrink-0 font-mono text-fg-muted" dir="ltr">
+                              {formatNumber(chip.count)}
+                            </span>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </section>
                 ))}
               </div>
-            </section>
-          ))}
+            </details>
+          )}
         </div>
       )}
     </div>

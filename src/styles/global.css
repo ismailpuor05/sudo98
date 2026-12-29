@@ -71,6 +71,16 @@
   /* Icon-only links row in the project About panel. */
   --about-link-fg: var(--fg);
 
+  /* Calm category tones for the /tags directory cards. */
+  --tone-dev-tools: #3b5b92;
+  --tone-terminal: #3f6b63;
+  --tone-libraries: #66538f;
+  --tone-farsi: #9a4f5c;
+  --tone-network-security: #356b7d;
+  --tone-apps: #5b6b3f;
+  --tone-games: #865d32;
+  --tone-learning-data: #4d5a9a;
+
   /* Semantic hooks used by the dark-theme accent refinements. Light and
      named presets keep their original accent behaviour through these
      variables; default dark overrides them below. */
@@ -147,6 +157,16 @@
   --star-gold: #f4c95d;
   --star-gold-glow: rgb(244 201 93 / 0.35);
   --about-link-fg: #ffffff;
+
+  /* Lighter category tones keep the same calm hues readable on dark surfaces. */
+  --tone-dev-tools: #9db8e8;
+  --tone-terminal: #94c7bc;
+  --tone-libraries: #bdaee6;
+  --tone-farsi: #e2a0aa;
+  --tone-network-security: #8cc6d8;
+  --tone-apps: #b3c68c;
+  --tone-games: #d8b183;
+  --tone-learning-data: #a7b1e6;
 }
 
 /* ── ۳) تم‌های انتخابی کاربر (Catppuccin, One Dark, GitHub, VS Code Modern) ── */
@@ -272,6 +292,23 @@
 
   --color-star-gold: var(--star-gold);
   --color-about-link: var(--about-link-fg);
+
+  --color-tone-dev-tools: var(--tone-dev-tools);
+  --color-tone-dev-tools-soft: color-mix(in srgb, var(--tone-dev-tools) 16%, transparent);
+  --color-tone-terminal: var(--tone-terminal);
+  --color-tone-terminal-soft: color-mix(in srgb, var(--tone-terminal) 16%, transparent);
+  --color-tone-libraries: var(--tone-libraries);
+  --color-tone-libraries-soft: color-mix(in srgb, var(--tone-libraries) 16%, transparent);
+  --color-tone-farsi: var(--tone-farsi);
+  --color-tone-farsi-soft: color-mix(in srgb, var(--tone-farsi) 16%, transparent);
+  --color-tone-network-security: var(--tone-network-security);
+  --color-tone-network-security-soft: color-mix(in srgb, var(--tone-network-security) 16%, transparent);
+  --color-tone-apps: var(--tone-apps);
+  --color-tone-apps-soft: color-mix(in srgb, var(--tone-apps) 16%, transparent);
+  --color-tone-games: var(--tone-games);
+  --color-tone-games-soft: color-mix(in srgb, var(--tone-games) 16%, transparent);
+  --color-tone-learning-data: var(--tone-learning-data);
+  --color-tone-learning-data-soft: color-mix(in srgb, var(--tone-learning-data) 16%, transparent);
 }
 
 /* ── ۵) پایه ── */
@@ -329,6 +366,13 @@
     scrollbar-width: none;
   }
   .filter-rail::-webkit-scrollbar {
+    display: none;
+  }
+  /* Horizontal card rows on /tags: swipe on touch, arrows on desktop. */
+  .card-row {
+    scrollbar-width: none;
+  }
+  .card-row::-webkit-scrollbar {
     display: none;
   }
   /* Sanitized long-description Markdown on project pages. */
