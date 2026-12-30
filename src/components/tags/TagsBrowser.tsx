@@ -210,12 +210,12 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                   class="flex min-w-0 flex-col gap-2"
                   aria-labelledby={headingId}
                 >
-                  <h2 id={headingId} class="text-start text-xs font-bold text-fg-muted">
+                  <h2 id={headingId} class="text-start text-sm font-bold text-fg-muted">
                     <span dir="auto">{section.label}</span>
                   </h2>
 
                   {section.id === 'topics' ? (
-                    <div class="flex min-w-0 flex-col gap-3">
+                    <div class="flex min-w-0 flex-col gap-4">
                       {section.groups.map((group) => {
                         const groupHeadingId = `tags-topic-group-${group.id}`;
                         return (
@@ -226,7 +226,7 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                           >
                             <h3
                               id={groupHeadingId}
-                              class="text-start text-xs font-bold text-fg-muted"
+                              class="text-start text-xs font-normal text-fg-muted"
                             >
                               <span dir="auto">{group.label}</span>
                             </h3>

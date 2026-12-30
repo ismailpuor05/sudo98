@@ -270,6 +270,7 @@ test('groups Topics in the fixed Persian order, hides empty groups, and falls ba
   );
   assert.equal(topicGroupFor('rust'), 'development');
   assert.equal(topicGroupFor('security'), 'network-security');
+  assert.equal(topicGroupFor('monitoring'), 'network-security');
   assert.equal(topicGroupFor('nlp'), 'text-ai');
   assert.equal(topicGroupFor('calendar'), 'daily-life');
   assert.equal(topicGroupFor('not-mapped-yet'), 'other');

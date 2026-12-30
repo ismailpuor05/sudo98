@@ -27,6 +27,7 @@ export const TOPIC_TAG_GROUPS: Readonly<Record<string, TopicGroupId>> = {
   'ui-components': 'development',
 
   // شبکه و امنیت
+  monitoring: 'network-security',
   networking: 'network-security',
   privacy: 'network-security',
   security: 'network-security',
@@ -51,9 +52,6 @@ export const TOPIC_TAG_GROUPS: Readonly<Record<string, TopicGroupId>> = {
   power: 'daily-life',
   productivity: 'daily-life',
   telegram: 'daily-life',
-
-  // سایر
-  monitoring: 'other',
 };
 
 export function topicGroupFor(tagId: string): TopicGroupId {
