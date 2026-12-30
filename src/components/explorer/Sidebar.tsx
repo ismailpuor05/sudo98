@@ -73,7 +73,6 @@ interface Props {
   onClose: () => void;
   homeHref: string;
   roadmapHref: string;
-  sponsorsHref: string;
   submitHref: string;
   repoHref: string | null;
   contributingHref: string | null;
@@ -109,7 +108,6 @@ export default function Sidebar({
   onClose,
   homeHref,
   roadmapHref,
-  sponsorsHref,
   submitHref,
   repoHref,
   contributingHref,
@@ -361,7 +359,6 @@ export default function Sidebar({
 
       <SidebarFooter
         roadmapHref={roadmapHref}
-        sponsorsHref={sponsorsHref}
         repoHref={repoHref}
         contributingHref={contributingHref}
         items={orderedRegistry}

@@ -22,7 +22,6 @@ interface Props {
   taxonomy: Taxonomy;
   homeHref: string;
   roadmapHref: string;
-  sponsorsHref: string;
   submitHref: string;
   repoHref: string | null;
   contributingHref: string | null;
@@ -51,7 +50,6 @@ export default function WorkspaceSidebar({
   taxonomy,
   homeHref,
   roadmapHref,
-  sponsorsHref,
   submitHref,
   repoHref,
   contributingHref,
@@ -199,7 +197,6 @@ export default function WorkspaceSidebar({
         onClose={closeSidebar}
         homeHref={homeHref}
         roadmapHref={roadmapHref}
-        sponsorsHref={sponsorsHref}
         submitHref={submitHref}
         repoHref={repoHref}
         contributingHref={contributingHref}

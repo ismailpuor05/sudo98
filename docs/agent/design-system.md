@@ -7,7 +7,7 @@
 - No heavy top navbar or hero banner. Main workspace uses a collapsible, drag-resizable, left-docked sidebar + a quiet sticky top search/toolbar + main project grid/list.
 - When the sidebar is collapsed, the reopen button must appear on the same physical edge where the sidebar collapsed.
 - Top of sidebar (`sudo98` brand + collapse button) stays `dir="ltr"` so the English brand is never mirrored.
-- Sidebar footer popover contains `Roadmap`, `Sponsors`, `GitHub` (only when `PUBLIC_REPO_URL` is set), `Contributing guide`, accent `+ ثبت` CTA and the footer theme row. Do not show Settings or Keyboard shortcuts and never show "coming soon" placeholders.
+- Sidebar footer popover contains `Roadmap`, `GitHub` (only when `PUBLIC_REPO_URL` is set), `Contributing guide`, accent `+ ثبت` CTA and the footer theme row. Do not show Settings or Keyboard shortcuts and never show "coming soon" placeholders.
 - Themes are defined in `global.css` through `data-theme-preset` (`claude`, `catppuccin`, `onedark`, `github`, `vscode`) + `.dark` class on `<html>`. The current UI only toggles `.dark` via `ThemeToggle`; no preset picker exists. Never put hex colours in `.astro` or `.tsx` files.
 
 ## Colours and tokens

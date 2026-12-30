@@ -195,12 +195,6 @@ export interface Collection extends CollectionDefinition {
 /** Compact collection shape serialized to the shared sidebar islands. */
 export type CollectionLink = Pick<Collection, 'id' | 'title' | 'icon'>;
 
-export interface Sponsor {
-  name: string;
-  url: string;
-  note?: string;
-}
-
 export const roadmapStatusValues = ['done', 'doing', 'next'] as const;
 export type RoadmapStatus = (typeof roadmapStatusValues)[number];
 
@@ -222,5 +216,4 @@ export interface Catalog {
   collections: Collection[];
   /** Every authored collection, including empty ones, for sidebar customization. */
   collectionDefinitions: CollectionDefinition[];
-  sponsors: Sponsor[];
 }

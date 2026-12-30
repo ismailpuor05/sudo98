@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronRight,
   Ellipsis,
-  HeartHandshake,
   Milestone,
   SlidersHorizontal,
 } from 'lucide-preact';
@@ -16,7 +15,6 @@ import type { SidebarItemDefinition } from '../../../lib/sidebar-items';
 
 interface Props {
   roadmapHref: string;
-  sponsorsHref: string;
   repoHref: string | null;
   contributingHref: string | null;
   items: readonly SidebarItemDefinition[];
@@ -45,7 +43,6 @@ interface FloatingPosition {
  */
 export default function SidebarFooter({
   roadmapHref,
-  sponsorsHref,
   repoHref,
   contributingHref,
   items,
@@ -272,17 +269,6 @@ export default function SidebarFooter({
             <span class="flex items-center gap-2">
               <Milestone size={20} strokeWidth={1.75} class={menuIconClass} aria-hidden="true" />
               <span dir="auto">نقشه راه</span>
-            </span>
-          </a>
-          <a role="menuitem" href={sponsorsHref} class={menuRowClass}>
-            <span class="flex items-center gap-2">
-              <HeartHandshake
-                size={20}
-                strokeWidth={1.75}
-                class={menuIconClass}
-                aria-hidden="true"
-              />
-              <span dir="auto">حامیان</span>
             </span>
           </a>
           {repoHref && (

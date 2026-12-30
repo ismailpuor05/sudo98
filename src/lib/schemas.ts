@@ -243,20 +243,6 @@ export const collectionsFileSchema = z
     }
   });
 
-// ── Sponsors ────────────────────────────────────────────────────────────────
-
-export const sponsorFileSchema = z.object({
-  sponsors: z
-    .array(
-      z.object({
-        name: z.string().min(1),
-        url: z.url(),
-        note: z.string().min(1).optional(),
-      }),
-    )
-    .default([]),
-});
-
 // ── Roadmap ─────────────────────────────────────────────────────────────────
 
 export const roadmapFileSchema = z.object({

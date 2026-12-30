@@ -3,12 +3,10 @@ import { load } from 'js-yaml';
 import collectionsRaw from '../data/collections.yml?raw';
 import roadmapRaw from '../data/roadmap.yml?raw';
 import statsRaw from '../data/stats.json';
-import sponsorsRaw from '../data/sponsors.yml?raw';
 import taxonomyRaw from '../data/taxonomy.yml?raw';
 import {
   collectionsFileSchema,
   roadmapFileSchema,
-  sponsorFileSchema,
   statsFileSchema,
   taxonomyFileSchema,
 } from './schemas';
@@ -22,7 +20,6 @@ import type {
   Project,
   ProjectData,
   RoadmapItem,
-  Sponsor,
   Taxonomy,
   TaxonomyGroup,
   TaxonomyNode,
@@ -146,7 +143,7 @@ function descriptionSlug(path: string): string {
 
 /**
  * The only module that reads project YAML, sidecar Markdown, taxonomy,
- * sponsors and stats. Returns typed JSON that can later be served by a Rust
+ * roadmap and stats. Returns typed JSON that can later be served by a Rust
  * API unchanged.
  */
 export async function getCatalog(): Promise<Catalog> {
@@ -156,7 +153,6 @@ export async function getCatalog(): Promise<Catalog> {
   const collectionsFile = collectionsFileSchema.parse(
     parseYaml(collectionsRaw, 'src/data/collections.yml'),
   );
-  const sponsorsFile = sponsorFileSchema.parse(parseYaml(sponsorsRaw, 'src/data/sponsors.yml'));
   const stats = statsFileSchema.parse(statsRaw);
 
   const projectSlugs = new Set(entries.map((entry) => entry.id));
@@ -196,7 +192,6 @@ export async function getCatalog(): Promise<Catalog> {
     taxonomy,
     collections,
     collectionDefinitions: collectionsFile.collections,
-    sponsors: sponsorsFile.sponsors,
   };
 }
 
@@ -204,10 +199,4 @@ export async function getCatalog(): Promise<Catalog> {
 export function getRoadmap(): RoadmapItem[] {
   const file = roadmapFileSchema.parse(parseYaml(roadmapRaw, 'src/data/roadmap.yml'));
   return file.items;
-}
-
-/** Sponsors for /sponsors, read from src/data/sponsors.yml. */
-export function getSponsors(): Sponsor[] {
-  const file = sponsorFileSchema.parse(parseYaml(sponsorsRaw, 'src/data/sponsors.yml'));
-  return file.sponsors;
 }

@@ -5,7 +5,6 @@ import LazyCommandPalette from './LazyCommandPalette';
 import ProjectCard from './ProjectCard';
 import ProjectListRow from './ProjectListRow';
 import EmptyState from './EmptyState';
-import SponsorStrip from './SponsorStrip';
 import { createProjectSearch, searchProjectSlugs, type SearchScope } from '../../lib/search';
 import {
   buildFacetView,
@@ -38,17 +37,15 @@ import { taxonomyGroupLabels } from '../../lib/facets';
 import { formatNumber } from '../../lib/format';
 import type { PaletteTab } from '../../lib/palette';
 import type { PrimaryNavId } from './sidebar/SidebarItems';
-import type { Collection, CollectionLink, Project, Sponsor, Taxonomy } from '../../lib/types';
+import type { Collection, CollectionLink, Project, Taxonomy } from '../../lib/types';
 
 interface Props {
   projects: Project[];
   taxonomy: Taxonomy;
   collections: Collection[];
   allCollections: CollectionLink[];
-  sponsors: Sponsor[];
   homeHref: string;
   roadmapHref: string;
-  sponsorsHref: string;
   submitHref: string;
   repoHref: string | null;
   contributingHref: string | null;
@@ -81,10 +78,8 @@ export default function Explorer({
   taxonomy,
   collections,
   allCollections,
-  sponsors,
   homeHref,
   roadmapHref,
-  sponsorsHref,
   submitHref,
   repoHref,
   contributingHref,
@@ -576,7 +571,6 @@ export default function Explorer({
         onClose={closeSidebar}
         homeHref={homeHref}
         roadmapHref={roadmapHref}
-        sponsorsHref={sponsorsHref}
         submitHref={submitHref}
         repoHref={repoHref}
         contributingHref={contributingHref}
@@ -637,8 +631,6 @@ export default function Explorer({
           ) : (
             <EmptyState onReset={clearFilters} />
           )}
-
-          <SponsorStrip sponsors={sponsors} />
         </div>
 
         {/* Floating count stays inside the RTL main, so start-4 is physical right. */}

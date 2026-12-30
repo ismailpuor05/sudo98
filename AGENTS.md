@@ -13,7 +13,7 @@ sudo98 is a static, RTL, Persian-first catalog of verified Iranian open-source p
 ## Where things are
 
 - `src/content/projects/<slug>.yml` + optional sidecar `<slug>.md` — project data and long descriptions
-- `src/data/taxonomy.yml` — facets; `collections.yml` — curated collections; `roadmap.yml` / `sponsors.yml` — pages; `stats.json` — auto-fetched GitHub metadata
+- `src/data/taxonomy.yml` — facets; `collections.yml` — curated collections; `roadmap.yml` — roadmap page; `stats.json` — auto-fetched GitHub metadata
 - `src/lib/data-provider.ts` — the only module reading/rendering project content (future API boundary)
 - `src/lib/schemas.ts` / `types.ts` — validation and shared shapes
 - `src/lib/` — search, filters, URL state, markdown, links, project detail, submit helpers
@@ -22,7 +22,7 @@ sudo98 is a static, RTL, Persian-first catalog of verified Iranian open-source p
 - `src/components/submit/` — `/submit` tabs and builder
 - `src/components/tags/` — `/tags` directory
 - `src/components/shell/` + `src/layouts/` — shared workspace layout/sidebar wiring
-- `src/pages/` — routes (`index`, `p/[slug]`, `tags`, `submit`, `sponsors`, `roadmap`, `404`, `data/catalog.json.ts`)
+- `src/pages/` — routes (`index`, `p/[slug]`, `tags`, `submit`, `roadmap`, `404`, `data/catalog.json.ts`)
 - `scripts/check-design.sh`, `scripts/sync-stats.mjs`, `.github/workflows/` — checks, stats sync, CI/deploy
 - `tests/` — `node --test` unit tests
 - `docs/CLEANUP.md` — cleanup audit/status; `docs/project-template.yml`, `docs/project-descriptions.md`, `docs/projects-inbox.md`, `docs/seed-candidates.md` — submission/content sources

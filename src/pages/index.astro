@@ -12,7 +12,6 @@ const catalog = await getCatalog();
 const footerProps = {
   homeHref: withBase(''),
   roadmapHref: withBase('roadmap'),
-  sponsorsHref: withBase('sponsors'),
   submitHref: withBase('submit'),
   repoHref: repoUrl,
   contributingHref: repoLink('blob/HEAD/CONTRIBUTING.md'),
@@ -30,7 +29,6 @@ const description =
     taxonomy={catalog.taxonomy}
     collections={catalog.collections}
     allCollections={catalog.collectionDefinitions.map(({ id, title, icon }) => ({ id, title, icon }))}
-    sponsors={catalog.sponsors}
     {...footerProps}
   />
 </BaseLayout>

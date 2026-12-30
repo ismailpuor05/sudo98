@@ -3,35 +3,34 @@
 # help_wanted: optional true when contributions are welcome
 # issue: optional full URL to a GitHub issue for this item
 items:
-  - title: محتوای اولیه و قرارداد داده‌ها
+  - title: سایت و جستجوی فارسی
     status: done
-    description: طرح محتوا، دسته‌بندی سلسله‌مراتبی، پروژه‌های اولیه و لایهٔ دادهٔ ایستا.
     help_wanted: false
 
-  - title: کاتالوگ وب (فاز ۱)
-    status: doing
-    description: رابط کاربری RTL، جست‌وجوی فوری، فیلترهای چندهزینه‌ای با شمارنده، صفحهٔ پروژه و صفحات فرعی.
-    help_wanted: true
-
-  - title: همگام‌سازی آمار گیت‌هاب
-    status: doing
-    description: اسکریپت دوره‌ای برای به‌روزرسانی stars و آخرین نسخه در stats.json بدون دست‌زدن به فایل‌های پروژه.
+  - title: دسته‌بندی و مجموعه‌ها
+    status: done
     help_wanted: false
 
-  - title: افزودن پروژه‌های تأییدشدهٔ بیشتر
+  - title: انتشار روی GitHub Pages
+    status: done
+    help_wanted: false
+
+  - title: ساده‌کردن ثبت پروژه
     status: doing
-    description: بررسی و افزودن پروژه‌های ایرانی بیشتری از فهرست کاندیداها با دادهٔ قابل‌راستی‌آزمایی.
+    help_wanted: false
+
+  - title: افزودن پروژه‌های بیشتر
+    status: doing
     help_wanted: true
 
-  - title: سایدبار نسخهٔ ۲ (Sidebar v2)
+  - title: نصب سایت روی گوشی و کامپیوتر (PWA)
     status: next
-    description: >-
-      بخش «مجموعه‌ها» بر پایهٔ src/data/collections.yml، تگ‌های سنجاق‌شده با
-      نشان «از آخرین بازدید به‌روز شده»، اخیرها و صفحهٔ /tags، و انتخاب
-      هوشمند محتوای سایدبار بدون تصادفی.
-    help_wanted: true
+    help_wanted: false
 
-  - title: نظرات، رأی‌دهی و API راست
+  - title: پروژه‌های دانشگاهی
     status: next
-    description: جایگزینی تدریجی JSON ایستا با یک API راست (Axum) بدون تغییر کامپوننت‌های رابط کاربری.
+    help_wanted: false
+
+  - title: اپ دسکتاپ و موبایل
+    status: next
     help_wanted: false

@@ -49,7 +49,7 @@ Use the project submission form on `/submit` (once the site is running) to open 
 - **`works_in_iran` is separate from `iran_link`.** Use `"yes"` only when you have evidence it is usable in Iran without a VPN or sanctions problems; otherwise `"no"` or `unknown`. Quote `"yes"` and `"no"` in YAML.
 - **Persian support** describes actual Persian-language support: `full`, `partial`, `none` or `unknown`.
 - **Install commands** must be copy-pasteable from the upstream instructions and verified in the upstream README or package registry. Mark at most one as `primary: true`, list every supported OS in `os` (`windows`, `macos`, `linux`), and use `label` for a short command comment (for example a client-only script or two dnf package variants; grouped-tab comments should be brief English). Commands sharing an explicit `tab` key are alternatives inside one terminal tab, each with its own copy button. Method tabs stay method-only and show an OS suffix only when the same manager appears in separate tabs (for example script Linux / Windows). Remote-script installs require `script_url` so the page can link to the script for review; optional `guide_label`/`guide_url` must be paired and can point to extra docs such as Docker.
-- **No ranking or sponsor fields.** Sponsors live only in `src/data/sponsors.yml` and never affect project order.
+- **No ranking fields.** Project donation links belong in `links` and never affect project order.
 - **Keep summaries factual.** One or two sentences in Persian; avoid marketing claims.
 
 ## Local checks

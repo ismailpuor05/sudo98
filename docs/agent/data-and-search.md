@@ -51,4 +51,4 @@
 
 - `docs/project-template.yml` is the submission template embedded into the `/submit` AI prompt.
 - `docs/projects-inbox.md` and `docs/project-descriptions.md` are curated source leads/descriptions; keep them.
-- `src/data/collections.yml`, `roadmap.yml` and `sponsors.yml` feed curated collections, `/roadmap` and `/sponsors`.
+- `src/data/collections.yml` and `roadmap.yml` feed curated collections and `/roadmap`.
