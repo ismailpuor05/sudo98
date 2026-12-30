@@ -5,7 +5,7 @@ license: MIT
 platforms: [linux]
 interfaces: [cli]
 category: dev-tools
-tags: [dev-tools, networking, iran]
+tags: [dev-tools, cli, networking, iran]
 alternative_to: []
 works_in_iran: "yes"
 iran_link: serves_iranians

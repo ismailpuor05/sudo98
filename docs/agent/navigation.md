@@ -57,9 +57,13 @@
 - `/tags` uses an LTR main layout like project pages (names left, counts right, Persian text `dir="auto"`), reserves enough top space on mobile for the title to clear the shared menu toggle, keeps tidy flat sections with consistent row spacing, and hides zero-count rows/groups.
 - The «کاربرد» row starts with a synthetic «برنامه‌های گرافیکی» card linking to the dynamic `gui` tag; it shows the tag count and top project names like the category cards.
 - Catalog toolbar: the active-filter rail renders only when at least one query/filter chip is active (never an empty bordered row); while present it keeps a fixed height.
-- Catalog cards: LTR card with the project name across the full top row and no badge (Iran/support/badge info stays on the project page only); long names wrap cleanly, Persian summary `dir="auto"` (RTL), and left-aligned tags, stats row and icon links.
+- Catalog cards: LTR card with the project name across the full top row; long names wrap cleanly, Persian summary `dir="auto"` (RTL), and left-aligned rows, stats row and icon links.
+- Cards, list rows and the project About panel show derived badges from `src/lib/project-badges.ts` on their own row, then the category and normal tags below in plain neutral style. No badge field is authored in project content.
+- Derived badges cover Linux, Windows, macOS, Android, Web, Terminal, Obsidian, VS Code, Browser extension, Library and Game. The five OS badges are icon-only and grouped first with a tooltip and `aria-label`; the rest keep icon + English label. Fixed order keeps Linux before Windows. Libraries and font projects hide OS badges but keep other badges.
+- Normal tags already said by a shown badge or the category are hidden. The generic `gui` tag is hidden on catalog cards only; it stays in data, filters, list rows and the project page.
+- List rows keep their compact name/summary/stars layout, then show the same badge row and neutral category/tag links. A stretched title link keeps non-link row space clickable while badge and tag links sit above it.
 - No install command box or copy button on cards: install methods come from deduped `package_managers` as small tags.
-- Every card tag (category, tags, Persian support, license, install method) is a real anchor to the matching catalog facet with hover/focus styling, active chip, removal and browser history support; tags sit above the card overlay and never trigger the project link.
+- Every card badge and tag (derived badges, category, tags, Persian support, license, install method) is a real anchor to the matching catalog facet with hover/focus styling, active chip, removal and browser history support; badges and tags sit above the card overlay and never trigger the project link.
 - The whole card opens the project through a stretched title-anchor pseudo-element; website and GitHub remain real external anchors above the overlay with no nested `<a>`.
 
 ## Keyboard shortcuts

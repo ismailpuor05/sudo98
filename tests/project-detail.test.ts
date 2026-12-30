@@ -356,6 +356,11 @@ test('buildProjectAbout keeps links, chips and known negative facts visible', ()
   );
   assert.equal(about.links[0]?.label, 'گیت‌هاب پروژه');
   assert.equal(about.links[0]?.url, 'https://github.com/example/repo');
+  assert.deepEqual(about.badges, [
+    { id: 'linux', label: 'Linux', kind: 'os', href: '/sudo98/?platform=linux' },
+    { id: 'windows', label: 'Windows', kind: 'os', href: '/sudo98/?platform=windows' },
+    { id: 'web', label: 'Web', kind: 'os', href: '/sudo98/?platform=web' },
+  ]);
   assert.equal(about.topics[0]?.href, '/sudo98/?category=dev-tools');
   assert.equal(about.topics[1]?.href, '/sudo98/?tag=persian');
   assert.equal(about.license, 'MIT');
@@ -433,6 +438,31 @@ test('buildReleasesUrl only links valid GitHub repository releases pages', () =>
   assert.equal(buildReleasesUrl('https://github.com/only-owner'), null);
   assert.equal(buildReleasesUrl('not a url'), null);
   assert.equal(buildReleasesUrl(''), null);
+});
+
+test('buildProjectAbout separates badges from deduped category and tags', () => {
+  const about = buildProjectAbout(
+    makeProject({
+      slug: 'deduped',
+      platforms: [],
+      category: 'dev-tools',
+      tags: ['dev-tools', 'cli', 'gui', 'obsidian'],
+    }),
+    aboutTaxonomy,
+    aboutLabels,
+  );
+
+  assert.deepEqual(
+    about.badges.map((badge) => [badge.id, badge.kind]),
+    [
+      ['terminal', 'other'],
+      ['obsidian', 'other'],
+    ],
+  );
+  assert.deepEqual(
+    about.topics.map((topic) => topic.label),
+    ['ابزار برنامه‌نویسی', 'gui'],
+  );
 });
 
 test('buildProjectAbout uses short iran_link tags and hides general/unknown', () => {

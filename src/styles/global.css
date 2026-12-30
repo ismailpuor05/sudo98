@@ -82,6 +82,19 @@
   --tone-games: #865d32;
   --tone-learning-data: #4d5a9a;
 
+  /* Calm derived-badge tones; soft fills are mixed in @theme inline. */
+  --badge-linux: #3f6b63;
+  --badge-windows: #3b5b92;
+  --badge-macos: #62577d;
+  --badge-android: #4c6b3a;
+  --badge-web: #356b7d;
+  --badge-terminal: #4a6270;
+  --badge-obsidian: #66538f;
+  --badge-vscode: #2f6b9a;
+  --badge-browser-extension: #7a5b2e;
+  --badge-library: #7c4f68;
+  --badge-game: #8a4f4b;
+
   /* Semantic hooks used by the dark-theme accent refinements. Light and
      named presets keep their original accent behaviour through these
      variables; default dark overrides them below. */
@@ -169,6 +182,19 @@
   --tone-apps: #b3c68c;
   --tone-games: #d8b183;
   --tone-learning-data: #a7b1e6;
+
+  /* Lighter badge text keeps the soft fills readable on dark surfaces. */
+  --badge-linux: #94c7bc;
+  --badge-windows: #9db8e8;
+  --badge-macos: #c1b4e6;
+  --badge-android: #b3c68c;
+  --badge-web: #8cc6d8;
+  --badge-terminal: #a3bfce;
+  --badge-obsidian: #bdaee6;
+  --badge-vscode: #8ec5ed;
+  --badge-browser-extension: #d8b183;
+  --badge-library: #dda8c2;
+  --badge-game: #e0a39d;
 }
 
 /* ── ۳) تم‌های انتخابی کاربر (Catppuccin, One Dark, GitHub, VS Code Modern) ── */
@@ -347,6 +373,29 @@
   --color-tone-games-soft: color-mix(in srgb, var(--tone-games) 16%, transparent);
   --color-tone-learning-data: var(--tone-learning-data);
   --color-tone-learning-data-soft: color-mix(in srgb, var(--tone-learning-data) 16%, transparent);
+
+  --color-badge-linux: var(--badge-linux);
+  --color-badge-linux-soft: color-mix(in srgb, var(--badge-linux) 16%, transparent);
+  --color-badge-windows: var(--badge-windows);
+  --color-badge-windows-soft: color-mix(in srgb, var(--badge-windows) 16%, transparent);
+  --color-badge-macos: var(--badge-macos);
+  --color-badge-macos-soft: color-mix(in srgb, var(--badge-macos) 16%, transparent);
+  --color-badge-android: var(--badge-android);
+  --color-badge-android-soft: color-mix(in srgb, var(--badge-android) 16%, transparent);
+  --color-badge-web: var(--badge-web);
+  --color-badge-web-soft: color-mix(in srgb, var(--badge-web) 16%, transparent);
+  --color-badge-terminal: var(--badge-terminal);
+  --color-badge-terminal-soft: color-mix(in srgb, var(--badge-terminal) 16%, transparent);
+  --color-badge-obsidian: var(--badge-obsidian);
+  --color-badge-obsidian-soft: color-mix(in srgb, var(--badge-obsidian) 16%, transparent);
+  --color-badge-vscode: var(--badge-vscode);
+  --color-badge-vscode-soft: color-mix(in srgb, var(--badge-vscode) 16%, transparent);
+  --color-badge-browser-extension: var(--badge-browser-extension);
+  --color-badge-browser-extension-soft: color-mix(in srgb, var(--badge-browser-extension) 16%, transparent);
+  --color-badge-library: var(--badge-library);
+  --color-badge-library-soft: color-mix(in srgb, var(--badge-library) 16%, transparent);
+  --color-badge-game: var(--badge-game);
+  --color-badge-game-soft: color-mix(in srgb, var(--badge-game) 16%, transparent);
 }
 
 /* ── ۵) پایه ── */

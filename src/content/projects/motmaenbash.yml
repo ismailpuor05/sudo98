@@ -18,7 +18,7 @@ license: Apache-2.0
 platforms: [android]
 interfaces: [gui]
 category: network-security
-tags: [security, privacy, iran, gui]
+tags: [security, privacy, iran, browser-extension, gui]
 alternative_to: []
 persian_support: full
 works_in_iran: "yes"

@@ -1,0 +1,156 @@
+// Derived project badges. This is the single source of truth for which
+// existing data produces a badge, their display order and the tags they make
+// redundant. Nothing here is stored in project YAML or the schema.
+
+export type ProjectBadgeId =
+  | 'linux'
+  | 'windows'
+  | 'macos'
+  | 'android'
+  | 'web'
+  | 'terminal'
+  | 'obsidian'
+  | 'vscode'
+  | 'browser-extension'
+  | 'library'
+  | 'game';
+
+export type ProjectBadgeKind = 'os' | 'other';
+
+export interface ProjectBadgeDefinition {
+  id: ProjectBadgeId;
+  label: string;
+  kind: ProjectBadgeKind;
+  /** Taxonomy group/node used by the badge's filter link. */
+  groupId: 'platform' | 'tags' | 'category';
+  nodeId: string;
+}
+
+export const PROJECT_BADGES: readonly ProjectBadgeDefinition[] = [
+  { id: 'linux', label: 'Linux', kind: 'os', groupId: 'platform', nodeId: 'linux' },
+  { id: 'windows', label: 'Windows', kind: 'os', groupId: 'platform', nodeId: 'windows' },
+  { id: 'macos', label: 'macOS', kind: 'os', groupId: 'platform', nodeId: 'macos' },
+  { id: 'android', label: 'Android', kind: 'os', groupId: 'platform', nodeId: 'android' },
+  { id: 'web', label: 'Web', kind: 'os', groupId: 'platform', nodeId: 'web' },
+  { id: 'terminal', label: 'Terminal', kind: 'other', groupId: 'tags', nodeId: 'cli' },
+  { id: 'obsidian', label: 'Obsidian', kind: 'other', groupId: 'tags', nodeId: 'obsidian' },
+  { id: 'vscode', label: 'VS Code', kind: 'other', groupId: 'tags', nodeId: 'vscode' },
+  {
+    id: 'browser-extension',
+    label: 'Browser extension',
+    kind: 'other',
+    groupId: 'tags',
+    nodeId: 'browser-extension',
+  },
+  { id: 'library', label: 'Library', kind: 'other', groupId: 'category', nodeId: 'libraries' },
+  { id: 'game', label: 'Game', kind: 'other', groupId: 'category', nodeId: 'games' },
+];
+
+type BadgeProject = {
+  platforms: readonly string[];
+  interfaces: readonly string[];
+  category: string;
+  tags: readonly string[];
+};
+
+/**
+ * Derive badges from existing project data, in fixed display order. OS
+ * badges are hidden for libraries and font projects; other badges are kept.
+ */
+export function deriveProjectBadges(project: BadgeProject): ProjectBadgeDefinition[] {
+  const platforms = new Set(project.platforms);
+  const tags = new Set(project.tags);
+  const hideOsBadges =
+    project.category === 'libraries' || project.interfaces.includes('font');
+
+  return PROJECT_BADGES.filter((badge) => {
+    if (badge.kind === 'os') {
+      return !hideOsBadges && platforms.has(badge.id);
+    }
+
+    switch (badge.id) {
+      case 'terminal':
+        return tags.has('cli');
+      case 'obsidian':
+        return tags.has('obsidian');
+      case 'vscode':
+        return tags.has('vscode');
+      case 'browser-extension':
+        return tags.has('browser-extension');
+      case 'library':
+        return project.category === 'libraries';
+      case 'game':
+        return project.category === 'games';
+      default:
+        return false;
+    }
+  });
+}
+
+/** Tags already stated by a badge; only applied while that badge is shown. */
+const BADGE_TAG_EQUIVALENTS: Partial<Record<string, ProjectBadgeId>> = {
+  linux: 'linux',
+  windows: 'windows',
+  macos: 'macos',
+  android: 'android',
+  web: 'web',
+  cli: 'terminal',
+  terminal: 'terminal',
+  obsidian: 'obsidian',
+  vscode: 'vscode',
+  'browser-extension': 'browser-extension',
+  library: 'library',
+  libraries: 'library',
+  game: 'game',
+  games: 'game',
+};
+
+/** Tags already stated by the category chip. */
+const CATEGORY_TAG_EQUIVALENTS: Record<string, readonly string[]> = {
+  'dev-tools': ['dev-tools'],
+  terminal: ['terminal'],
+  libraries: ['libraries', 'library'],
+  farsi: ['farsi'],
+  'network-security': ['network-security'],
+  apps: ['apps'],
+  games: ['games', 'game'],
+  'learning-data': ['learning-data'],
+};
+
+export interface VisibleTagOptions {
+  /** Catalog cards hide the generic "gui" tag while filters keep it. */
+  hideGui?: boolean;
+}
+
+/**
+ * Normal project tags that would add no new information: duplicates of a
+ * shown badge or the category chip, repeated tags, and optionally "gui".
+ * Authored order is preserved.
+ */
+export function visibleProjectTags(
+  project: Pick<BadgeProject, 'category' | 'tags'>,
+  badges: readonly Pick<ProjectBadgeDefinition, 'id'>[],
+  options: VisibleTagOptions = {},
+): string[] {
+  const shownBadges = new Set(badges.map((badge) => badge.id));
+  const categoryEquivalent = new Set(
+    CATEGORY_TAG_EQUIVALENTS[project.category] ?? [project.category],
+  );
+  const seen = new Set<string>();
+  const visible: string[] = [];
+
+  for (const tag of project.tags) {
+    if (!tag || seen.has(tag)) continue;
+    seen.add(tag);
+
+    if (options.hideGui && tag === 'gui') continue;
+    if (categoryEquivalent.has(tag)) continue;
+
+    const badgeId = BADGE_TAG_EQUIVALENTS[tag];
+    if (badgeId && shownBadges.has(badgeId)) continue;
+
+    visible.push(tag);
+  }
+
+  return visible;
+}

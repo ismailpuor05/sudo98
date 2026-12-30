@@ -6,6 +6,12 @@ import { isStoreLinkType, projectLinkLabels } from './project-links.ts';
 import { buildTagHref } from './url-state.ts';
 import { taxonomyGroupLabels } from './facets.ts';
 import {
+  deriveProjectBadges,
+  visibleProjectTags,
+  type ProjectBadgeId,
+  type ProjectBadgeKind,
+} from './project-badges.ts';
+import {
   linkTypeValues,
   platformValues,
   type Install,
@@ -221,8 +227,16 @@ export interface ProjectAboutLabels {
   alternatives: Record<string, string>;
 }
 
+export interface AboutBadge {
+  id: ProjectBadgeId;
+  label: string;
+  kind: ProjectBadgeKind;
+  href: string | null;
+}
+
 export interface ProjectAboutData {
   links: AboutLink[];
+  badges: AboutBadge[];
   topics: AboutChip[];
   platforms: AboutChip[];
   alternatives: AboutChip[];
@@ -290,9 +304,17 @@ export function buildProjectAbout(
   const stats = project.stats;
   const latestVersion = cleanText(stats?.latest_version);
   const iranLinkLabel = iranLinkShortLabels[project.iran_link];
+  const derivedBadges = deriveProjectBadges(project);
+  const visibleTags = visibleProjectTags(project, derivedBadges);
 
   return {
     links,
+    badges: derivedBadges.map((badge) => ({
+      id: badge.id,
+      label: badge.label,
+      kind: badge.kind,
+      href: resolveTagHref(taxonomy, badge.groupId, badge.nodeId, base),
+    })),
     topics: [
       ...(project.category
         ? [
@@ -304,7 +326,7 @@ export function buildProjectAbout(
             },
           ]
         : []),
-      ...project.tags.map((id) => chipFor(taxonomy, 'tags', id, labels.topics, base)),
+      ...visibleTags.map((id) => chipFor(taxonomy, 'tags', id, labels.topics, base)),
     ],
     platforms: [...project.platforms]
       .sort((a, b) => platformValues.indexOf(a) - platformValues.indexOf(b))

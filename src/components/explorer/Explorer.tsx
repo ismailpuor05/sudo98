@@ -619,6 +619,7 @@ export default function Explorer({
                   <ProjectListRow
                     key={project.slug}
                     project={project}
+                    taxonomy={taxonomy}
                     highlighted={project.slug === highlightedSlug}
                     slot={catalogSlots.get(project.slug)}
                   />

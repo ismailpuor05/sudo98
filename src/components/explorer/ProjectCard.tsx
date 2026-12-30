@@ -1,6 +1,8 @@
 import { Globe } from 'lucide-preact';
 import GithubMark from '../icons/GithubMark';
+import ProjectBadges from '../ProjectBadges';
 import StarIcon from '../StarIcon';
+import { deriveProjectBadges, visibleProjectTags } from '../../lib/project-badges';
 import { withBase } from '../../lib/url';
 import { formatJalaliDate, formatNumber } from '../../lib/format';
 import { findProjectLink, projectLinkLabels } from '../../lib/project-links';
@@ -57,6 +59,11 @@ export default function ProjectCard({
   );
 
   const categoryLabels = taxonomyGroupLabels(taxonomy, 'category');
+  const badges = deriveProjectBadges(project).map((badge) => ({
+    ...badge,
+    href: resolveTagHref(taxonomy, badge.groupId, badge.nodeId),
+  }));
+  const visibleTags = visibleProjectTags(project, badges, { hideGui: true });
   const tags = [
     ...(project.category
       ? [
@@ -70,8 +77,7 @@ export default function ProjectCard({
           },
         ]
       : []),
-    ...project.tags
-      .filter((tag) => tag.trim())
+    ...visibleTags
       .map((tag) => ({
         key: `tag:${tag}`,
         label: tag,
@@ -148,6 +154,8 @@ export default function ProjectCard({
             خلاصهٔ پروژه
           </p>
         ) : null}
+
+        <ProjectBadges badges={badges} preview={preview} />
 
         <div class="flex flex-wrap gap-1.5">
           {tags.map((tag) => {

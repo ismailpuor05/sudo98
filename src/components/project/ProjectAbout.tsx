@@ -5,6 +5,7 @@ import {
   X,
 } from 'lucide-preact';
 import GithubMark from '../icons/GithubMark';
+import ProjectBadges from '../ProjectBadges';
 import ProjectLinkIcon from '../ProjectLinkIcon';
 import StarIcon from '../StarIcon';
 import { formatJalaliDate, formatNumber } from '../../lib/format';
@@ -104,10 +105,11 @@ function AboutSections({
           </ul>
         )}
 
-        {about.topics.length > 0 && (
+        {(about.badges.length > 0 || about.topics.length > 0) && (
           <div class="flex flex-col gap-1.5">
             <h3 class="text-xs text-fg-muted">تگ‌ها</h3>
-            <ChipRow chips={about.topics} />
+            <ProjectBadges badges={about.badges} />
+            {about.topics.length > 0 && <ChipRow chips={about.topics} />}
           </div>
         )}
       </section>
