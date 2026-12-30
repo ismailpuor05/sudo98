@@ -558,6 +558,9 @@ html:not([data-recents-count="0"]) [data-reserve-recents-rows] {
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  .tags-browser .tags-generic-visual {
+    display: none;
+  }
 }
 
 /* The touch-only pin manager replaces counts with pin buttons when enabled. */

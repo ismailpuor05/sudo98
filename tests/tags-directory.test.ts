@@ -413,14 +413,23 @@ test('tags touch pin manager and two-line labels stay scoped to touch/mobile CSS
     new URL('../src/components/tags/TagsBrowser.tsx', import.meta.url),
     'utf8',
   );
+  const visual = readFileSync(
+    new URL('../src/components/TagVisual.tsx', import.meta.url),
+    'utf8',
+  );
 
   assert.ok(browser.includes('data-pin-manage={pinManage ? \'true\' : \'false\'}'));
   assert.ok(browser.includes('مدیریت پین‌ها'));
   assert.ok(browser.includes('tags-entry-pin'));
   assert.ok(browser.includes('tags-entry-count'));
   assert.ok(browser.includes('tags-entry-label'));
+  assert.ok(browser.includes('text-xs text-fg lg:text-sm'));
+  assert.ok(browser.includes('min-h-10'));
+  assert.ok(browser.includes('mobileHidden={genericIcon}'));
+  assert.ok(visual.includes('tags-generic-visual'));
 
   assert.ok(css.includes('.tags-pin-manage { display: none; }'));
+  assert.ok(css.includes('.tags-browser .tags-generic-visual'));
   assert.ok(css.includes(".tags-browser[data-pin-manage='false'] .tags-entry-pin"));
   assert.ok(css.includes(".tags-browser[data-pin-manage='true'] .tags-entry-count"));
   assert.ok(css.includes('-webkit-line-clamp: 2'));

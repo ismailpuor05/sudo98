@@ -19,6 +19,8 @@ interface Props {
   projectHeader?: boolean;
   /** LTR main column for directory-style pages such as /tags. */
   ltr?: boolean;
+  /** Slightly tighter page padding/gaps below lg (used by /tags). */
+  compactMobile?: boolean;
   /** Let the page own its full-width layout (project page with docked panel). */
   flush?: boolean;
 }
@@ -31,6 +33,7 @@ const {
   wide = false,
   projectHeader = false,
   ltr = false,
+  compactMobile = false,
   flush = false,
 } = Astro.props;
 
@@ -134,7 +137,11 @@ const sidebarProps = {
         <div
           class={`mx-auto flex w-full ${
             wide ? 'max-w-5xl' : 'max-w-4xl'
-          } flex-col gap-5 px-4 py-6 md:px-5 md:py-8`}
+          } flex-col ${
+            compactMobile
+              ? 'gap-4 px-3 py-6 lg:gap-5 lg:px-5 lg:py-8'
+              : 'gap-5 px-4 py-6 md:px-5 md:py-8'
+          }`}
         >
           <slot />
         </div>

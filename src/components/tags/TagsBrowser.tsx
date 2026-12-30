@@ -18,6 +18,7 @@ import {
   type DirectoryEntry,
 } from '../../lib/tags-directory';
 import { buildTagHref } from '../../lib/url-state';
+import { tagVisualKey } from '../../lib/tag-presentation';
 import type { Taxonomy } from '../../lib/types';
 import { TagVisual } from '../TagVisual';
 
@@ -95,7 +96,7 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
   return (
     <div
       dir="ltr"
-      class="tags-browser flex min-w-0 flex-col gap-5"
+      class="tags-browser flex min-w-0 flex-col gap-3 lg:gap-5"
       data-pin-manage={pinManage ? 'true' : 'false'}
     >
       <div class="flex max-w-md items-center gap-2">
@@ -145,21 +146,27 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
         </p>
       ) : (
         <>
-          <div class="flex items-center justify-between gap-2 border-b border-border pb-2 text-xs text-fg-muted">
+          <div class="flex items-center justify-between gap-2 border-b border-border pb-1.5 text-xs text-fg-muted lg:pb-2">
             <span dir="auto">
               {hasQuery ? 'نتیجه جست‌وجو' : 'دسته‌ها، سیستم‌ها و برچسب‌ها'}
             </span>
             <span dir="auto">از {formatNumber(totalProjects)} پروژه</span>
           </div>
 
-          <div class="flex min-w-0 flex-col gap-5">
+          <div class="flex min-w-0 flex-col gap-3 lg:gap-5">
             {directory.sections.map((section) => {
               const headingId = `tags-section-${section.id}`;
               const renderEntries = (entries: DirectoryEntry[]) => (
-                <div class="grid min-w-0 grid-cols-2 gap-1 lg:grid-cols-4">
+                <div class="grid min-w-0 grid-cols-2 gap-0.5 lg:grid-cols-4 lg:gap-1">
                   {entries.map((entry) => {
                     const latin = isLatinLabel(entry.label);
                     const pinned = pinnedKeys.has(tagKey(entry.groupId, entry.id));
+                    const genericIcon =
+                      entry.groupId === 'package-managers' ||
+                      entry.groupId === 'license' ||
+                      entry.groupId === 'language' ||
+                      (entry.groupId === 'tags' &&
+                        tagVisualKey(entry.groupId, entry.id) === 'lucide:tag');
                     return (
                       <div
                         key={`${entry.param}:${entry.id}`}
@@ -168,13 +175,17 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                         <a
                           href={buildTagHref(entry.param, entry.id)}
                           title={entry.label}
-                          class="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-start"
+                          class="flex min-h-10 min-w-0 flex-1 items-center gap-1.5 px-1.5 py-1.5 text-start lg:min-h-0 lg:gap-2 lg:px-2"
                         >
-                          <TagVisual groupId={entry.groupId} nodeId={entry.id} />
+                          <TagVisual
+                            groupId={entry.groupId}
+                            nodeId={entry.id}
+                            mobileHidden={genericIcon}
+                          />
                           <span
                             dir="ltr"
                             title={entry.label}
-                            class="tags-entry-label min-w-0 flex-1 text-start text-sm text-fg"
+                            class="tags-entry-label min-w-0 flex-1 text-start text-xs text-fg lg:text-sm"
                           >
                             <bdi
                               dir={latin ? 'ltr' : 'auto'}
@@ -217,7 +228,7 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
               return (
                 <section
                   key={section.id}
-                  class="flex min-w-0 flex-col gap-2 border-t border-border pt-5 first:border-t-0 first:pt-0"
+                  class="flex min-w-0 flex-col gap-1.5 border-t border-border pt-3 first:border-t-0 first:pt-0 lg:gap-2 lg:pt-5"
                   aria-labelledby={headingId}
                 >
                   <h2 id={headingId} class="text-start text-base font-bold text-fg">
@@ -225,13 +236,13 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                   </h2>
 
                   {section.id === 'topics' ? (
-                    <div class="ms-2 flex min-w-0 flex-col gap-4 border-s border-border ps-3">
+                    <div class="ms-2 flex min-w-0 flex-col gap-2.5 border-s border-border ps-2 lg:gap-4 lg:ps-3">
                       {section.groups.map((group) => {
                         const groupHeadingId = `tags-topic-group-${group.id}`;
                         return (
                           <section
                             key={group.id}
-                            class="flex min-w-0 flex-col gap-2"
+                            class="flex min-w-0 flex-col gap-1.5 lg:gap-2"
                             aria-labelledby={groupHeadingId}
                           >
                             <h3

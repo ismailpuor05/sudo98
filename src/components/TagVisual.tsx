@@ -52,8 +52,17 @@ const lucideVisuals: Record<
 };
 
 /** Directory/sidebar tag glyph, using the shared semantic tone tokens. */
-export function TagVisual({ groupId, nodeId }: { groupId: string; nodeId: string }) {
+export function TagVisual({
+  groupId,
+  nodeId,
+  mobileHidden = false,
+}: {
+  groupId: string;
+  nodeId: string;
+  mobileHidden?: boolean;
+}) {
   const key = tagVisualKey(groupId, nodeId);
+  const hiddenClass = mobileHidden ? ' tags-generic-visual' : '';
 
   if (key.startsWith('badge:')) {
     const id = key.slice('badge:'.length) as BadgeIconKey;
@@ -64,7 +73,7 @@ export function TagVisual({ groupId, nodeId }: { groupId: string; nodeId: string
     return (
       <span
         aria-hidden="true"
-        class={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm ${box}`}
+        class={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm ${box}${hiddenClass}`}
       >
         <ProjectBadgeIcon id={id} size={14} />
       </span>
@@ -75,7 +84,7 @@ export function TagVisual({ groupId, nodeId }: { groupId: string; nodeId: string
   return (
     <span
       aria-hidden="true"
-      class={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm ${visual.box}`}
+      class={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm ${visual.box}${hiddenClass}`}
     >
       <visual.Icon size={14} strokeWidth={1.75} aria-hidden="true" />
     </span>
