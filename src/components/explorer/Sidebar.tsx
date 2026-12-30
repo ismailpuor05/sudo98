@@ -72,7 +72,6 @@ interface Props {
   presetHrefs?: Partial<Record<PrimaryNavId, string>>;
   onClose: () => void;
   homeHref: string;
-  roadmapHref: string;
   submitHref: string;
   repoHref: string | null;
   contributingHref: string | null;
@@ -107,7 +106,6 @@ export default function Sidebar({
   presetHrefs,
   onClose,
   homeHref,
-  roadmapHref,
   submitHref,
   repoHref,
   contributingHref,
@@ -358,7 +356,6 @@ export default function Sidebar({
       </div>
 
       <SidebarFooter
-        roadmapHref={roadmapHref}
         repoHref={repoHref}
         contributingHref={contributingHref}
         items={orderedRegistry}

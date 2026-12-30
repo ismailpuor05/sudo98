@@ -1,12 +1,10 @@
 import { getCollection } from 'astro:content';
 import { load } from 'js-yaml';
 import collectionsRaw from '../data/collections.yml?raw';
-import roadmapRaw from '../data/roadmap.yml?raw';
 import statsRaw from '../data/stats.json';
 import taxonomyRaw from '../data/taxonomy.yml?raw';
 import {
   collectionsFileSchema,
-  roadmapFileSchema,
   statsFileSchema,
   taxonomyFileSchema,
 } from './schemas';
@@ -19,7 +17,6 @@ import type {
   Install,
   Project,
   ProjectData,
-  RoadmapItem,
   Taxonomy,
   TaxonomyGroup,
   TaxonomyNode,
@@ -142,8 +139,8 @@ function descriptionSlug(path: string): string {
 }
 
 /**
- * The only module that reads project YAML, sidecar Markdown, taxonomy,
- * roadmap and stats. Returns typed JSON that can later be served by a Rust
+ * The only module that reads project YAML, sidecar Markdown, taxonomy
+ * and stats. Returns typed JSON that can later be served by a Rust
  * API unchanged.
  */
 export async function getCatalog(): Promise<Catalog> {
@@ -193,10 +190,4 @@ export async function getCatalog(): Promise<Catalog> {
     collections,
     collectionDefinitions: collectionsFile.collections,
   };
-}
-
-/** Roadmap items for /roadmap, read from src/data/roadmap.yml. */
-export function getRoadmap(): RoadmapItem[] {
-  const file = roadmapFileSchema.parse(parseYaml(roadmapRaw, 'src/data/roadmap.yml'));
-  return file.items;
 }

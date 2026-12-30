@@ -45,7 +45,6 @@ interface Props {
   collections: Collection[];
   allCollections: CollectionLink[];
   homeHref: string;
-  roadmapHref: string;
   submitHref: string;
   repoHref: string | null;
   contributingHref: string | null;
@@ -79,7 +78,6 @@ export default function Explorer({
   collections,
   allCollections,
   homeHref,
-  roadmapHref,
   submitHref,
   repoHref,
   contributingHref,
@@ -570,7 +568,6 @@ export default function Explorer({
         getTagHref={getTagHref}
         onClose={closeSidebar}
         homeHref={homeHref}
-        roadmapHref={roadmapHref}
         submitHref={submitHref}
         repoHref={repoHref}
         contributingHref={contributingHref}

@@ -8,7 +8,6 @@ import {
   linkTypeValues,
   persianSupportValues,
   platformValues,
-  roadmapStatusValues,
   worksInIranValues,
   type FacetMatch,
   type TaxonomyNode,
@@ -242,22 +241,6 @@ export const collectionsFileSchema = z
       ids.add(collection.id);
     }
   });
-
-// ── Roadmap ─────────────────────────────────────────────────────────────────
-
-export const roadmapFileSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        title: z.string().min(1),
-        status: z.enum(roadmapStatusValues),
-        description: z.string().min(1).optional(),
-        help_wanted: z.boolean().default(false),
-        issue: z.url().optional(),
-      }),
-    )
-    .default([]),
-});
 
 // ── Stats (written only by the sync script) ─────────────────────────────────
 

@@ -195,18 +195,6 @@ export interface Collection extends CollectionDefinition {
 /** Compact collection shape serialized to the shared sidebar islands. */
 export type CollectionLink = Pick<Collection, 'id' | 'title' | 'icon'>;
 
-export const roadmapStatusValues = ['done', 'doing', 'next'] as const;
-export type RoadmapStatus = (typeof roadmapStatusValues)[number];
-
-export interface RoadmapItem {
-  title: string;
-  status: RoadmapStatus;
-  description?: string;
-  help_wanted: boolean;
-  /** Optional full URL to a GitHub issue for this item. */
-  issue?: string;
-}
-
 export interface Catalog {
   generated_at: string;
   stats_generated_at: string | null;

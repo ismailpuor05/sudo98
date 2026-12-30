@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronRight,
   Ellipsis,
-  Milestone,
   SlidersHorizontal,
 } from 'lucide-preact';
 import GithubMark from '../../icons/GithubMark';
@@ -14,7 +13,6 @@ import SidebarCustomizePanel from './SidebarCustomizePanel';
 import type { SidebarItemDefinition } from '../../../lib/sidebar-items';
 
 interface Props {
-  roadmapHref: string;
   repoHref: string | null;
   contributingHref: string | null;
   items: readonly SidebarItemDefinition[];
@@ -42,7 +40,6 @@ interface FloatingPosition {
  * keyboard shortcuts menus are intentionally absent.
  */
 export default function SidebarFooter({
-  roadmapHref,
   repoHref,
   contributingHref,
   items,
@@ -265,12 +262,6 @@ export default function SidebarFooter({
         />
       ) : (
         <>
-          <a role="menuitem" href={roadmapHref} class={menuRowClass}>
-            <span class="flex items-center gap-2">
-              <Milestone size={20} strokeWidth={1.75} class={menuIconClass} aria-hidden="true" />
-              <span dir="auto">نقشه راه</span>
-            </span>
-          </a>
           {repoHref && (
             <a
               role="menuitem"

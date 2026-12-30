@@ -5,7 +5,7 @@
 - Every page uses the same shared sidebar (same toggle position, persisted open/closed state, mobile drawer, footer theme row) with no duplicated sidebar markup.
 - Sidebar is collapsible and drag-resizable (234–500 px) on the left; the reopen button stays on the same physical edge where the sidebar collapsed.
 - Top of sidebar (`sudo98` brand + collapse button) stays `dir="ltr"`.
-- Bottom of sidebar has the Claude-style popover menu with `Roadmap`, `GitHub` (only when `PUBLIC_REPO_URL` is set), `Contributing guide` and the accent `+ ثبت` CTA, plus a theme row. Do not add Settings or Keyboard shortcuts and never show "coming soon" placeholders.
+- Bottom of sidebar has the Claude-style popover menu with `GitHub` (only when `PUBLIC_REPO_URL` is set), `Contributing guide` and the accent `+ ثبت` CTA, plus a theme row. Do not add Settings or Keyboard shortcuts and never show "coming soon" placeholders.
 - Sidebar catalog rows are real links built through `src/lib/catalog-links.ts` + `src/lib/url-state.ts` helpers and restore the matching filters.
 - Sidebar «همه دسته‌ها» is a direct BASE_URL-aware link to `/tags` (not the search dialog).
 - Workspace pages without header content render no top header bar, while the portaled sidebar toggle keeps the shared header-row position.
