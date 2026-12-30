@@ -180,8 +180,8 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                   class="flex min-w-0 flex-col gap-2"
                   aria-labelledby={headingId}
                 >
-                  <h2 id={headingId} class="text-xs font-bold text-fg-muted" dir="auto">
-                    {section.label}
+                  <h2 id={headingId} class="text-start text-xs font-bold text-fg-muted">
+                    <span dir="auto">{section.label}</span>
                   </h2>
 
                   <div class="grid min-w-0 grid-cols-2 gap-1 lg:grid-cols-4">
@@ -202,12 +202,16 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                             {visual.icon(14)}
                           </span>
                           <span
-                            class={`min-w-0 flex-1 truncate text-sm text-fg ${
-                              latin ? 'font-mono' : ''
-                            }`}
-                            dir={latin ? 'ltr' : 'auto'}
+                            dir="ltr"
+                            title={entry.label}
+                            class="min-w-0 flex-1 truncate text-start text-sm text-fg"
                           >
-                            {entry.label}
+                            <bdi
+                              dir={latin ? 'ltr' : 'auto'}
+                              class={latin ? 'font-mono' : ''}
+                            >
+                              {entry.label}
+                            </bdi>
                           </span>
                           <span
                             class="shrink-0 font-mono text-xs text-fg-muted"
