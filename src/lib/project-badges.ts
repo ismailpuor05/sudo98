@@ -117,6 +117,11 @@ const CATEGORY_TAG_EQUIVALENTS: Record<string, readonly string[]> = {
   'learning-data': ['learning-data'],
 };
 
+/** Tags that merely restate a category, shared with the /tags directory. */
+export function categoryTagEquivalents(categoryId: string): readonly string[] {
+  return CATEGORY_TAG_EQUIVALENTS[categoryId] ?? [categoryId];
+}
+
 export interface VisibleTagOptions {
   /** Catalog cards hide the generic "gui" tag while filters keep it. */
   hideGui?: boolean;
@@ -133,9 +138,7 @@ export function visibleProjectTags(
   options: VisibleTagOptions = {},
 ): string[] {
   const shownBadges = new Set(badges.map((badge) => badge.id));
-  const categoryEquivalent = new Set(
-    CATEGORY_TAG_EQUIVALENTS[project.category] ?? [project.category],
-  );
+  const categoryEquivalent = new Set(categoryTagEquivalents(project.category));
   const seen = new Set<string>();
   const visible: string[] = [];
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { load } from 'js-yaml';
 import {
+  categoryTagEquivalents,
   deriveProjectBadges,
   PROJECT_BADGES,
   visibleProjectTags,
@@ -125,6 +126,13 @@ test('badge target groups and static nodes exist in the real taxonomy', () => {
     );
     assert.ok(found, `missing node ${badge.groupId}/${badge.nodeId}`);
   }
+});
+
+test('category duplicate rules cover singular/plural tag variants', () => {
+  assert.deepEqual(categoryTagEquivalents('libraries'), ['libraries', 'library']);
+  assert.deepEqual(categoryTagEquivalents('games'), ['games', 'game']);
+  assert.deepEqual(categoryTagEquivalents('farsi'), ['farsi']);
+  assert.deepEqual(categoryTagEquivalents('dev-tools'), ['dev-tools']);
 });
 
 test('libraries and fonts hide OS badges but keep non-OS badges', () => {

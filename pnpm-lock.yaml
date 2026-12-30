@@ -14,9 +14,6 @@ importers:
       astro:
         specifier: ^7.5.2
         version: 7.5.2(jiti@2.7.0)(yaml@2.9.1)
-      embla-carousel:
-        specifier: ^8.6.0
-        version: 8.6.0
       js-yaml:
         specifier: ^5.6.0
         version: 5.6.0
@@ -1263,9 +1260,6 @@ packages:
 
   electron-to-chromium@1.5.508:
     resolution: {integrity: sha512-DfBuqAC5g5yYB89ZFtyngJbzHHFyM2+P5llLo8NqgMxPAAtbCrZ5JMOu/Jb9Xc8iiXfymzyrz8j7xfM4Zj4JVA==}
-
-  embla-carousel@8.6.0:
-    resolution: {integrity: sha512-SjWyZBHJPbqxHOzckOfo8lHisEaJWmwd23XppYFYVh10bU66/Pn5tkVkbkCMZVdbUE5eTCI2nD8OyIP4Z+uwkA==}
 
   emmet@2.4.11:
     resolution: {integrity: sha512-23QPJB3moh/U9sT4rQzGgeyyGIrcM+GH5uVYg2C6wZIxAIJq7Ng3QLT79tl8FUwDXhyq9SusfknOrofAKqvgyQ==}
@@ -3415,8 +3409,6 @@ snapshots:
   dset@3.1.4: {}
 
   electron-to-chromium@1.5.508: {}
-
-  embla-carousel@8.6.0: {}
 
   emmet@2.4.11:
     dependencies:

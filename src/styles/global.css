@@ -274,38 +274,14 @@
   transition-duration: 0.01ms !important;
   animation-duration: 0.01ms !important;
 }
-.reduced-motion .facet-card,
-.reduced-motion .facet-card-icon,
-.reduced-motion .facet-card-watermark,
-.reduced-motion .facet-card-arrow,
 .reduced-motion .drawer-panel,
 .reduced-motion .drawer-backdrop {
   transition: none;
 }
-.reduced-motion .facet-viewport:not([data-dragging='true']) .facet-card:hover,
-.reduced-motion .facet-card:focus-visible,
-.reduced-motion .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-icon,
-.reduced-motion .facet-card:focus-visible .facet-card-icon,
-.reduced-motion .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-arrow,
-.reduced-motion .facet-card:focus-visible .facet-card-arrow {
-  transform: none;
-}
 @media (prefers-reduced-motion: reduce) {
-  .facet-card,
-  .facet-card-icon,
-  .facet-card-watermark,
-  .facet-card-arrow,
   .drawer-panel,
   .drawer-backdrop {
     transition: none;
-  }
-  .facet-viewport:not([data-dragging='true']) .facet-card:hover,
-  .facet-card:focus-visible,
-  .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-icon,
-  .facet-card:focus-visible .facet-card-icon,
-  .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-arrow,
-  .facet-card:focus-visible .facet-card-arrow {
-    transform: none;
   }
 }
 
@@ -471,12 +447,6 @@
   .filter-rail::-webkit-scrollbar {
     display: none;
   }
-  /* Embla row on /tags: trailing room lets the last card align at the left. */
-  .card-row::after {
-    content: '';
-    flex: 0 0 calc(100% - 16rem - 0.75rem);
-  }
-  /* Category cards on /tags use their own tone for hover/focus feedback. */
   /* Mobile drawer follows the finger via --drawer-progress (0..1). */
   .drawer-panel {
     transform: translateX(calc(var(--drawer-progress, 1) * 100% - 100%));
@@ -490,47 +460,6 @@
   html[data-drawer-dragging='true'] .drawer-panel,
   html[data-drawer-dragging='true'] .drawer-backdrop {
     transition: none;
-  }
-  .facet-card {
-    --facet-tone: var(--accent);
-    transition:
-      border-color 170ms ease,
-      background-color 170ms ease,
-      transform 170ms ease;
-  }
-  .facet-card-icon {
-    transition: transform 170ms ease;
-  }
-  .facet-card-watermark {
-    opacity: 0.1;
-    transition: opacity 170ms ease;
-  }
-  .facet-card-arrow {
-    color: var(--facet-tone);
-    opacity: 0;
-    transform: translateX(-2px);
-    transition:
-      opacity 170ms ease,
-      transform 170ms ease;
-  }
-  .facet-viewport:not([data-dragging='true']) .facet-card:hover,
-  .facet-card:focus-visible {
-    border-color: var(--facet-tone);
-    background-color: var(--surface-hover);
-    transform: translateY(-2px);
-  }
-  .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-icon,
-  .facet-card:focus-visible .facet-card-icon {
-    transform: scale(1.08);
-  }
-  .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-watermark,
-  .facet-card:focus-visible .facet-card-watermark {
-    opacity: 0.24;
-  }
-  .facet-viewport:not([data-dragging='true']) .facet-card:hover .facet-card-arrow,
-  .facet-card:focus-visible .facet-card-arrow {
-    opacity: 1;
-    transform: translateX(0);
   }
   /* Sanitized long-description Markdown on project pages. */
   .prose {
@@ -616,8 +545,7 @@ html:not([data-recents-count="0"]) [data-reserve-recents-rows] {
 
 /* Touch devices have no hover: keep hover-only controls visible by default. */
 @media (hover: none) {
-  .hover-reveal,
-  .facet-card-arrow {
+  .hover-reveal {
     opacity: 1;
     transform: none;
   }

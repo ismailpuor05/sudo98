@@ -1,10 +1,9 @@
-import { projectMatchesNode } from './facets.ts';
-import { buildFacetView, type FacetNodeView } from './filters.ts';
+import { categoryTagEquivalents, PROJECT_BADGES } from './project-badges.ts';
 import { normalizeSearchText } from './url-state.ts';
-import type { Project, Taxonomy } from './types.ts';
+import type { Taxonomy, TaxonomyGroup, TaxonomyNode } from './types.ts';
 
-// Presentation order for the two card rows on /tags. The card helper keeps the
-// order stable even when a search query hides some items.
+// Presentation order for the compact /tags directory. Empty nodes are hidden
+// everywhere, but the order stays stable while a search filters entries.
 export const CATEGORY_ORDER = [
   'dev-tools',
   'terminal',
@@ -18,179 +17,241 @@ export const CATEGORY_ORDER = [
 
 export const PLATFORM_ORDER = ['linux', 'windows', 'macos', 'android', 'ios', 'web'] as const;
 
-// Synthetic first card in the «کاربرد» row; links to the dynamic `gui` tag.
+// Tags shown in their own "Apps and extensions" section instead of Topics.
+export const APP_TAG_IDS = ['obsidian', 'vscode', 'browser-extension'] as const;
+
+export const TOPICS_LIMIT = 16;
+
+// Synthetic first entry in «کاربرد»; links to the dynamic `gui` tag.
 export const GUI_CARD_ID = 'gui';
 export const GUI_CARD_LABEL = 'برنامه‌های گرافیکی';
 
-// Only these taxonomy groups appear as compact chips under «بیشتر».
-export const MORE_GROUP_IDS = ['tags', 'package-managers', 'license'] as const;
+export type DirectorySectionId =
+  | 'usage'
+  | 'system'
+  | 'apps-extensions'
+  | 'topics'
+  | 'package-managers'
+  | 'licenses';
 
-export interface DirectoryCard {
+export const SECTION_LABELS: Record<DirectorySectionId, string> = {
+  usage: 'کاربرد',
+  system: 'سیستم',
+  'apps-extensions': 'برنامه‌ها و افزونه‌ها',
+  topics: 'موضوع‌ها',
+  'package-managers': 'پکیج‌منیجرها',
+  licenses: 'مجوزها',
+};
+
+export interface DirectoryEntry {
   id: string;
   label: string;
   count: number;
   param: string;
-  /** Up to two real project names, most stars first. */
-  projects: string[];
 }
 
-export interface DirectoryChip {
-  id: string;
+export interface DirectorySection {
+  id: DirectorySectionId;
   label: string;
-  count: number;
-}
-
-export interface DirectoryChipGroup {
-  id: string;
-  label: string;
-  param: string;
-  chips: DirectoryChip[];
+  entries: DirectoryEntry[];
 }
 
 export interface TagsDirectory {
-  categories: DirectoryCard[];
-  platforms: DirectoryCard[];
-  more: DirectoryChipGroup[];
+  sections: DirectorySection[];
 }
 
-function orderedCards(
-  groups: ReturnType<typeof buildFacetView>,
+const badgeLabels = new Map(PROJECT_BADGES.map((badge) => [badge.id, badge.label]));
+
+function findGroup(taxonomy: Taxonomy, groupId: string): TaxonomyGroup | undefined {
+  return taxonomy.groups.find((group) => group.id === groupId);
+}
+
+function findNode(group: TaxonomyGroup | undefined, nodeId: string): TaxonomyNode | undefined {
+  return group?.nodes.find((node) => node.id === nodeId);
+}
+
+function countFor(
+  counts: Record<string, Record<string, number>>,
   groupId: string,
-  order: readonly string[],
-  projectNames: Record<string, string[]>,
-): DirectoryCard[] {
-  const group = groups.find((candidate) => candidate.group.id === groupId);
-  if (!group) return [];
-
-  return order.flatMap((id) => {
-    const node = group.nodes.find((candidate) => candidate.node.id === id);
-    if (!node) return [];
-    return [{
-      id: node.node.id,
-      label: node.node.label,
-      count: node.count,
-      param: group.group.param,
-      projects: projectNames[`${groupId}:${node.node.id}`] ?? [],
-    }];
-  });
+  nodeId: string,
+): number {
+  return counts[groupId]?.[nodeId] ?? 0;
 }
 
-function compareByStars(a: Project, b: Project): number {
-  return (
-    (b.stats?.stars ?? -1) - (a.stats?.stars ?? -1) ||
-    a.name.localeCompare(b.name, 'fa')
-  );
+function entryFor(
+  group: TaxonomyGroup,
+  node: TaxonomyNode,
+  count: number,
+  label = node.label,
+): DirectoryEntry {
+  return { id: node.id, label, count, param: group.param };
 }
 
-function matchesGuiQuery(query: string): boolean {
-  const needle = normalizeSearchText(query);
-  if (!needle) return true;
-  return [GUI_CARD_ID, GUI_CARD_LABEL].some((value) =>
-    normalizeSearchText(value).includes(needle),
-  );
-}
-
-/**
- * Pick up to two real project names per category/platform/gui card, ordered by
- * stars descending. Within each row, names already used by an earlier card
- * are avoided when another matching project exists.
- */
-export function topProjectNamesByFacet(
-  projects: Project[],
-  taxonomy: Taxonomy,
-  limit = 2,
-): Record<string, string[]> {
-  const names: Record<string, string[]> = {};
-
-  for (const group of taxonomy.groups) {
-    if (group.id !== 'category' && group.id !== 'platform' && group.id !== 'tags') continue;
-    const order =
-      group.id === 'category'
-        ? CATEGORY_ORDER
-        : group.id === 'platform'
-          ? PLATFORM_ORDER
-          : [GUI_CARD_ID];
-    const used = new Set<string>();
-
-    for (const id of order) {
-      const node = group.nodes.find((candidate) => candidate.id === id);
-      if (!node) continue;
-
-      const candidates = projects
-        .filter((project) => projectMatchesNode(project, node))
-        .sort(compareByStars);
-      const picked: Project[] = [];
-
-      for (const project of candidates) {
-        if (picked.length >= limit) break;
-        if (used.has(project.name)) continue;
-        picked.push(project);
-        used.add(project.name);
-      }
-      // If the row has fewer distinct projects than requested, fill the rest
-      // with the highest-starred matches even if another card already shows them.
-      for (const project of candidates) {
-        if (picked.length >= limit) break;
-        if (picked.includes(project)) continue;
-        picked.push(project);
-      }
-
-      names[`${group.id}:${node.id}`] = picked.sort(compareByStars).map((project) => project.name);
-    }
+function searchableTerms(sectionId: DirectorySectionId, entry: DirectoryEntry): string[] {
+  const terms = [entry.label, entry.id];
+  if (sectionId === 'usage' && entry.id !== GUI_CARD_ID) {
+    terms.push(...categoryTagEquivalents(entry.id));
   }
-
-  return names;
+  return terms;
 }
 
-/** Flatten non-empty nodes; the three chip groups have no visible hierarchy. */
-function nonEmptyChips(nodes: FacetNodeView[]): DirectoryChip[] {
-  return nodes
-    .filter((node) => node.count > 0)
-    .flatMap((node) => [
-      { id: node.node.id, label: node.node.label, count: node.count },
-      ...nonEmptyChips(node.children),
-    ]);
+function matchesQuery(sectionId: DirectorySectionId, entry: DirectoryEntry, needle: string): boolean {
+  if (!needle) return true;
+  return searchableTerms(sectionId, entry).some((term) =>
+    normalizeSearchText(term).includes(needle),
+  );
 }
 
 /**
- * Build the /tags directory view. Categories and platforms keep all nodes in
- * their display order; chip groups drop zero-count nodes and empty groups.
+ * Build the compact /tags directory. Sections render in a fixed order, empty
+ * entries/sections disappear, and earlier sections win when two entries point
+ * at the same facet target. Topics are sorted by project count; the component
+ * limits the collapsed view to the first TOPICS_LIMIT entries.
  */
 export function buildTagsDirectory(
   taxonomy: Taxonomy,
   counts: Record<string, Record<string, number>>,
   query = '',
-  projectNames: Record<string, string[]> = {},
 ): TagsDirectory {
-  const groups = buildFacetView(taxonomy, counts, query);
+  const categoryGroup = findGroup(taxonomy, 'category');
+  const platformGroup = findGroup(taxonomy, 'platform');
+  const tagGroup = findGroup(taxonomy, 'tags');
+  const packageGroup = findGroup(taxonomy, 'package-managers');
+  const licenseGroup = findGroup(taxonomy, 'license');
 
-  const tagParam =
-    taxonomy.groups.find((candidate) => candidate.id === 'tags')?.param ?? 'tag';
-  const guiCard: DirectoryCard = {
-    id: GUI_CARD_ID,
-    label: GUI_CARD_LABEL,
-    count: counts.tags?.[GUI_CARD_ID] ?? 0,
-    param: tagParam,
-    projects: projectNames[`tags:${GUI_CARD_ID}`] ?? [],
-  };
-  const categoryCards = orderedCards(groups, 'category', CATEGORY_ORDER, projectNames);
+  const usageEntries: DirectoryEntry[] = [];
+  const guiCount = tagGroup ? countFor(counts, tagGroup.id, GUI_CARD_ID) : 0;
+  if (tagGroup && guiCount > 0) {
+    usageEntries.push({
+      id: GUI_CARD_ID,
+      label: GUI_CARD_LABEL,
+      count: guiCount,
+      param: tagGroup.param,
+    });
+  }
 
-  const more = MORE_GROUP_IDS.flatMap((groupId) => {
-    const group = groups.find((candidate) => candidate.group.id === groupId);
-    if (!group) return [];
-    const chips = nonEmptyChips(group.nodes);
-    if (chips.length === 0) return [];
-    return [{
-      id: group.group.id,
-      label: group.group.label,
-      param: group.group.param,
-      chips,
-    }];
+  const visibleCategoryIds: string[] = [];
+  if (categoryGroup) {
+    for (const id of CATEGORY_ORDER) {
+      const node = findNode(categoryGroup, id);
+      if (!node) continue;
+      const count = countFor(counts, categoryGroup.id, node.id);
+      if (count <= 0) continue;
+      usageEntries.push(entryFor(categoryGroup, node, count));
+      visibleCategoryIds.push(node.id);
+    }
+  }
+
+  const systemEntries: DirectoryEntry[] = [];
+  if (platformGroup) {
+    for (const id of PLATFORM_ORDER) {
+      const node = findNode(platformGroup, id);
+      if (!node) continue;
+      const count = countFor(counts, platformGroup.id, node.id);
+      if (count > 0) systemEntries.push(entryFor(platformGroup, node, count));
+    }
+  }
+
+  const appEntries: DirectoryEntry[] = [];
+  if (tagGroup) {
+    for (const id of APP_TAG_IDS) {
+      const node = findNode(tagGroup, id);
+      if (!node) continue;
+      const count = countFor(counts, tagGroup.id, node.id);
+      if (count > 0) {
+        appEntries.push(entryFor(tagGroup, node, count, badgeLabels.get(id) ?? node.label));
+      }
+    }
+  }
+
+  // Tags that merely restate a category already shown in Usage are hidden
+  // from Topics using the same equivalence map as project badges.
+  const categoryEquivalentTags = new Set(
+    visibleCategoryIds.flatMap((categoryId) => categoryTagEquivalents(categoryId)),
+  );
+  const movedTopicIds = new Set<string>([GUI_CARD_ID, ...APP_TAG_IDS]);
+  const topicEntries: DirectoryEntry[] = [];
+  if (tagGroup) {
+    const candidates = tagGroup.nodes
+      .map((node, index) => ({
+        node,
+        index,
+        count: countFor(counts, tagGroup.id, node.id),
+      }))
+      .filter(
+        ({ node, count }) =>
+          count > 0 &&
+          !movedTopicIds.has(node.id) &&
+          !categoryEquivalentTags.has(node.id),
+      )
+      .sort((a, b) => b.count - a.count || a.index - b.index);
+
+    for (const { node, count } of candidates) {
+      topicEntries.push(entryFor(tagGroup, node, count));
+    }
+  }
+
+  const packageEntries: DirectoryEntry[] = [];
+  if (packageGroup) {
+    for (const node of packageGroup.nodes) {
+      const count = countFor(counts, packageGroup.id, node.id);
+      if (count > 0) packageEntries.push(entryFor(packageGroup, node, count));
+    }
+  }
+
+  const licenseEntries: DirectoryEntry[] = [];
+  if (licenseGroup) {
+    for (const node of licenseGroup.nodes) {
+      const count = countFor(counts, licenseGroup.id, node.id);
+      if (count > 0) licenseEntries.push(entryFor(licenseGroup, node, count));
+    }
+  }
+
+  const rawSections: DirectorySection[] = [
+    { id: 'usage', label: SECTION_LABELS.usage, entries: usageEntries },
+    { id: 'system', label: SECTION_LABELS.system, entries: systemEntries },
+    { id: 'apps-extensions', label: SECTION_LABELS['apps-extensions'], entries: appEntries },
+    { id: 'topics', label: SECTION_LABELS.topics, entries: topicEntries },
+    {
+      id: 'package-managers',
+      label: SECTION_LABELS['package-managers'],
+      entries: packageEntries,
+    },
+    { id: 'licenses', label: SECTION_LABELS.licenses, entries: licenseEntries },
+  ];
+
+  // No facet target may appear in two sections; the first section wins.
+  const seenTargets = new Set<string>();
+  const dedupedSections = rawSections.flatMap((section) => {
+    const entries = section.entries.filter((entry) => {
+      const target = `${entry.param}:${entry.id}`;
+      if (seenTargets.has(target)) return false;
+      seenTargets.add(target);
+      return true;
+    });
+    return entries.length > 0 ? [{ ...section, entries }] : [];
   });
 
-  return {
-    categories: matchesGuiQuery(query) ? [guiCard, ...categoryCards] : categoryCards,
-    platforms: orderedCards(groups, 'platform', PLATFORM_ORDER, projectNames),
-    more,
-  };
+  const needle = normalizeSearchText(query);
+  const sections = needle
+    ? dedupedSections
+        .map((section) => ({
+          ...section,
+          entries: section.entries.filter((entry) => matchesQuery(section.id, entry, needle)),
+        }))
+        .filter((section) => section.entries.length > 0)
+    : dedupedSections;
+
+  return { sections };
+}
+
+/** Apply the collapsed Topics limit; search and "show all" reveal every match. */
+export function visibleSectionEntries(
+  section: DirectorySection,
+  options: { expanded?: boolean; searching?: boolean } = {},
+): DirectoryEntry[] {
+  if (section.id !== 'topics' || options.expanded || options.searching) {
+    return section.entries;
+  }
+  return section.entries.slice(0, TOPICS_LIMIT);
 }

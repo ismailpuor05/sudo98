@@ -15,7 +15,7 @@
 - Use semantic tokens only: `bg-canvas`, `bg-sidebar`, `bg-surface`, `bg-surface-2`, `bg-surface-hover`, `text-fg`, `text-fg-muted`, `border-border`, `border-border-strong`, `bg-accent`, `text-on-accent`, `text-accent-text`, `bg-accent-soft`, status colours.
 - Derived project badges use the `--badge-*` foreground tokens and their `color-mix` soft fills defined in `src/styles/global.css` (light and dark values). They are flat fills with no gradients or shadows; components use the mapped `bg-badge-*-soft` / `text-badge-*` utilities.
 - Never use raw hex/rgb values, default Tailwind palette classes (`slate-*`, `amber-*`, etc.), or the `dark:` prefix.
-- Hover-only controls use `.hover-reveal` (and `.facet-card-arrow`) so `@media (hover: none)` keeps them visible on touch devices.
+- Hover-only controls use `.hover-reveal` so `@media (hover: none)` keeps them visible on touch devices.
 
 ## Typography, radius and spacing
 

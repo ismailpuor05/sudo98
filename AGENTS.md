@@ -7,7 +7,7 @@ sudo98 is a static, RTL, Persian-first catalog of verified Iranian open-source p
 - Astro static SSG + Preact islands (`@astrojs/preact`) + TypeScript strict
 - Content Collections + Zod (`src/content.config.ts`, `src/lib/schemas.ts`)
 - Tailwind CSS v4 via `@tailwindcss/vite`; tokens live only in `src/styles/global.css`
-- Client search: MiniSearch; YAML: `js-yaml`; Markdown: `markdown-it` + `sanitize-html`; icons: `lucide-preact` + named `simple-icons`; carousel: `embla-carousel`
+- Client search: MiniSearch; YAML: `js-yaml`; Markdown: `markdown-it` + `sanitize-html`; icons: `lucide-preact` + named `simple-icons`
 - Package manager: `pnpm`; hosting/CI: GitHub Pages + GitHub Actions
 
 ## Where things are

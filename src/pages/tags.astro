@@ -3,14 +3,11 @@ import WorkspaceLayout from '../layouts/WorkspaceLayout.astro';
 import TagsBrowser from '../components/tags/TagsBrowser';
 import { getCatalog } from '../lib/data-provider';
 import { computeFacetCounts } from '../lib/filters';
-import { topProjectNamesByFacet } from '../lib/tags-directory';
 
 const catalog = await getCatalog();
 // Static baseline counts for every taxonomy node; the island only filters the
 // labels client-side and keeps these counts.
 const counts = computeFacetCounts(catalog.projects, catalog.taxonomy, {});
-// Two real project names (most stars first) for each category/platform card.
-const projectNames = topProjectNamesByFacet(catalog.projects, catalog.taxonomy);
 
 const title = 'دسته‌ها — sudo98';
 const description = 'دسته‌ها و تگ‌های کاتالوگ sudo98 همراه با شمار پروژه‌های هر دسته.';
@@ -28,7 +25,6 @@ const description = 'دسته‌ها و تگ‌های کاتالوگ sudo98 هم
     client:load
     taxonomy={catalog.taxonomy}
     counts={counts}
-    projectNames={projectNames}
     totalProjects={catalog.projects.length}
   />
 </WorkspaceLayout>
