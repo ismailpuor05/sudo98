@@ -7,6 +7,8 @@ import {
   type DirectorySection,
 } from '../src/lib/tags-directory.ts';
 import { TOPIC_GROUPS, topicGroupFor } from '../src/lib/topic-groups.ts';
+import { buildSidebarTagHref } from '../src/lib/catalog-links.ts';
+import { buildTagHref } from '../src/lib/url-state.ts';
 import type { Taxonomy, TaxonomyGroup, TaxonomyNode } from '../src/lib/types.ts';
 
 function tagNode(id: string): TaxonomyNode {
@@ -360,6 +362,25 @@ test('sorts Topics by count in every group, shows all entries, and searches acro
       resultTopics?.id === 'topics' ? resultTopics.groups.map((group) => group.id) : [],
       [groupId],
       query,
+    );
+  }
+});
+
+test('directory entries expose pin targets and match sidebar filtered links', () => {
+  const view = buildTagsDirectory(taxonomy, counts);
+  const entries = view.sections.flatMap((section) =>
+    section.id === 'topics'
+      ? section.groups.flatMap((group) => group.entries)
+      : section.entries,
+  );
+
+  assert.ok(entries.length > 0);
+  for (const entry of entries) {
+    assert.ok(entry.groupId, `${entry.id} has a pin group`);
+    assert.equal(
+      buildTagHref(entry.param, entry.id, '/'),
+      buildSidebarTagHref(entry.groupId, entry.id, taxonomy.groups, '/'),
+      entry.id,
     );
   }
 });

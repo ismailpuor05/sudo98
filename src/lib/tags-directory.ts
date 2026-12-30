@@ -1,4 +1,10 @@
-import { categoryTagEquivalents, PROJECT_BADGES } from './project-badges.ts';
+import { categoryTagEquivalents } from './project-badges.ts';
+import {
+  APP_TAG_IDS,
+  GUI_CARD_ID,
+  GUI_CARD_LABEL,
+  tagDisplayLabel,
+} from './tag-presentation.ts';
 import { TOPIC_GROUPS, topicGroupFor, type TopicGroupId } from './topic-groups.ts';
 import { normalizeSearchText } from './url-state.ts';
 import type { Taxonomy, TaxonomyGroup, TaxonomyNode } from './types.ts';
@@ -18,12 +24,7 @@ export const CATEGORY_ORDER = [
 
 export const PLATFORM_ORDER = ['linux', 'windows', 'macos', 'android', 'ios', 'web'] as const;
 
-// Tags shown in their own "Apps and extensions" section instead of Topics.
-export const APP_TAG_IDS = ['obsidian', 'vscode', 'browser-extension'] as const;
-
-// Synthetic first entry in «کاربرد»; links to the dynamic `gui` tag.
-export const GUI_CARD_ID = 'gui';
-export const GUI_CARD_LABEL = 'برنامه‌های گرافیکی';
+export { APP_TAG_IDS, GUI_CARD_ID, GUI_CARD_LABEL };
 
 export type DirectorySectionId =
   | 'usage'
@@ -44,6 +45,7 @@ export const SECTION_LABELS: Record<DirectorySectionId, string> = {
 
 export interface DirectoryEntry {
   id: string;
+  groupId: string;
   label: string;
   count: number;
   param: string;
@@ -73,8 +75,6 @@ export interface TagsDirectory {
   sections: DirectorySection[];
 }
 
-const badgeLabels = new Map(PROJECT_BADGES.map((badge) => [badge.id, badge.label]));
-
 function findGroup(taxonomy: Taxonomy, groupId: string): TaxonomyGroup | undefined {
   return taxonomy.groups.find((group) => group.id === groupId);
 }
@@ -95,9 +95,9 @@ function entryFor(
   group: TaxonomyGroup,
   node: TaxonomyNode,
   count: number,
-  label = node.label,
+  label = tagDisplayLabel(group.id, node.id, node.label),
 ): DirectoryEntry {
-  return { id: node.id, label, count, param: group.param };
+  return { id: node.id, groupId: group.id, label, count, param: group.param };
 }
 
 function searchableTerms(sectionId: DirectorySectionId, entry: DirectoryEntry): string[] {
@@ -137,6 +137,7 @@ export function buildTagsDirectory(
   if (tagGroup && guiCount > 0) {
     usageEntries.push({
       id: GUI_CARD_ID,
+      groupId: tagGroup.id,
       label: GUI_CARD_LABEL,
       count: guiCount,
       param: tagGroup.param,
@@ -172,7 +173,7 @@ export function buildTagsDirectory(
       if (!node) continue;
       const count = countFor(counts, tagGroup.id, node.id);
       if (count > 0) {
-        appEntries.push(entryFor(tagGroup, node, count, badgeLabels.get(id) ?? node.label));
+        appEntries.push(entryFor(tagGroup, node, count));
       }
     }
   }

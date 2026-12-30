@@ -5,7 +5,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Hash,
   Link,
   MoreHorizontal,
   Package,
@@ -14,7 +13,9 @@ import {
   Trash2,
 } from 'lucide-preact';
 import { copyText } from '../../../lib/clipboard';
+import { tagDisplayLabel } from '../../../lib/tag-presentation';
 import { withBase } from '../../../lib/url';
+import { TagVisual } from '../../TagVisual';
 import type {
   SidebarCollectionEntry,
 } from '../../../lib/sidebar-collections';
@@ -150,7 +151,10 @@ function SidebarCollectionItem({
     setMenuOpen(true);
   };
 
-  const label = entry.kind === 'project' ? entry.project.name : entry.tag.label;
+  const label =
+    entry.kind === 'project'
+      ? entry.project.name
+      : tagDisplayLabel(entry.tag.groupId, entry.tag.nodeId, entry.tag.label);
   const applyHref =
     entry.kind === 'project'
       ? withBase(`p/${entry.project.slug}`)
@@ -225,7 +229,7 @@ function SidebarCollectionItem({
       {entry.kind === 'project' ? (
         <Package size={20} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
       ) : (
-        <Hash size={20} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+        <TagVisual groupId={entry.tag.groupId} nodeId={entry.tag.nodeId} />
       )}
       <span class="truncate" dir="auto">
         {label}

@@ -1,31 +1,25 @@
-import type { ComponentChildren } from 'preact';
-import { useMemo, useState } from 'preact/hooks';
-import {
-  AppWindow,
-  Code,
-  GraduationCap,
-  Languages,
-  LayoutGrid,
-  Package,
-  Scale,
-  Search,
-  ShieldCheck,
-  Tag,
-  X,
-} from 'lucide-preact';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { Pin, PinOff, Search, X } from 'lucide-preact';
 import { formatNumber } from '../../lib/format';
+import { loadPinnedTags, savePinnedTags, togglePinnedTag } from '../../lib/pinned-tags';
+import {
+  addRecentTag,
+  loadRecentTags,
+  saveRecentTags,
+  type RecentTag,
+} from '../../lib/recent-tags';
+import {
+  notifySidebarCollectionsChanged,
+  SIDEBAR_COLLECTIONS_EVENT,
+  touchRecentOrder,
+} from '../../lib/sidebar-collections';
 import {
   buildTagsDirectory,
   type DirectoryEntry,
-  type DirectorySectionId,
 } from '../../lib/tags-directory';
 import { buildTagHref } from '../../lib/url-state';
 import type { Taxonomy } from '../../lib/types';
-import {
-  badgeToneClasses,
-  ProjectBadgeIcon,
-  type BadgeIconKey,
-} from '../ProjectBadgeIcon';
+import { TagVisual } from '../TagVisual';
 
 interface Props {
   taxonomy: Taxonomy;
@@ -33,88 +27,67 @@ interface Props {
   totalProjects: number;
 }
 
-interface EntryVisual {
-  box: string;
-  icon: (size: number) => ComponentChildren;
-}
-
-const neutralBox = 'bg-surface-2 text-fg-muted';
-
-function lucideVisual(Icon: typeof Tag, box: string): EntryVisual {
-  return {
-    box,
-    icon: (size) => <Icon size={size} strokeWidth={1.75} aria-hidden="true" />,
-  };
-}
-
-function badgeVisual(id: BadgeIconKey, box?: string): EntryVisual {
-  const tone =
-    box ?? badgeToneClasses[id as keyof typeof badgeToneClasses] ?? neutralBox;
-  return {
-    box: tone,
-    icon: (size) => <ProjectBadgeIcon id={id} size={size} />,
-  };
-}
-
-function entryVisual(sectionId: DirectorySectionId, entryId: string): EntryVisual {
-  switch (sectionId) {
-    case 'usage':
-      switch (entryId) {
-        case 'gui':
-          return lucideVisual(AppWindow, 'bg-tone-apps-soft text-tone-apps');
-        case 'dev-tools':
-          return lucideVisual(Code, 'bg-tone-dev-tools-soft text-tone-dev-tools');
-        case 'terminal':
-          return badgeVisual('terminal');
-        case 'libraries':
-          return badgeVisual('library');
-        case 'farsi':
-          return lucideVisual(Languages, 'bg-tone-farsi-soft text-tone-farsi');
-        case 'network-security':
-          return lucideVisual(ShieldCheck, 'bg-tone-network-security-soft text-tone-network-security');
-        case 'apps':
-          return lucideVisual(LayoutGrid, 'bg-tone-apps-soft text-tone-apps');
-        case 'games':
-          return badgeVisual('game');
-        case 'learning-data':
-          return lucideVisual(GraduationCap, 'bg-tone-learning-data-soft text-tone-learning-data');
-        default:
-          return lucideVisual(Tag, neutralBox);
-      }
-    case 'system':
-      if (entryId === 'ios') {
-        return badgeVisual('ios', 'bg-tone-farsi-soft text-tone-farsi');
-      }
-      return badgeVisual(entryId as BadgeIconKey);
-    case 'apps-extensions':
-      return badgeVisual(entryId as BadgeIconKey);
-    case 'topics':
-      if (entryId === 'cli') return badgeVisual('terminal');
-      return lucideVisual(Tag, neutralBox);
-    case 'package-managers':
-      return lucideVisual(Package, neutralBox);
-    case 'licenses':
-      return lucideVisual(Scale, neutralBox);
-  }
-}
-
 function isLatinLabel(text: string): boolean {
   return /^[\x20-\x7E]+$/.test(text);
+}
+
+function tagKey(groupId: string, nodeId: string): string {
+  return `${groupId}:${nodeId}`;
 }
 
 /**
  * Client island for /tags: search over every section plus a compact responsive
  * directory. Every entry links to the home explorer with its matching facet
- * param. Topics are split into fixed presentation groups with empty groups hidden.
+ * param and can be pinned to the shared sidebar storage. Topics are split into
+ * fixed presentation groups with empty groups hidden.
  */
 export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) {
   const [query, setQuery] = useState('');
+  const [pinnedTags, setPinnedTags] = useState<RecentTag[]>([]);
   const hasQuery = query.trim().length > 0;
+
+  useEffect(() => {
+    const reload = () => setPinnedTags(loadPinnedTags());
+    reload();
+
+    const onCollections = () => reload();
+    const onStorage = () => reload();
+    window.addEventListener(SIDEBAR_COLLECTIONS_EVENT, onCollections);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(SIDEBAR_COLLECTIONS_EVENT, onCollections);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
 
   const directory = useMemo(
     () => buildTagsDirectory(taxonomy, counts, query),
     [taxonomy, counts, query],
   );
+
+  const pinnedKeys = useMemo(
+    () => new Set(pinnedTags.map((tag) => tagKey(tag.groupId, tag.nodeId))),
+    [pinnedTags],
+  );
+
+  const togglePin = (groupId: string, nodeId: string) => {
+    const tag = { groupId, nodeId };
+    const current = loadPinnedTags();
+    const wasPinned = current.some(
+      (item) => item.groupId === groupId && item.nodeId === nodeId,
+    );
+    const next = togglePinnedTag(current, tag);
+    savePinnedTags(next);
+    setPinnedTags(next);
+
+    // Match sidebar unpin behaviour: the tag returns to Recents.
+    if (wasPinned) {
+      const nextRecent = addRecentTag(loadRecentTags(), tag);
+      saveRecentTags(nextRecent);
+      touchRecentOrder({ kind: 'tag', groupId, nodeId });
+    }
+    notifySidebarCollectionsChanged();
+  };
 
   const hasResults = directory.sections.length > 0;
 
@@ -159,46 +132,63 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
             <span dir="auto">از {formatNumber(totalProjects)} پروژه</span>
           </div>
 
-          <div class="flex min-w-0 flex-col gap-6">
+          <div class="flex min-w-0 flex-col gap-5">
             {directory.sections.map((section) => {
               const headingId = `tags-section-${section.id}`;
               const renderEntries = (entries: DirectoryEntry[]) => (
                 <div class="grid min-w-0 grid-cols-2 gap-1 lg:grid-cols-4">
                   {entries.map((entry) => {
-                    const visual = entryVisual(section.id, entry.id);
                     const latin = isLatinLabel(entry.label);
+                    const pinned = pinnedKeys.has(tagKey(entry.groupId, entry.id));
                     return (
-                      <a
+                      <div
                         key={`${entry.param}:${entry.id}`}
-                        href={buildTagHref(entry.param, entry.id)}
-                        title={entry.label}
-                        class="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors hover:bg-surface-hover"
+                        class="group flex min-w-0 items-center rounded-md transition-colors hover:bg-surface-hover"
                       >
-                        <span
-                          aria-hidden="true"
-                          class={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm ${visual.box}`}
-                        >
-                          {visual.icon(14)}
-                        </span>
-                        <span
-                          dir="ltr"
+                        <a
+                          href={buildTagHref(entry.param, entry.id)}
                           title={entry.label}
-                          class="min-w-0 flex-1 truncate text-start text-sm text-fg"
+                          class="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-start"
                         >
-                          <bdi
-                            dir={latin ? 'ltr' : 'auto'}
-                            class={latin ? 'font-mono' : ''}
+                          <TagVisual groupId={entry.groupId} nodeId={entry.id} />
+                          <span
+                            dir="ltr"
+                            title={entry.label}
+                            class="min-w-0 flex-1 truncate text-start text-sm text-fg"
                           >
-                            {entry.label}
-                          </bdi>
-                        </span>
-                        <span
-                          class="shrink-0 font-mono text-xs text-fg-muted"
-                          dir="ltr"
+                            <bdi
+                              dir={latin ? 'ltr' : 'auto'}
+                              class={latin ? 'font-mono' : ''}
+                            >
+                              {entry.label}
+                            </bdi>
+                          </span>
+                          <span
+                            class="shrink-0 font-mono text-xs text-fg-muted"
+                            dir="ltr"
+                          >
+                            {formatNumber(entry.count)}
+                          </span>
+                        </a>
+                        <button
+                          type="button"
+                          class={`icon-btn hover-reveal me-1 h-6 w-6 shrink-0 ${
+                            pinned
+                              ? 'text-accent-text opacity-100'
+                              : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100'
+                          }`}
+                          title={pinned ? 'برداشتن پین' : 'پین کردن'}
+                          aria-label={`${pinned ? 'برداشتن پین' : 'پین کردن'} ${entry.label}`}
+                          aria-pressed={pinned}
+                          onClick={() => togglePin(entry.groupId, entry.id)}
                         >
-                          {formatNumber(entry.count)}
-                        </span>
-                      </a>
+                          {pinned ? (
+                            <PinOff size={14} strokeWidth={1.75} aria-hidden="true" />
+                          ) : (
+                            <Pin size={14} strokeWidth={1.75} aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -207,15 +197,15 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
               return (
                 <section
                   key={section.id}
-                  class="flex min-w-0 flex-col gap-2"
+                  class="flex min-w-0 flex-col gap-2 border-t border-border pt-5 first:border-t-0 first:pt-0"
                   aria-labelledby={headingId}
                 >
-                  <h2 id={headingId} class="text-start text-sm font-bold text-fg-muted">
+                  <h2 id={headingId} class="text-start text-base font-bold text-fg">
                     <span dir="auto">{section.label}</span>
                   </h2>
 
                   {section.id === 'topics' ? (
-                    <div class="flex min-w-0 flex-col gap-4">
+                    <div class="ms-2 flex min-w-0 flex-col gap-4 border-s border-border ps-3">
                       {section.groups.map((group) => {
                         const groupHeadingId = `tags-topic-group-${group.id}`;
                         return (
