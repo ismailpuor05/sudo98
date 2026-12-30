@@ -151,6 +151,7 @@ export interface FacetMatch {
   persian_support?: PersianSupport[];
   works_in_iran?: WorksInIran[];
   iran_link?: IranLink[];
+  language?: string[];
 }
 
 export interface TaxonomyNode {
@@ -160,7 +161,7 @@ export interface TaxonomyNode {
   children?: TaxonomyNode[];
 }
 
-export type TaxonomySource = 'tags' | 'alternative_to' | 'license';
+export type TaxonomySource = 'tags' | 'alternative_to' | 'license' | 'language';
 
 export interface TaxonomyGroup {
   id: string;

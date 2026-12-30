@@ -4,6 +4,10 @@ import type { FacetMatch, Project, Taxonomy, TaxonomyNode } from './types';
 // the same logic can be reused by the client-side filtering island.
 
 function valuesFor(project: Project, key: keyof FacetMatch): string[] {
+  if (key === 'language') {
+    const language = project.stats?.language;
+    return typeof language === 'string' && language.trim() ? [language] : [];
+  }
   const raw = (project as unknown as Record<string, unknown>)[key];
   if (Array.isArray(raw)) return raw.filter((value): value is string => typeof value === 'string');
   if (typeof raw === 'string') return [raw];

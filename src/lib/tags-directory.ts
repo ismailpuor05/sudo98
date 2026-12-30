@@ -29,6 +29,7 @@ export { APP_TAG_IDS, GUI_CARD_ID, GUI_CARD_LABEL };
 export type DirectorySectionId =
   | 'usage'
   | 'system'
+  | 'languages'
   | 'apps-extensions'
   | 'topics'
   | 'package-managers'
@@ -37,6 +38,7 @@ export type DirectorySectionId =
 export const SECTION_LABELS: Record<DirectorySectionId, string> = {
   usage: 'کاربرد',
   system: 'سیستم',
+  languages: 'زبان‌ها',
   'apps-extensions': 'برنامه‌ها و افزونه‌ها',
   topics: 'موضوع‌ها',
   'package-managers': 'پکیج‌منیجرها',
@@ -128,6 +130,7 @@ export function buildTagsDirectory(
 ): TagsDirectory {
   const categoryGroup = findGroup(taxonomy, 'category');
   const platformGroup = findGroup(taxonomy, 'platform');
+  const languageGroup = findGroup(taxonomy, 'language');
   const tagGroup = findGroup(taxonomy, 'tags');
   const packageGroup = findGroup(taxonomy, 'package-managers');
   const licenseGroup = findGroup(taxonomy, 'license');
@@ -163,6 +166,14 @@ export function buildTagsDirectory(
       if (!node) continue;
       const count = countFor(counts, platformGroup.id, node.id);
       if (count > 0) systemEntries.push(entryFor(platformGroup, node, count));
+    }
+  }
+
+  const languageEntries: DirectoryEntry[] = [];
+  if (languageGroup) {
+    for (const node of languageGroup.nodes) {
+      const count = countFor(counts, languageGroup.id, node.id);
+      if (count > 0) languageEntries.push(entryFor(languageGroup, node, count));
     }
   }
 
@@ -229,6 +240,7 @@ export function buildTagsDirectory(
   const rawSections: DirectorySection[] = [
     { id: 'usage', label: SECTION_LABELS.usage, entries: usageEntries },
     { id: 'system', label: SECTION_LABELS.system, entries: systemEntries },
+    { id: 'languages', label: SECTION_LABELS.languages, entries: languageEntries },
     { id: 'apps-extensions', label: SECTION_LABELS['apps-extensions'], entries: appEntries },
     { id: 'topics', label: SECTION_LABELS.topics, groups: topicGroups },
     {

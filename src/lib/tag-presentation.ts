@@ -93,6 +93,7 @@ export function tagVisualKey(groupId: string, nodeId: string): TagVisualKey {
     }
   }
 
+  if (groupId === 'language') return lucideVisual('code');
   if (groupId === 'package-managers') return lucideVisual('package');
   if (groupId === 'license') return lucideVisual('scale');
   return lucideVisual('tag');

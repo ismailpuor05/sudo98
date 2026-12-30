@@ -242,6 +242,8 @@ export interface ProjectAboutData {
   alternatives: AboutChip[];
   license: string;
   licenseHref: string | null;
+  language: string | null;
+  languageHref: string | null;
   stars: number | null;
   latestVersion: string | null;
   releaseHref: string | null;
@@ -302,6 +304,7 @@ export function buildProjectAbout(
   ];
 
   const stats = project.stats;
+  const language = cleanText(stats?.language);
   const latestVersion = cleanText(stats?.latest_version);
   const iranLinkLabel = iranLinkShortLabels[project.iran_link];
   const derivedBadges = deriveProjectBadges(project);
@@ -342,6 +345,8 @@ export function buildProjectAbout(
     licenseHref: project.license.trim()
       ? resolveTagHref(taxonomy, 'license', project.license, base)
       : null,
+    language,
+    languageHref: language ? resolveTagHref(taxonomy, 'language', language, base) : null,
     stars: stats?.stars ?? null,
     latestVersion,
     releaseHref: latestVersion ? buildReleasesUrl(project.repo) : null,

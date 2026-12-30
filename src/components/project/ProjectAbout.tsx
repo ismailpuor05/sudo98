@@ -1,4 +1,5 @@
 import {
+  Code,
   ExternalLink,
   Scale,
   TriangleAlert,
@@ -81,9 +82,11 @@ function AboutSections({
   showHeading: boolean;
 }) {
   const hasLicense = about.license.trim().length > 0;
+  const hasLanguage = about.language !== null;
   const releaseDate = formatJalaliDate(about.releasedAt);
   const hasFacts =
     hasLicense ||
+    hasLanguage ||
     about.stars !== null ||
     about.latestVersion !== null ||
     releaseDate.length > 0 ||
@@ -133,6 +136,27 @@ function AboutSections({
                     </a>
                   ) : (
                     about.license
+                  )}
+                </dd>
+              </div>
+            )}
+
+            {hasLanguage && about.language && (
+              <div class="flex items-center justify-between gap-2">
+                <dt class="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+                  <Code size={14} strokeWidth={1.75} aria-hidden="true" />
+                  زبان
+                </dt>
+                <dd class="min-w-0 truncate font-mono text-xs text-fg" dir="ltr">
+                  {about.languageHref ? (
+                    <a
+                      href={about.languageHref}
+                      class="rounded-sm text-fg-muted underline decoration-border-strong underline-offset-2 transition-colors hover:text-fg hover:decoration-fg"
+                    >
+                      {about.language}
+                    </a>
+                  ) : (
+                    about.language
                   )}
                 </dd>
               </div>

@@ -33,6 +33,7 @@ export default function ProjectListRow({
   const hasName = project.name.trim().length > 0;
   const hasSummary = project.summary.trim().length > 0;
   const stars = project.stats?.stars ?? null;
+  const language = project.stats?.language?.trim() || null;
   const categoryLabels = taxonomyGroupLabels(taxonomy, 'category');
   const badges = deriveProjectBadges(project).map((badge) => ({
     ...badge,
@@ -48,6 +49,17 @@ export default function ProjectListRow({
             href: resolveTagHref(taxonomy, 'category', project.category),
             mono: false,
             dir: 'auto' as const,
+          },
+        ]
+      : []),
+    ...(language
+      ? [
+          {
+            key: `language:${language}`,
+            label: language,
+            href: resolveTagHref(taxonomy, 'language', language),
+            mono: true,
+            dir: 'ltr' as const,
           },
         ]
       : []),

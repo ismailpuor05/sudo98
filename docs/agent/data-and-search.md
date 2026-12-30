@@ -17,7 +17,7 @@
 - Every project has exactly one required `category` (`dev-tools | terminal | libraries | farsi | network-security | apps | games | learning-data`) plus optional free-text English lowercase kebab-case `tags`.
 - Tag aliases (`persian → farsi`, `command-line → cli`, `terminal-ui → tui`) are centralised in `src/lib/tags.ts`.
 - Project badges are derived, never authored: `src/lib/project-badges.ts` maps existing platforms, tags and category to badges and their matching facet filters. It also defines the fixed order and the normal tags suppressed when a badge or category already says the same thing. Libraries and font-interface projects suppress OS badges.
-- Taxonomy groups are defined in `src/data/taxonomy.yml`; zero-count facets stay visible in the sidebar. Dynamic groups cover `tags` (`tag` param), `alternative_to` and project `license` values (`license` param) so every card/page tag type has a working facet filter.
+- Taxonomy groups are defined in `src/data/taxonomy.yml`; zero-count facets stay visible in the sidebar. Dynamic groups cover `tags` (`tag` param), `alternative_to`, project `license` values (`license` param), and GitHub `stats.language` values (`language` param) so every card/page/chip facet has a working filter. Unknown or empty languages are omitted from facets and UI.
 - `interfaces` accepts `cli | tui | gui | web | library | font`; font projects such as Vazirmatn use `interfaces: [font]`.
 - Seed policy is Iranian-first: only verified Iranian-made, Iranian-contributor or Iranian-purpose projects. Unverifiable candidates go in `docs/seed-candidates.md`; never invent stars, versions, licenses or install commands.
 

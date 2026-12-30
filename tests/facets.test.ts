@@ -44,3 +44,28 @@ test('license facet matches the scalar project license field', () => {
   assert.equal(projectMatchesNode(apache, licenseNode), false);
   assert.equal(projectMatchesNode(mit, licenseNode), true);
 });
+
+test('language facet matches stats.language and ignores missing language', () => {
+  const stats = {
+    repo: 'example/one',
+    stars: 1,
+    language: 'TypeScript',
+    latest_version: null,
+    released_at: null,
+    pushed_at: null,
+    archived: false,
+    fetched_at: '2026-12-20T00:00:00Z',
+  };
+  const ts = { ...makeProject('one', 'MIT'), stats };
+  const unknown = makeProject('two', 'MIT');
+  const node: TaxonomyNode = {
+    id: 'TypeScript',
+    label: 'TypeScript',
+    match: { language: ['TypeScript'] },
+  };
+
+  assert.equal(projectMatchesFacet(ts, node.match), true);
+  assert.equal(projectMatchesFacet(unknown, node.match), false);
+  assert.equal(projectMatchesNode(ts, node), true);
+  assert.equal(projectMatchesNode(unknown, node), false);
+});

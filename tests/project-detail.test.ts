@@ -242,6 +242,14 @@ const aboutTaxonomy: Taxonomy = {
       nodes: [{ id: 'persian', label: 'persian', match: { tags: ['persian'] } }],
     },
     {
+      id: 'language',
+      label: 'زبان‌ها',
+      param: 'language',
+      kind: 'dynamic',
+      source: 'language',
+      nodes: [{ id: 'TypeScript', label: 'TypeScript', match: { language: ['TypeScript'] } }],
+    },
+    {
       id: 'alternatives',
       label: 'جایگزین برای',
       param: 'alt',
@@ -365,6 +373,8 @@ test('buildProjectAbout keeps links, chips and known negative facts visible', ()
   assert.equal(about.topics[1]?.href, '/sudo98/?tag=persian');
   assert.equal(about.license, 'MIT');
   assert.equal(about.licenseHref, '/sudo98/?license=MIT');
+  assert.equal(about.language, 'TypeScript');
+  assert.equal(about.languageHref, '/sudo98/?language=TypeScript');
   assert.deepEqual(about.platforms, [
     { id: 'linux', label: 'Linux', href: '/sudo98/?platform=linux' },
     { id: 'windows', label: 'Windows', href: '/sudo98/?platform=windows' },
@@ -419,6 +429,8 @@ test('buildProjectAbout hides unknown or empty facts and yes/unknown works_in_ir
   assert.equal(about.releaseHref, null);
   assert.equal(about.releasedAt, null);
   assert.equal(about.licenseHref, '/?license=MIT');
+  assert.equal(about.language, null);
+  assert.equal(about.languageHref, null);
   assert.deepEqual(
     about.links.map((link) => link.type),
     ['github'],

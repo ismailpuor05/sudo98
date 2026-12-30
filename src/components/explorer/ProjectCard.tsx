@@ -44,6 +44,7 @@ export default function ProjectCard({
   const pushedDate = formatJalaliDate(stats?.pushed_at);
   const website = findProjectLink(project.links, 'website');
   const installMethods = project.package_managers.filter((method) => method.trim());
+  const language = stats?.language?.trim() || null;
   const persianSupportLabel =
     project.persian_support !== 'unknown'
       ? persianSupportLabels[project.persian_support] ?? project.persian_support
@@ -74,6 +75,18 @@ export default function ProjectCard({
             mono: false,
             surface2: false,
             dir: 'auto' as const,
+          },
+        ]
+      : []),
+    ...(language
+      ? [
+          {
+            key: `language:${language}`,
+            label: language,
+            href: resolveTagHref(taxonomy, 'language', language),
+            mono: true,
+            surface2: false,
+            dir: 'ltr' as const,
           },
         ]
       : []),

@@ -227,6 +227,26 @@ test('accepts a dynamic license taxonomy group', () => {
   assert.equal(parsed.groups[0].kind, 'dynamic');
 });
 
+test('accepts a dynamic language taxonomy group and language facet matches', () => {
+  const parsed = taxonomyFileSchema.parse({
+    groups: [
+      {
+        id: 'language',
+        label: 'زبان‌ها',
+        param: 'language',
+        kind: 'dynamic',
+        source: 'language',
+        nodes: [
+          { id: 'TypeScript', label: 'TypeScript', match: { language: ['TypeScript'] } },
+        ],
+      },
+    ],
+  });
+
+  assert.equal(parsed.groups[0].source, 'language');
+  assert.deepEqual(parsed.groups[0].nodes[0].match.language, ['TypeScript']);
+});
+
 test('requires an OS list and a review URL for script installs', () => {
   const missingOs = projectSchema.safeParse({
     ...baseProject,

@@ -87,6 +87,12 @@ groups:
         label: وب
         match: { platforms: [web] }
 
+  - id: language
+    label: زبان‌ها
+    param: language
+    kind: dynamic
+    source: language
+
   - id: category
     label: دسته‌بندی
     param: category

@@ -78,10 +78,14 @@ function dynamicNodes(
   const values = new Set<string>();
 
   for (const project of projects) {
-    const valuesForSource: readonly string[] =
-      source === 'license' ? [project.license] : project[source];
+    const valuesForSource: readonly (string | null)[] =
+      source === 'license'
+        ? [project.license]
+        : source === 'language'
+          ? [project.stats?.language ?? null]
+          : project[source];
     for (const value of valuesForSource) {
-      if (value.trim()) values.add(value);
+      if (value?.trim()) values.add(value);
     }
   }
 
@@ -93,7 +97,9 @@ function dynamicNodes(
           ? { tags: [value] }
           : source === 'license'
             ? { license: [value] }
-            : { alternative_to: [value] };
+            : source === 'language'
+              ? { language: [value] }
+              : { alternative_to: [value] };
 
       return {
         id: value,

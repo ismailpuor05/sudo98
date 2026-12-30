@@ -44,6 +44,17 @@ const taxonomy: Taxonomy = {
       ],
     },
     {
+      id: 'language',
+      label: 'زبان‌ها',
+      param: 'language',
+      kind: 'dynamic',
+      nodes: [
+        { id: 'TypeScript', label: 'TypeScript', match: { language: ['TypeScript'] } },
+        { id: 'Rust', label: 'Rust', match: { language: ['Rust'] } },
+        { id: 'Go', label: 'Go', match: { language: ['Go'] } },
+      ],
+    },
+    {
       id: 'category',
       label: 'دسته‌بندی',
       param: 'category',
@@ -96,6 +107,7 @@ const taxonomy: Taxonomy = {
 const counts = {
   'package-managers': { npm: 2, cargo: 0 },
   platform: { windows: 3, linux: 2, web: 0 },
+  language: { TypeScript: 5, Rust: 4, Go: 0 },
   category: { 'dev-tools': 3, games: 2, libraries: 1, farsi: 2 },
   tags: {
     cli: 1,
@@ -113,18 +125,19 @@ const counts = {
   'iran-link': { general: 4 },
 };
 
-test('builds the six sections in order, hiding empty rows and duplicate topic tags', () => {
+test('builds the seven sections in order, hiding empty rows and duplicate topic tags', () => {
   const view = buildTagsDirectory(taxonomy, counts);
 
   assert.deepEqual(
     view.sections.map((section) => section.id),
-    ['usage', 'system', 'apps-extensions', 'topics', 'package-managers', 'licenses'],
+    ['usage', 'system', 'languages', 'apps-extensions', 'topics', 'package-managers', 'licenses'],
   );
   assert.deepEqual(
     view.sections.map((section) => section.label),
     [
       SECTION_LABELS.usage,
       SECTION_LABELS.system,
+      SECTION_LABELS.languages,
       SECTION_LABELS['apps-extensions'],
       SECTION_LABELS.topics,
       SECTION_LABELS['package-managers'],
@@ -153,6 +166,14 @@ test('builds the six sections in order, hiding empty rows and duplicate topic ta
     [
       ['linux', 'platform'],
       ['windows', 'platform'],
+    ],
+  );
+
+  assert.deepEqual(
+    listEntries(byId.get('languages')).map((entry) => [entry.id, entry.param, entry.count]),
+    [
+      ['TypeScript', 'language', 5],
+      ['Rust', 'language', 4],
     ],
   );
 
