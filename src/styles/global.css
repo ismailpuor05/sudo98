@@ -543,10 +543,46 @@ html:not([data-recents-count="0"]) [data-reserve-recents-rows] {
   html[data-project-about="0"] [data-project-repo-link] { display: inline-flex; }
 }
 
+/* /tags entry labels stay single-line on desktop and wrap to two lines below lg. */
+.tags-entry-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 63.999rem) {
+  .tags-entry-label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The touch-only pin manager replaces counts with pin buttons when enabled. */
+.tags-pin-manage { display: none; }
+
 /* Touch devices have no hover: keep hover-only controls visible by default. */
 @media (hover: none) {
   .hover-reveal {
     opacity: 1;
     transform: none;
+  }
+  .tags-pin-manage {
+    display: inline-flex;
+  }
+  .tags-browser[data-pin-manage='false'] .tags-entry-pin {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .tags-browser[data-pin-manage='true'] .tags-entry-pin {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .tags-browser[data-pin-manage='true'] .tags-entry-count {
+    display: none;
   }
 }

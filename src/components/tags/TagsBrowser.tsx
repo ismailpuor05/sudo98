@@ -44,6 +44,7 @@ function tagKey(groupId: string, nodeId: string): string {
 export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) {
   const [query, setQuery] = useState('');
   const [pinnedTags, setPinnedTags] = useState<RecentTag[]>([]);
+  const [pinManage, setPinManage] = useState(false);
   const hasQuery = query.trim().length > 0;
 
   useEffect(() => {
@@ -92,31 +93,50 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
   const hasResults = directory.sections.length > 0;
 
   return (
-    <div dir="ltr" class="flex min-w-0 flex-col gap-5">
-      <div class="relative flex max-w-md items-center">
-        <span class="pointer-events-none absolute start-3 flex items-center text-fg-muted">
-          <Search size={15} strokeWidth={1.75} aria-hidden="true" />
-        </span>
-        <input
-          type="search"
-          dir="auto"
-          class="input h-9 ps-9 pe-9"
-          placeholder="جست‌وجوی دسته‌ها..."
-          aria-label="جست‌وجوی دسته‌ها"
-          value={query}
-          onInput={(event) => setQuery((event.target as HTMLInputElement).value)}
-        />
-        {query && (
-          <button
-            type="button"
-            class="icon-btn absolute end-1.5 h-7 w-7"
-            title="پاک کردن جست‌وجو"
-            aria-label="پاک کردن جست‌وجو"
-            onClick={() => setQuery('')}
-          >
-            <X size={14} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        )}
+    <div
+      dir="ltr"
+      class="tags-browser flex min-w-0 flex-col gap-5"
+      data-pin-manage={pinManage ? 'true' : 'false'}
+    >
+      <div class="flex max-w-md items-center gap-2">
+        <div class="relative flex min-w-0 flex-1 items-center">
+          <span class="pointer-events-none absolute start-3 flex items-center text-fg-muted">
+            <Search size={15} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <input
+            type="search"
+            dir="auto"
+            class="input h-9 ps-9 pe-9"
+            placeholder="جست‌وجوی دسته‌ها..."
+            aria-label="جست‌وجوی دسته‌ها"
+            value={query}
+            onInput={(event) => setQuery((event.target as HTMLInputElement).value)}
+          />
+          {query && (
+            <button
+              type="button"
+              class="icon-btn absolute end-1.5 h-7 w-7"
+              title="پاک کردن جست‌وجو"
+              aria-label="پاک کردن جست‌وجو"
+              onClick={() => setQuery('')}
+            >
+              <X size={14} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          class={`tags-pin-manage btn-outline h-9 shrink-0 px-2.5 ${
+            pinManage ? 'border-border-strong bg-surface-hover text-fg' : ''
+          }`}
+          title="مدیریت پین‌ها"
+          aria-label="مدیریت پین‌ها"
+          aria-pressed={pinManage}
+          onClick={() => setPinManage((value) => !value)}
+        >
+          <Pin size={14} strokeWidth={1.75} aria-hidden="true" />
+          <span>مدیریت پین‌ها</span>
+        </button>
       </div>
 
       {!hasResults ? (
@@ -154,7 +174,7 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                           <span
                             dir="ltr"
                             title={entry.label}
-                            class="min-w-0 flex-1 truncate text-start text-sm text-fg"
+                            class="tags-entry-label min-w-0 flex-1 text-start text-sm text-fg"
                           >
                             <bdi
                               dir={latin ? 'ltr' : 'auto'}
@@ -164,7 +184,7 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                             </bdi>
                           </span>
                           <span
-                            class="shrink-0 font-mono text-xs text-fg-muted"
+                            class="tags-entry-count shrink-0 font-mono text-xs text-fg-muted"
                             dir="ltr"
                           >
                             {formatNumber(entry.count)}
@@ -172,7 +192,7 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                         </a>
                         <button
                           type="button"
-                          class={`icon-btn hover-reveal absolute end-0.5 top-1/2 z-10 h-6 w-6 -translate-y-1/2 bg-surface-hover ${
+                          class={`tags-entry-pin icon-btn hover-reveal absolute end-0.5 top-1/2 z-10 h-6 w-6 -translate-y-1/2 bg-surface-hover ${
                             pinned
                               ? 'text-accent-text opacity-100'
                               : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100'

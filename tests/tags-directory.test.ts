@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   buildTagsDirectory,
   SECTION_LABELS,
@@ -383,4 +384,23 @@ test('directory entries expose pin targets and match sidebar filtered links', ()
       entry.id,
     );
   }
+});
+
+test('tags touch pin manager and two-line labels stay scoped to touch/mobile CSS', () => {
+  const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  const browser = readFileSync(
+    new URL('../src/components/tags/TagsBrowser.tsx', import.meta.url),
+    'utf8',
+  );
+
+  assert.ok(browser.includes('data-pin-manage={pinManage ? \'true\' : \'false\'}'));
+  assert.ok(browser.includes('مدیریت پین‌ها'));
+  assert.ok(browser.includes('tags-entry-pin'));
+  assert.ok(browser.includes('tags-entry-count'));
+  assert.ok(browser.includes('tags-entry-label'));
+
+  assert.ok(css.includes('.tags-pin-manage { display: none; }'));
+  assert.ok(css.includes(".tags-browser[data-pin-manage='false'] .tags-entry-pin"));
+  assert.ok(css.includes(".tags-browser[data-pin-manage='true'] .tags-entry-count"));
+  assert.ok(css.includes('-webkit-line-clamp: 2'));
 });
