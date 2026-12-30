@@ -68,6 +68,7 @@ export default function WorkspaceSidebar({
     removeTag,
     togglePinProject,
     removeProject,
+    clearRecents,
   } = useSidebarTags(baselineGroups, projects);
 
   const presetHrefs = useMemo(
@@ -189,6 +190,7 @@ export default function WorkspaceSidebar({
         onRemoveTag={removeTag}
         onTogglePinProject={togglePinProject}
         onRemoveProject={removeProject}
+        onClearRecents={clearRecents}
         getTagHref={getTagHref}
         getApplyHref={getApplyHref}
         presetHrefs={presetHrefs}

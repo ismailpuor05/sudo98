@@ -178,6 +178,7 @@ export default function Explorer({
     removeTag,
     togglePinProject,
     removeProject,
+    clearRecents,
   } = useSidebarTags(facetGroups, projects);
 
   // Baseline counts (no filters) power Command Palette category browsing.
@@ -565,6 +566,7 @@ export default function Explorer({
         onRemoveTag={removeTag}
         onTogglePinProject={togglePinProject}
         onRemoveProject={removeProject}
+        onClearRecents={clearRecents}
         getTagHref={getTagHref}
         onClose={closeSidebar}
         homeHref={homeHref}

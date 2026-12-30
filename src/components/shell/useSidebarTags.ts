@@ -7,6 +7,7 @@ import {
   saveRecentTags,
   type RecentTag,
 } from '../../lib/recent-tags';
+import { clearRecentHistory } from '../../lib/recent-history';
 import {
   loadRecentProjects,
   recordRecentProject,
@@ -50,6 +51,7 @@ export interface SidebarTagsState {
   removeTag: (groupId: string, nodeId: string) => void;
   togglePinProject: (slug: string) => void;
   removeProject: (slug: string) => void;
+  clearRecents: () => void;
 }
 
 /**
@@ -242,6 +244,14 @@ export function useSidebarTags(
     notifySidebarCollectionsChanged();
   };
 
+  const clearRecents = () => {
+    clearRecentHistory();
+    setRecentTags([]);
+    setRecentProjects([]);
+    setRecentOrder([]);
+    notifySidebarCollectionsChanged();
+  };
+
   return {
     pinnedEntries,
     recentEntries,
@@ -251,5 +261,6 @@ export function useSidebarTags(
     removeTag,
     togglePinProject,
     removeProject,
+    clearRecents,
   };
 }

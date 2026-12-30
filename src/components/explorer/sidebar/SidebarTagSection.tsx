@@ -30,6 +30,7 @@ interface Props {
   pinned: boolean;
   emptyText?: string;
   footer?: ComponentChildren;
+  headerAction?: ComponentChildren;
   onApplyTag: (groupId: string, nodeId: string) => void;
   onTogglePin: (groupId: string, nodeId: string) => void;
   onRemoveTag: (groupId: string, nodeId: string) => void;
@@ -305,6 +306,7 @@ export default function SidebarTagSection({
   pinned,
   emptyText,
   footer,
+  headerAction,
   onApplyTag,
   onTogglePin,
   onRemoveTag,
@@ -317,21 +319,24 @@ export default function SidebarTagSection({
 
   return (
     <section dir="ltr" aria-label={title} class="flex flex-col gap-1" data-sidebar-section={id}>
-      <button
-        type="button"
-        dir="ltr"
-        class="flex w-full items-center gap-1.5 rounded-md px-2.5 py-1.5 text-start text-xs text-fg-muted transition-colors hover:text-fg-bright"
-        aria-expanded={open}
-        aria-controls={listId}
-        onClick={onToggleOpen}
-      >
-        <span>{title}</span>
-        {open ? (
-          <ChevronDown size={13} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-        ) : (
-          <ChevronRight size={13} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
-        )}
-      </button>
+      <div class="group flex w-full items-center gap-1">
+        <button
+          type="button"
+          dir="ltr"
+          class="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-start text-xs text-fg-muted transition-colors hover:text-fg-bright"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={onToggleOpen}
+        >
+          <span>{title}</span>
+          {open ? (
+            <ChevronDown size={13} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+          ) : (
+            <ChevronRight size={13} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+          )}
+        </button>
+        {headerAction}
+      </div>
 
       {open && (
         <div id={listId} class="flex flex-col gap-0.5" data-sidebar-section-body>

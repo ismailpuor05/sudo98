@@ -67,6 +67,7 @@ interface Props {
   onRemoveTag: (groupId: string, nodeId: string) => void;
   onTogglePinProject: (slug: string) => void;
   onRemoveProject: (slug: string) => void;
+  onClearRecents: () => void;
   getTagHref: (groupId: string, nodeId: string) => string;
   getApplyHref?: (groupId: string, nodeId: string) => string;
   presetHrefs?: Partial<Record<PrimaryNavId, string>>;
@@ -101,6 +102,7 @@ export default function Sidebar({
   onRemoveTag,
   onTogglePinProject,
   onRemoveProject,
+  onClearRecents,
   getTagHref,
   getApplyHref,
   presetHrefs,
@@ -325,6 +327,7 @@ export default function Sidebar({
             onRemoveTag={onRemoveTag}
             onTogglePinProject={onTogglePinProject}
             onRemoveProject={onRemoveProject}
+            onClear={onClearRecents}
             getTagHref={getTagHref}
             getApplyHref={getApplyHref}
           />

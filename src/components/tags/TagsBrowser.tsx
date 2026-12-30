@@ -143,7 +143,7 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                     return (
                       <div
                         key={`${entry.param}:${entry.id}`}
-                        class="group flex min-w-0 items-center rounded-md transition-colors hover:bg-surface-hover"
+                        class="group relative flex min-w-0 items-center rounded-md transition-colors hover:bg-surface-hover"
                       >
                         <a
                           href={buildTagHref(entry.param, entry.id)}
@@ -172,7 +172,7 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                         </a>
                         <button
                           type="button"
-                          class={`icon-btn hover-reveal me-1 h-6 w-6 shrink-0 ${
+                          class={`icon-btn hover-reveal absolute end-0.5 top-1/2 z-10 h-6 w-6 -translate-y-1/2 bg-surface-hover ${
                             pinned
                               ? 'text-accent-text opacity-100'
                               : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100'
