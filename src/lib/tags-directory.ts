@@ -1,4 +1,5 @@
 import { categoryTagEquivalents, PROJECT_BADGES } from './project-badges.ts';
+import { TOPIC_GROUPS, topicGroupFor, type TopicGroupId } from './topic-groups.ts';
 import { normalizeSearchText } from './url-state.ts';
 import type { Taxonomy, TaxonomyGroup, TaxonomyNode } from './types.ts';
 
@@ -19,8 +20,6 @@ export const PLATFORM_ORDER = ['linux', 'windows', 'macos', 'android', 'ios', 'w
 
 // Tags shown in their own "Apps and extensions" section instead of Topics.
 export const APP_TAG_IDS = ['obsidian', 'vscode', 'browser-extension'] as const;
-
-export const TOPICS_LIMIT = 16;
 
 // Synthetic first entry in «کاربرد»; links to the dynamic `gui` tag.
 export const GUI_CARD_ID = 'gui';
@@ -50,11 +49,25 @@ export interface DirectoryEntry {
   param: string;
 }
 
-export interface DirectorySection {
-  id: DirectorySectionId;
+export interface DirectoryGroup {
+  id: TopicGroupId;
   label: string;
   entries: DirectoryEntry[];
 }
+
+export interface DirectoryListSection {
+  id: Exclude<DirectorySectionId, 'topics'>;
+  label: string;
+  entries: DirectoryEntry[];
+}
+
+export interface DirectoryTopicsSection {
+  id: 'topics';
+  label: string;
+  groups: DirectoryGroup[];
+}
+
+export type DirectorySection = DirectoryListSection | DirectoryTopicsSection;
 
 export interface TagsDirectory {
   sections: DirectorySection[];
@@ -105,8 +118,8 @@ function matchesQuery(sectionId: DirectorySectionId, entry: DirectoryEntry, need
 /**
  * Build the compact /tags directory. Sections render in a fixed order, empty
  * entries/sections disappear, and earlier sections win when two entries point
- * at the same facet target. Topics are sorted by project count; the component
- * limits the collapsed view to the first TOPICS_LIMIT entries.
+ * at the same facet target. Topic entries are sorted by project count inside
+ * their presentation group; empty groups are hidden.
  */
 export function buildTagsDirectory(
   taxonomy: Taxonomy,
@@ -170,7 +183,12 @@ export function buildTagsDirectory(
     visibleCategoryIds.flatMap((categoryId) => categoryTagEquivalents(categoryId)),
   );
   const movedTopicIds = new Set<string>([GUI_CARD_ID, ...APP_TAG_IDS]);
-  const topicEntries: DirectoryEntry[] = [];
+  const topicGroups: DirectoryGroup[] = TOPIC_GROUPS.map(({ id, label }) => ({
+    id,
+    label,
+    entries: [],
+  }));
+  const topicGroupsById = new Map(topicGroups.map((group) => [group.id, group]));
   if (tagGroup) {
     const candidates = tagGroup.nodes
       .map((node, index) => ({
@@ -187,7 +205,7 @@ export function buildTagsDirectory(
       .sort((a, b) => b.count - a.count || a.index - b.index);
 
     for (const { node, count } of candidates) {
-      topicEntries.push(entryFor(tagGroup, node, count));
+      topicGroupsById.get(topicGroupFor(node.id))?.entries.push(entryFor(tagGroup, node, count));
     }
   }
 
@@ -211,7 +229,7 @@ export function buildTagsDirectory(
     { id: 'usage', label: SECTION_LABELS.usage, entries: usageEntries },
     { id: 'system', label: SECTION_LABELS.system, entries: systemEntries },
     { id: 'apps-extensions', label: SECTION_LABELS['apps-extensions'], entries: appEntries },
-    { id: 'topics', label: SECTION_LABELS.topics, entries: topicEntries },
+    { id: 'topics', label: SECTION_LABELS.topics, groups: topicGroups },
     {
       id: 'package-managers',
       label: SECTION_LABELS['package-managers'],
@@ -222,36 +240,43 @@ export function buildTagsDirectory(
 
   // No facet target may appear in two sections; the first section wins.
   const seenTargets = new Set<string>();
-  const dedupedSections = rawSections.flatMap((section) => {
-    const entries = section.entries.filter((entry) => {
+  const takeEntries = (entries: DirectoryEntry[]): DirectoryEntry[] =>
+    entries.filter((entry) => {
       const target = `${entry.param}:${entry.id}`;
       if (seenTargets.has(target)) return false;
       seenTargets.add(target);
       return true;
     });
+
+  const dedupedSections = rawSections.flatMap((section): DirectorySection[] => {
+    if (section.id === 'topics') {
+      const groups = section.groups
+        .map((group) => ({ ...group, entries: takeEntries(group.entries) }))
+        .filter((group) => group.entries.length > 0);
+      return groups.length > 0 ? [{ ...section, groups }] : [];
+    }
+    const entries = takeEntries(section.entries);
     return entries.length > 0 ? [{ ...section, entries }] : [];
   });
 
   const needle = normalizeSearchText(query);
   const sections = needle
-    ? dedupedSections
-        .map((section) => ({
-          ...section,
-          entries: section.entries.filter((entry) => matchesQuery(section.id, entry, needle)),
-        }))
-        .filter((section) => section.entries.length > 0)
+    ? dedupedSections.flatMap((section): DirectorySection[] => {
+        if (section.id === 'topics') {
+          const groups = section.groups
+            .map((group) => ({
+              ...group,
+              entries: group.entries.filter((entry) => matchesQuery(section.id, entry, needle)),
+            }))
+            .filter((group) => group.entries.length > 0);
+          return groups.length > 0 ? [{ ...section, groups }] : [];
+        }
+        const entries = section.entries.filter((entry) =>
+          matchesQuery(section.id, entry, needle),
+        );
+        return entries.length > 0 ? [{ ...section, entries }] : [];
+      })
     : dedupedSections;
 
   return { sections };
-}
-
-/** Apply the collapsed Topics limit; search and "show all" reveal every match. */
-export function visibleSectionEntries(
-  section: DirectorySection,
-  options: { expanded?: boolean; searching?: boolean } = {},
-): DirectoryEntry[] {
-  if (section.id !== 'topics' || options.expanded || options.searching) {
-    return section.entries;
-  }
-  return section.entries.slice(0, TOPICS_LIMIT);
 }

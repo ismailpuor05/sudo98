@@ -3,13 +3,18 @@ import assert from 'node:assert/strict';
 import {
   buildTagsDirectory,
   SECTION_LABELS,
-  TOPICS_LIMIT,
-  visibleSectionEntries,
+  type DirectoryEntry,
+  type DirectorySection,
 } from '../src/lib/tags-directory.ts';
+import { TOPIC_GROUPS, topicGroupFor } from '../src/lib/topic-groups.ts';
 import type { Taxonomy, TaxonomyGroup, TaxonomyNode } from '../src/lib/types.ts';
 
 function tagNode(id: string): TaxonomyNode {
   return { id, label: id, match: { tags: [id] } };
+}
+
+function listEntries(section: DirectorySection | undefined): DirectoryEntry[] {
+  return section && section.id !== 'topics' ? section.entries : [];
 }
 
 const taxonomy: Taxonomy = {
@@ -128,7 +133,7 @@ test('builds the six sections in order, hiding empty rows and duplicate topic ta
 
   // Usage starts with the synthetic graphical-apps tag, then categories in order.
   assert.deepEqual(
-    byId.get('usage')?.entries.map((entry) => [entry.id, entry.param, entry.count]),
+    listEntries(byId.get('usage')).map((entry) => [entry.id, entry.param, entry.count]),
     [
       ['gui', 'tag', 4],
       ['dev-tools', 'category', 3],
@@ -137,11 +142,11 @@ test('builds the six sections in order, hiding empty rows and duplicate topic ta
       ['games', 'category', 2],
     ],
   );
-  assert.equal(byId.get('usage')?.entries[0]?.label, 'برنامه‌های گرافیکی');
+  assert.equal(listEntries(byId.get('usage'))[0]?.label, 'برنامه‌های گرافیکی');
 
   // Linux stays first even though Windows has a higher count; zero-count Web is gone.
   assert.deepEqual(
-    byId.get('system')?.entries.map((entry) => [entry.id, entry.param]),
+    listEntries(byId.get('system')).map((entry) => [entry.id, entry.param]),
     [
       ['linux', 'platform'],
       ['windows', 'platform'],
@@ -149,7 +154,7 @@ test('builds the six sections in order, hiding empty rows and duplicate topic ta
   );
 
   assert.deepEqual(
-    byId.get('apps-extensions')?.entries.map((entry) => [entry.id, entry.label, entry.param]),
+    listEntries(byId.get('apps-extensions')).map((entry) => [entry.id, entry.label, entry.param]),
     [
       ['obsidian', 'Obsidian', 'tag'],
       ['vscode', 'VS Code', 'tag'],
@@ -158,9 +163,17 @@ test('builds the six sections in order, hiding empty rows and duplicate topic ta
   );
 
   // Tags that repeat a Usage category, the GUI tag, and the moved app tags never
-  // appear again in Topics.
+  // appear again in Topics. Both remaining tags belong to development.
+  const topics = byId.get('topics');
+  assert.equal(topics?.id, 'topics');
   assert.deepEqual(
-    byId.get('topics')?.entries.map((entry) => [entry.id, entry.param]),
+    topics?.id === 'topics' ? topics.groups.map((group) => [group.id, group.label]) : [],
+    [['development', 'برنامه‌نویسی']],
+  );
+  assert.deepEqual(
+    topics?.id === 'topics'
+      ? topics.groups[0]?.entries.map((entry) => [entry.id, entry.param])
+      : [],
     [
       ['cli', 'tag'],
       ['rust', 'tag'],
@@ -168,11 +181,11 @@ test('builds the six sections in order, hiding empty rows and duplicate topic ta
   );
 
   assert.deepEqual(
-    byId.get('package-managers')?.entries.map((entry) => [entry.id, entry.param]),
+    listEntries(byId.get('package-managers')).map((entry) => [entry.id, entry.param]),
     [['npm', 'pkg']],
   );
   assert.deepEqual(
-    byId.get('licenses')?.entries.map((entry) => [entry.id, entry.param]),
+    listEntries(byId.get('licenses')).map((entry) => [entry.id, entry.param]),
     [['MIT', 'license']],
   );
 });
@@ -187,17 +200,26 @@ test('hides empty sections and filters every section with Persian-normalized sea
     ['usage'],
   );
   assert.deepEqual(
-    persian.sections[0]?.entries.map((entry) => entry.id),
+    listEntries(persian.sections[0]).map((entry) => entry.id),
     ['games'],
   );
 
   const gui = buildTagsDirectory(taxonomy, counts, 'گرافیکی');
   assert.deepEqual(gui.sections.map((section) => section.id), ['usage']);
-  assert.deepEqual(gui.sections[0]?.entries.map((entry) => entry.id), ['gui']);
+  assert.deepEqual(listEntries(gui.sections[0]).map((entry) => entry.id), ['gui']);
 
   const cli = buildTagsDirectory(taxonomy, counts, 'CLI');
   assert.deepEqual(cli.sections.map((section) => section.id), ['topics']);
-  assert.deepEqual(cli.sections[0]?.entries.map((entry) => entry.id), ['cli']);
+  const cliTopics = cli.sections[0];
+  assert.deepEqual(
+    cliTopics?.id === 'topics'
+      ? cliTopics.groups.map((group) => [
+          group.id,
+          group.entries.map((entry) => entry.id),
+        ])
+      : [],
+    [['development', ['cli']]],
+  );
 
   // Searching a hidden category-equivalent tag still finds its Usage category.
   for (const [query, expectedCategory] of [
@@ -208,7 +230,7 @@ test('hides empty sections and filters every section with Persian-normalized sea
   ] as const) {
     const view = buildTagsDirectory(taxonomy, counts, query);
     assert.deepEqual(view.sections.map((section) => section.id), ['usage']);
-    assert.deepEqual(view.sections[0]?.entries.map((entry) => entry.id), [expectedCategory]);
+    assert.deepEqual(listEntries(view.sections[0]).map((entry) => entry.id), [expectedCategory]);
   }
 
   const none = buildTagsDirectory(taxonomy, counts, 'no-such-entry');
@@ -235,32 +257,108 @@ function manyTopics(count: number): {
   return { taxonomy: { groups: [tags] }, counts };
 }
 
-test('sorts Topics by count, limits the collapsed view to 16, and searches hidden topics', () => {
+test('groups Topics in the fixed Persian order, hides empty groups, and falls back to other', () => {
+  assert.deepEqual(
+    TOPIC_GROUPS.map((group) => group.label),
+    [
+      'برنامه‌نویسی',
+      'شبکه و امنیت',
+      'متن و هوش مصنوعی',
+      'زندگی و بهره‌وری',
+      'سایر',
+    ],
+  );
+  assert.equal(topicGroupFor('rust'), 'development');
+  assert.equal(topicGroupFor('security'), 'network-security');
+  assert.equal(topicGroupFor('nlp'), 'text-ai');
+  assert.equal(topicGroupFor('calendar'), 'daily-life');
+  assert.equal(topicGroupFor('not-mapped-yet'), 'other');
+
+  const tags: TaxonomyGroup = {
+    id: 'tags',
+    label: 'تگ‌ها',
+    param: 'tag',
+    kind: 'dynamic',
+    nodes: ['rust', 'security', 'nlp', 'calendar', 'mystery'].map(tagNode),
+  };
+  const view = buildTagsDirectory(
+    { groups: [tags] },
+    { tags: { rust: 1, security: 5, nlp: 3, calendar: 4, mystery: 2 } },
+  );
+  const topics = view.sections[0];
+  assert.equal(topics?.id, 'topics');
+  assert.deepEqual(
+    topics?.id === 'topics' ? topics.groups.map((group) => group.id) : [],
+    ['development', 'network-security', 'text-ai', 'daily-life', 'other'],
+  );
+  assert.deepEqual(
+    topics?.id === 'topics'
+      ? topics.groups.map((group) => group.entries.map((entry) => entry.id))
+      : [],
+    [['rust'], ['security'], ['nlp'], ['calendar'], ['mystery']],
+  );
+
+  // A group with no matching entries is omitted, including after filtering.
+  const sparse = buildTagsDirectory(
+    { groups: [tags] },
+    { tags: { rust: 1, security: 5 } },
+  );
+  const sparseTopics = sparse.sections[0];
+  assert.deepEqual(
+    sparseTopics?.id === 'topics' ? sparseTopics.groups.map((group) => group.id) : [],
+    ['development', 'network-security'],
+  );
+});
+
+test('sorts Topics by count in every group, shows all entries, and searches across groups', () => {
   const fixture = manyTopics(20);
   const view = buildTagsDirectory(fixture.taxonomy, fixture.counts);
   const topics = view.sections[0];
   assert.equal(topics?.id, 'topics');
-  assert.equal(topics?.entries.length, 20);
+  assert.equal(topics?.id === 'topics' ? topics.groups.length : 0, 1);
+  const other = topics?.id === 'topics' ? topics.groups[0] : undefined;
+  assert.equal(other?.id, 'other');
+  assert.equal(other?.entries.length, 20);
   assert.deepEqual(
-    topics?.entries.slice(0, 3).map((entry) => entry.id),
+    other?.entries.slice(0, 3).map((entry) => entry.id),
     ['topic-00', 'topic-01', 'topic-02'],
   );
+  assert.equal(other?.entries.at(-1)?.id, 'topic-19');
 
-  const collapsed = visibleSectionEntries(topics!, { expanded: false, searching: false });
-  assert.equal(collapsed.length, TOPICS_LIMIT);
-  assert.equal(collapsed.at(-1)?.id, 'topic-15');
-
-  const expanded = visibleSectionEntries(topics!, { expanded: true, searching: false });
-  assert.equal(expanded.length, 20);
-
-  // topic-19 is outside the collapsed 16 but search still finds and shows it.
   const searched = buildTagsDirectory(fixture.taxonomy, fixture.counts, 'topic-19');
   const searchedTopics = searched.sections[0];
-  assert.deepEqual(searchedTopics?.entries.map((entry) => entry.id), ['topic-19']);
+  assert.equal(searchedTopics?.id, 'topics');
   assert.deepEqual(
-    visibleSectionEntries(searchedTopics!, { expanded: false, searching: true }).map(
-      (entry) => entry.id,
-    ),
-    ['topic-19'],
+    searchedTopics?.id === 'topics'
+      ? searchedTopics.groups.map((group) => [group.id, group.entries.map((entry) => entry.id)])
+      : [],
+    [['other', ['topic-19']]],
   );
+
+  const mixedTags: TaxonomyGroup = {
+    id: 'tags',
+    label: 'تگ‌ها',
+    param: 'tag',
+    kind: 'dynamic',
+    nodes: ['rust', 'security', 'nlp', 'calendar', 'mystery'].map(tagNode),
+  };
+  for (const [query, groupId] of [
+    ['rust', 'development'],
+    ['security', 'network-security'],
+    ['nlp', 'text-ai'],
+    ['calendar', 'daily-life'],
+    ['mystery', 'other'],
+  ] as const) {
+    const result = buildTagsDirectory(
+      { groups: [mixedTags] },
+      { tags: { rust: 1, security: 5, nlp: 3, calendar: 4, mystery: 2 } },
+      query,
+    );
+    const resultTopics = result.sections[0];
+    assert.deepEqual(
+      resultTopics?.id === 'topics' ? resultTopics.groups.map((group) => group.id) : [],
+      [groupId],
+      query,
+    );
+  }
 });

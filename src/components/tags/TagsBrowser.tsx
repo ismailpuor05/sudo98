@@ -16,8 +16,7 @@ import {
 import { formatNumber } from '../../lib/format';
 import {
   buildTagsDirectory,
-  TOPICS_LIMIT,
-  visibleSectionEntries,
+  type DirectoryEntry,
   type DirectorySectionId,
 } from '../../lib/tags-directory';
 import { buildTagHref } from '../../lib/url-state';
@@ -106,11 +105,10 @@ function isLatinLabel(text: string): boolean {
 /**
  * Client island for /tags: search over every section plus a compact responsive
  * directory. Every entry links to the home explorer with its matching facet
- * param. Topics show the 16 most-used tags until «نمایش همه» or a search.
+ * param. Topics are split into fixed presentation groups with empty groups hidden.
  */
 export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) {
   const [query, setQuery] = useState('');
-  const [topicsExpanded, setTopicsExpanded] = useState(false);
   const hasQuery = query.trim().length > 0;
 
   const directory = useMemo(
@@ -163,16 +161,48 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
 
           <div class="flex min-w-0 flex-col gap-6">
             {directory.sections.map((section) => {
-              const collapsed =
-                section.id === 'topics' &&
-                !hasQuery &&
-                !topicsExpanded &&
-                section.entries.length > TOPICS_LIMIT;
-              const entries = visibleSectionEntries(section, {
-                expanded: topicsExpanded,
-                searching: hasQuery,
-              });
               const headingId = `tags-section-${section.id}`;
+              const renderEntries = (entries: DirectoryEntry[]) => (
+                <div class="grid min-w-0 grid-cols-2 gap-1 lg:grid-cols-4">
+                  {entries.map((entry) => {
+                    const visual = entryVisual(section.id, entry.id);
+                    const latin = isLatinLabel(entry.label);
+                    return (
+                      <a
+                        key={`${entry.param}:${entry.id}`}
+                        href={buildTagHref(entry.param, entry.id)}
+                        title={entry.label}
+                        class="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors hover:bg-surface-hover"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm ${visual.box}`}
+                        >
+                          {visual.icon(14)}
+                        </span>
+                        <span
+                          dir="ltr"
+                          title={entry.label}
+                          class="min-w-0 flex-1 truncate text-start text-sm text-fg"
+                        >
+                          <bdi
+                            dir={latin ? 'ltr' : 'auto'}
+                            class={latin ? 'font-mono' : ''}
+                          >
+                            {entry.label}
+                          </bdi>
+                        </span>
+                        <span
+                          class="shrink-0 font-mono text-xs text-fg-muted"
+                          dir="ltr"
+                        >
+                          {formatNumber(entry.count)}
+                        </span>
+                      </a>
+                    );
+                  })}
+                </div>
+              );
 
               return (
                 <section
@@ -184,54 +214,29 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                     <span dir="auto">{section.label}</span>
                   </h2>
 
-                  <div class="grid min-w-0 grid-cols-2 gap-1 lg:grid-cols-4">
-                    {entries.map((entry) => {
-                      const visual = entryVisual(section.id, entry.id);
-                      const latin = isLatinLabel(entry.label);
-                      return (
-                        <a
-                          key={`${entry.param}:${entry.id}`}
-                          href={buildTagHref(entry.param, entry.id)}
-                          title={entry.label}
-                          class="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors hover:bg-surface-hover"
-                        >
-                          <span
-                            aria-hidden="true"
-                            class={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm ${visual.box}`}
+                  {section.id === 'topics' ? (
+                    <div class="flex min-w-0 flex-col gap-3">
+                      {section.groups.map((group) => {
+                        const groupHeadingId = `tags-topic-group-${group.id}`;
+                        return (
+                          <section
+                            key={group.id}
+                            class="flex min-w-0 flex-col gap-2"
+                            aria-labelledby={groupHeadingId}
                           >
-                            {visual.icon(14)}
-                          </span>
-                          <span
-                            dir="ltr"
-                            title={entry.label}
-                            class="min-w-0 flex-1 truncate text-start text-sm text-fg"
-                          >
-                            <bdi
-                              dir={latin ? 'ltr' : 'auto'}
-                              class={latin ? 'font-mono' : ''}
+                            <h3
+                              id={groupHeadingId}
+                              class="text-start text-xs font-bold text-fg-muted"
                             >
-                              {entry.label}
-                            </bdi>
-                          </span>
-                          <span
-                            class="shrink-0 font-mono text-xs text-fg-muted"
-                            dir="ltr"
-                          >
-                            {formatNumber(entry.count)}
-                          </span>
-                        </a>
-                      );
-                    })}
-                  </div>
-
-                  {collapsed && (
-                    <button
-                      type="button"
-                      class="self-start rounded-md px-2 py-1 text-xs text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-                      onClick={() => setTopicsExpanded(true)}
-                    >
-                      نمایش همه
-                    </button>
+                              <span dir="auto">{group.label}</span>
+                            </h3>
+                            {renderEntries(group.entries)}
+                          </section>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    renderEntries(section.entries)
                   )}
                 </section>
               );
