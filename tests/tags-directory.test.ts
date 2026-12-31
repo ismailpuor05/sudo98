@@ -3,10 +3,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   buildTagsDirectory,
+  directorySectionEntryCount,
   SECTION_LABELS,
   type DirectoryEntry,
   type DirectorySection,
 } from '../src/lib/tags-directory.ts';
+import {
+  DEFAULT_OPEN_TAG_SECTIONS,
+  parseOpenTagSections,
+  resolveOpenTagSections,
+} from '../src/lib/tags-prefs.ts';
 import { TOPIC_GROUPS, topicGroupFor } from '../src/lib/topic-groups.ts';
 import { buildSidebarTagHref } from '../src/lib/catalog-links.ts';
 import { buildFacetView } from '../src/lib/filters.ts';
@@ -147,6 +153,7 @@ const counts = {
 };
 
 test('builds the eight sections in order, hiding empty rows and duplicate topic tags', () => {
+  assert.equal(SECTION_LABELS.topics, 'تگ‌ها');
   const view = buildTagsDirectory(taxonomy, counts);
 
   assert.deepEqual(
@@ -309,6 +316,35 @@ test('hides empty sections and filters every section with Persian-normalized sea
   assert.deepEqual(none.sections, []);
 });
 
+test('scope limits visible sections and search targets; entry counts include topic groups', () => {
+  const view = buildTagsDirectory(taxonomy, counts);
+  assert.deepEqual(
+    view.sections.map((section) => [section.id, directorySectionEntryCount(section)]),
+    [
+      ['usage', 5],
+      ['system', 2],
+      ['languages', 2],
+      ['developers', 4],
+      ['apps-extensions', 3],
+      ['topics', 2],
+      ['package-managers', 1],
+      ['licenses', 1],
+    ],
+  );
+
+  const usageOnly = buildTagsDirectory(taxonomy, counts, '', 'usage');
+  assert.deepEqual(usageOnly.sections.map((section) => section.id), ['usage']);
+
+  // A query that only matches another section yields no results inside scope.
+  assert.deepEqual(buildTagsDirectory(taxonomy, counts, 'CLI', 'usage').sections, []);
+  const scopedSearch = buildTagsDirectory(taxonomy, counts, 'linux', 'system');
+  assert.deepEqual(scopedSearch.sections.map((section) => section.id), ['system']);
+  assert.deepEqual(
+    listEntries(scopedSearch.sections[0]).map((entry) => entry.id),
+    ['linux'],
+  );
+});
+
 function manyTopics(count: number): {
   taxonomy: Taxonomy;
   counts: Record<string, Record<string, number>>;
@@ -434,6 +470,53 @@ test('sorts Topics by count in every group, shows all entries, and searches acro
       query,
     );
   }
+});
+
+test('/tags open-section preferences default, parse and restore around search', () => {
+  assert.deepEqual([...DEFAULT_OPEN_TAG_SECTIONS], ['usage', 'system']);
+  assert.equal(parseOpenTagSections(null), null);
+  assert.equal(parseOpenTagSections('not-json'), null);
+  assert.equal(parseOpenTagSections('{}'), null);
+  assert.deepEqual(parseOpenTagSections('[]'), []);
+  assert.deepEqual(
+    parseOpenTagSections(JSON.stringify(['system', 'unknown', 'topics', 'system'])),
+    ['system', 'topics'],
+  );
+
+  const full = buildTagsDirectory(taxonomy, counts);
+  const searched = buildTagsDirectory(taxonomy, counts, 'CLI');
+  assert.deepEqual(
+    resolveOpenTagSections(searched.sections, ['usage'], { hasQuery: true, scope: 'all' }),
+    ['usage', 'topics'],
+  );
+  assert.deepEqual(
+    resolveOpenTagSections(full.sections, ['usage'], { hasQuery: false, scope: 'all' }),
+    ['usage'],
+  );
+  assert.deepEqual(
+    resolveOpenTagSections(full.sections, ['usage'], { hasQuery: false, scope: 'languages' }),
+    ['usage', 'languages'],
+  );
+});
+
+test('/tags sections are collapsible, scoped, saved and wrap chips without horizontal scroll', () => {
+  const browser = readFileSync(
+    new URL('../src/components/tags/TagsBrowser.tsx', import.meta.url),
+    'utf8',
+  );
+
+  assert.ok(browser.includes('aria-expanded={isOpen}'));
+  assert.ok(browser.includes('aria-controls={bodyId}'));
+  assert.ok(browser.includes('ChevronDown'));
+  assert.ok(browser.includes('ChevronRight'));
+  assert.ok(browser.includes('directorySectionEntryCount(section)'));
+  assert.ok(browser.includes('loadOpenTagSections'));
+  assert.ok(browser.includes('saveOpenTagSections'));
+  assert.ok(browser.includes('resolveOpenTagSections'));
+  assert.ok(browser.includes('flex-wrap'));
+  assert.ok(!browser.includes('overflow-x-auto'));
+  assert.ok(browser.includes('aria-pressed={scope === section.id}'));
+  assert.ok(browser.includes("onClick={() => setScope('all')}"));
 });
 
 test('every directory entry can be recorded in recents and resolved by the sidebar', () => {

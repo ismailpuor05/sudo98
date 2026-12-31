@@ -1,4 +1,4 @@
-// Presentation-only grouping for the /tags «موضوع‌ها» section. Unknown or
+// Presentation-only grouping for the /tags «تگ‌ها» section. Unknown or
 // newly added tags fall back to «سایر»; this never changes taxonomy or URLs.
 export const TOPIC_GROUPS = [
   { id: 'development', label: 'برنامه‌نویسی' },

@@ -26,15 +26,20 @@ export const PLATFORM_ORDER = ['linux', 'windows', 'macos', 'android', 'ios', 'w
 
 export { APP_TAG_IDS, GUI_CARD_ID, GUI_CARD_LABEL };
 
-export type DirectorySectionId =
-  | 'usage'
-  | 'system'
-  | 'languages'
-  | 'developers'
-  | 'apps-extensions'
-  | 'topics'
-  | 'package-managers'
-  | 'licenses';
+export const DIRECTORY_SECTION_IDS = [
+  'usage',
+  'system',
+  'languages',
+  'developers',
+  'apps-extensions',
+  'topics',
+  'package-managers',
+  'licenses',
+] as const;
+
+export type DirectorySectionId = (typeof DIRECTORY_SECTION_IDS)[number];
+
+export type TagsDirectoryScope = DirectorySectionId | 'all';
 
 export const SECTION_LABELS: Record<DirectorySectionId, string> = {
   usage: 'کاربرد',
@@ -42,7 +47,7 @@ export const SECTION_LABELS: Record<DirectorySectionId, string> = {
   languages: 'زبان‌ها',
   developers: 'توسعه‌دهنده‌ها',
   'apps-extensions': 'برنامه‌ها و افزونه‌ها',
-  topics: 'موضوع‌ها',
+  topics: 'تگ‌ها',
   'package-managers': 'پکیج‌منیجرها',
   licenses: 'مجوزها',
 };
@@ -77,6 +82,14 @@ export type DirectorySection = DirectoryListSection | DirectoryTopicsSection;
 
 export interface TagsDirectory {
   sections: DirectorySection[];
+}
+
+/** Total visible entries in a section (including every topic subgroup). */
+export function directorySectionEntryCount(section: DirectorySection): number {
+  if (section.id === 'topics') {
+    return section.groups.reduce((total, group) => total + group.entries.length, 0);
+  }
+  return section.entries.length;
 }
 
 function findGroup(taxonomy: Taxonomy, groupId: string): TaxonomyGroup | undefined {
@@ -129,6 +142,7 @@ export function buildTagsDirectory(
   taxonomy: Taxonomy,
   counts: Record<string, Record<string, number>>,
   query = '',
+  scope: TagsDirectoryScope = 'all',
 ): TagsDirectory {
   const categoryGroup = findGroup(taxonomy, 'category');
   const platformGroup = findGroup(taxonomy, 'platform');
@@ -291,9 +305,14 @@ export function buildTagsDirectory(
     return entries.length > 0 ? [{ ...section, entries }] : [];
   });
 
+  const scopedSections =
+    scope === 'all'
+      ? dedupedSections
+      : dedupedSections.filter((section) => section.id === scope);
+
   const needle = normalizeSearchText(query);
   const sections = needle
-    ? dedupedSections.flatMap((section): DirectorySection[] => {
+    ? scopedSections.flatMap((section): DirectorySection[] => {
         if (section.id === 'topics') {
           const groups = section.groups
             .map((group) => ({
@@ -308,7 +327,7 @@ export function buildTagsDirectory(
         );
         return entries.length > 0 ? [{ ...section, entries }] : [];
       })
-    : dedupedSections;
+    : scopedSections;
 
   return { sections };
 }
