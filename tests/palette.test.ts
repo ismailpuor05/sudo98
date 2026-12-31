@@ -10,6 +10,7 @@ import {
   matchAlternativeProjects,
   matchPaletteDevelopers,
   matchProjectNames,
+  resolvePaletteDevelopers,
   type PaletteTag,
 } from '../src/lib/palette.ts';
 import type { FacetGroupView } from '../src/lib/filters.ts';
@@ -66,6 +67,13 @@ const tags: PaletteTag[] = [
     label: 'لینوکس',
     count: 5,
   },
+  {
+    groupId: 'developer',
+    groupLabel: 'توسعه‌دهنده‌ها',
+    nodeId: 'IamFILINT',
+    label: 'IamFILINT',
+    count: 3,
+  },
 ];
 
 test('palette tabs use the requested order and labels', () => {
@@ -77,6 +85,7 @@ test('palette tabs use the requested order and labels', () => {
       ['topics', 'تگ‌ها'],
       ['categories', 'دسته‌ها'],
       ['alternatives', 'جایگزین‌ها'],
+      ['developers', 'توسعه‌دهنده‌ها'],
     ],
   );
 });
@@ -86,10 +95,12 @@ test('adjacentPaletteTab wraps in both directions', () => {
   assert.equal(adjacentPaletteTab('projects', 1), 'topics');
   assert.equal(adjacentPaletteTab('topics', 1), 'categories');
   assert.equal(adjacentPaletteTab('categories', 1), 'alternatives');
-  assert.equal(adjacentPaletteTab('alternatives', 1), 'all');
-  assert.equal(adjacentPaletteTab('all', -1), 'alternatives');
+  assert.equal(adjacentPaletteTab('alternatives', 1), 'developers');
+  assert.equal(adjacentPaletteTab('developers', 1), 'all');
+  assert.equal(adjacentPaletteTab('all', -1), 'developers');
   assert.equal(adjacentPaletteTab('projects', -1), 'all');
   assert.equal(adjacentPaletteTab('categories', -1), 'topics');
+  assert.equal(adjacentPaletteTab('developers', -1), 'alternatives');
 });
 
 test('flattenPaletteTags keeps group labels and flatten children in order', () => {
@@ -126,7 +137,7 @@ test('flattenPaletteTags keeps group labels and flatten children in order', () =
   ]);
 });
 
-test('filterPaletteTagsByTab splits topics from every other facet group', () => {
+test('filterPaletteTagsByTab splits topics from every other facet group and hides developers', () => {
   assert.deepEqual(
     filterPaletteTagsByTab(tags, 'topics').map((tag) => tag.nodeId),
     ['persian'],
@@ -153,7 +164,7 @@ test('filterPaletteTags matches Persian labels and the English ids', () => {
   );
   assert.deepEqual(
     filterPaletteTags(tags, '   ').map((tag) => tag.nodeId),
-    ['persian', 'full', 'linux'],
+    ['persian', 'full', 'linux', 'IamFILINT'],
   );
   assert.deepEqual(filterPaletteTags(tags, 'not-found'), []);
 });
@@ -211,6 +222,36 @@ test('matchPaletteDevelopers matches names and GitHub usernames with ranking', (
     ['Reza'],
   );
   assert.deepEqual(matchPaletteDevelopers(developers, '  '), []);
+});
+
+test('resolvePaletteDevelopers shows recent developers when empty, else searches/all', () => {
+  const developers = collectPaletteDevelopers([
+    makeProject({ slug: 'a', developer: 'Amin', github_username: 'Amin' }),
+    makeProject({ slug: 'b', developer: 'Amin-Sib', github_username: 'Amin-Sib' }),
+    makeProject({ slug: 'c', developer: 'Amin-Sib', github_username: 'Amin-Sib' }),
+    makeProject({ slug: 'd', developer: 'Reza', github_username: 'reza-dev' }),
+  ]);
+
+  const recent = resolvePaletteDevelopers(developers, ['Reza', 'missing'], '');
+  assert.equal(recent.usingRecent, true);
+  assert.deepEqual(
+    recent.items.map((developer) => developer.name),
+    ['Reza'],
+  );
+
+  const fallback = resolvePaletteDevelopers(developers, [], '');
+  assert.equal(fallback.usingRecent, false);
+  assert.deepEqual(
+    fallback.items.map((developer) => developer.name),
+    ['Amin-Sib', 'Amin', 'Reza'],
+  );
+
+  const search = resolvePaletteDevelopers(developers, ['Reza'], 'reza-dev');
+  assert.equal(search.usingRecent, false);
+  assert.deepEqual(
+    search.items.map((developer) => developer.name),
+    ['Reza'],
+  );
 });
 
 test('matchAlternativeProjects searches alternative_to values only', () => {

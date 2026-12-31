@@ -58,13 +58,17 @@ export function TagVisual({
   groupId,
   nodeId,
   mobileHidden = false,
+  compact = false,
 }: {
   groupId: string;
   nodeId: string;
   mobileHidden?: boolean;
+  compact?: boolean;
 }) {
   const key = tagVisualKey(groupId, nodeId);
   const hiddenClass = mobileHidden ? ' tags-generic-visual' : '';
+  const boxClass = compact ? 'h-4 w-4' : 'h-6 w-6';
+  const iconSize = compact ? 12 : 14;
 
   if (key.startsWith('badge:')) {
     const id = key.slice('badge:'.length) as BadgeIconKey;
@@ -75,9 +79,9 @@ export function TagVisual({
     return (
       <span
         aria-hidden="true"
-        class={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm ${box}${hiddenClass}`}
+        class={`flex ${boxClass} shrink-0 items-center justify-center rounded-sm ${box}${hiddenClass}`}
       >
-        <ProjectBadgeIcon id={id} size={14} />
+        <ProjectBadgeIcon id={id} size={iconSize} />
       </span>
     );
   }
@@ -86,9 +90,9 @@ export function TagVisual({
   return (
     <span
       aria-hidden="true"
-      class={`flex h-6 w-6 shrink-0 items-center justify-center rounded-sm ${visual.box}${hiddenClass}`}
+      class={`flex ${boxClass} shrink-0 items-center justify-center rounded-sm ${visual.box}${hiddenClass}`}
     >
-      <visual.Icon size={14} strokeWidth={1.75} aria-hidden="true" />
+      <visual.Icon size={iconSize} strokeWidth={1.75} aria-hidden="true" />
     </span>
   );
 }

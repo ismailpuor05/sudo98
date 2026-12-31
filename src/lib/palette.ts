@@ -5,7 +5,13 @@ import { normalizeSearchText } from './url-state.ts';
 import type { FacetGroupView, FacetNodeView } from './filters';
 import type { Project } from './types';
 
-export type PaletteTab = 'all' | 'projects' | 'topics' | 'categories' | 'alternatives';
+export type PaletteTab =
+  | 'all'
+  | 'projects'
+  | 'topics'
+  | 'categories'
+  | 'alternatives'
+  | 'developers';
 
 export const PALETTE_TABS: readonly { id: PaletteTab; label: string }[] = [
   { id: 'all', label: 'همه' },
@@ -13,6 +19,7 @@ export const PALETTE_TABS: readonly { id: PaletteTab; label: string }[] = [
   { id: 'topics', label: 'تگ‌ها' },
   { id: 'categories', label: 'دسته‌ها' },
   { id: 'alternatives', label: 'جایگزین‌ها' },
+  { id: 'developers', label: 'توسعه‌دهنده‌ها' },
 ];
 
 /** Move across the tabs in order, wrapping at both ends. */
@@ -56,12 +63,22 @@ export function isTopicTag(tag: PaletteTag): boolean {
   return tag.groupId === 'tags';
 }
 
-/** Split palette tags into topic tags vs every other facet/group. */
+/** True for the dynamic `developer` taxonomy group (shown as «توسعه‌دهنده‌ها»). */
+export function isDeveloperTag(tag: PaletteTag): boolean {
+  return tag.groupId === 'developer';
+}
+
+/**
+ * Split palette tags into topic tags vs every other facet/group. Developers
+ * have their own tab, so they are omitted from «دسته‌ها».
+ */
 export function filterPaletteTagsByTab(
   tags: readonly PaletteTag[],
   tab: 'topics' | 'categories',
 ): PaletteTag[] {
-  return tags.filter((tag) => (tab === 'topics' ? isTopicTag(tag) : !isTopicTag(tag)));
+  return tags.filter((tag) =>
+    tab === 'topics' ? isTopicTag(tag) : !isTopicTag(tag) && !isDeveloperTag(tag),
+  );
 }
 
 /** Filter tags by Persian label, raw English id or parent group label. */
@@ -176,6 +193,33 @@ export function matchPaletteDevelopers(
         a.name.localeCompare(b.name, 'fa'),
     )
     .map(({ item }) => item);
+}
+
+/**
+ * Rows for the developer tab: search matches by name/username when a query is
+ * present; otherwise recent developers first, falling back to all developers.
+ */
+export function resolvePaletteDevelopers(
+  developers: readonly PaletteDeveloper[],
+  recentDeveloperNames: readonly string[],
+  query: string,
+): { items: PaletteDeveloper[]; usingRecent: boolean } {
+  if (query.trim()) {
+    return { items: matchPaletteDevelopers(developers, query), usingRecent: false };
+  }
+
+  const byName = new Map(developers.map((developer) => [developer.name, developer]));
+  const recent: PaletteDeveloper[] = [];
+  const seen = new Set<string>();
+  for (const name of recentDeveloperNames) {
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const developer = byName.get(name);
+    if (developer) recent.push(developer);
+  }
+  if (recent.length > 0) return { items: recent, usingRecent: true };
+
+  return { items: [...developers], usingRecent: false };
 }
 
 /**

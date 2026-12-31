@@ -8,10 +8,12 @@ import {
   filterPaletteTags,
   filterPaletteTagsByTab,
   flattenPaletteTags,
+  isDeveloperTag,
   isTopicTag,
   matchAlternativeProjects,
   matchPaletteDevelopers,
   matchProjectNames,
+  resolvePaletteDevelopers,
   type PaletteDeveloper,
   type PaletteTab,
   type PaletteTag,
@@ -102,7 +104,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
  * clear-or-close action, transparent layout-neutral backdrop, compact
  * single-line rows and a small recent history when the input is empty.
  * Tabs are همه | پروژه‌ها | تگ‌ها (topics) | دسته‌ها (other facets) |
- * جایگزین‌ها. Keyboard handling matches e.code so layout-independent shortcuts
+ * جایگزین‌ها | توسعه‌دهنده‌ها. Keyboard handling matches e.code so layout-independent shortcuts
  * keep working while focus stays trapped inside the dialog.
  */
 export default function CommandPalette({
@@ -191,19 +193,33 @@ export default function CommandPalette({
     [recentTagResults],
   );
   const recentCategoryTags = useMemo(
-    () => recentTagResults.filter((tag) => !isTopicTag(tag)),
+    () => recentTagResults.filter((tag) => !isTopicTag(tag) && !isDeveloperTag(tag)),
     [recentTagResults],
   );
 
   const hasQuery = query.trim().length > 0;
   const inputEmpty = query.length === 0;
   const isTagTab = tab === 'topics' || tab === 'categories';
+  const isDeveloperTab = tab === 'developers';
 
   const developers = useMemo(() => collectPaletteDevelopers(projects), [projects]);
   const matchedDevelopers = useMemo(
     () => (hasQuery ? matchPaletteDevelopers(developers, query) : []),
     [developers, hasQuery, query],
   );
+  const recentDeveloperNames = useMemo(
+    () =>
+      recentTags
+        .filter((tag) => tag.groupId === 'developer')
+        .map((tag) => tag.nodeId),
+    [recentTags],
+  );
+  const developerTab = useMemo(
+    () => resolvePaletteDevelopers(developers, recentDeveloperNames, query),
+    [developers, recentDeveloperNames, query],
+  );
+  const visibleDevelopers = developerTab.items;
+  const usingRecentDevelopers = isDeveloperTab && developerTab.usingRecent;
 
   const usingRecentTags =
     isTagTab &&
@@ -243,7 +259,7 @@ export default function CommandPalette({
     (recentProjectResults.length > 0 || recentTagResults.length > 0);
 
   const projectResults = useMemo<Project[]>(() => {
-    if (isTagTab || tab === 'all') return [];
+    if (isTagTab || isDeveloperTab || tab === 'all') return [];
 
     if (tab === 'alternatives') {
       if (!hasQuery) {
@@ -270,6 +286,7 @@ export default function CommandPalette({
       .filter((project): project is Project => Boolean(project));
   }, [
     isTagTab,
+    isDeveloperTab,
     tab,
     hasQuery,
     query,
@@ -387,7 +404,9 @@ export default function CommandPalette({
       ? mixedEntries.length
       : isTagTab
         ? visibleTags.length
-        : projectList.length;
+        : isDeveloperTab
+          ? visibleDevelopers.length
+          : projectList.length;
   const activeResult = resultCount > 0 ? Math.min(activeIndex, resultCount - 1) : 0;
 
   useEffect(() => {
@@ -461,6 +480,15 @@ export default function CommandPalette({
       if (tag) {
         rememberTag(tag.groupId, tag.nodeId);
         onSelectTag(tag.groupId, tag.nodeId);
+      }
+      return;
+    }
+
+    if (isDeveloperTab) {
+      const developer = visibleDevelopers[activeResult];
+      if (developer) {
+        rememberTag('developer', developer.name);
+        onSelectTag('developer', developer.name);
       }
       return;
     }
@@ -601,6 +629,47 @@ export default function CommandPalette({
     </button>
   );
 
+  const renderDeveloperTabRow = (
+    developer: PaletteDeveloper,
+    index: number,
+    key: string,
+  ) => {
+    const username =
+      developer.githubUsername && developer.githubUsername !== developer.name
+        ? developer.githubUsername
+        : null;
+    return (
+      <button
+        key={key}
+        type="button"
+        role="option"
+        aria-selected={index === activeResult}
+        data-palette-index={index}
+        class={rowClass(index === activeResult)}
+        onMouseEnter={() => setActiveIndex(index)}
+        onClick={() => {
+          rememberTag('developer', developer.name);
+          onSelectTag('developer', developer.name);
+        }}
+      >
+        <User size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+        <span class="min-w-0 flex-1 truncate text-start" dir="ltr">
+          <span dir="auto">
+            <Highlight text={developer.name} query={query} />
+          </span>
+        </span>
+        {username && (
+          <span class="hidden shrink-0 font-mono text-xs text-fg-muted sm:inline" dir="ltr">
+            @{username}
+          </span>
+        )}
+        <span class="shrink-0 font-mono text-xs text-fg-muted" dir="ltr">
+          {formatNumber(developer.count)}
+        </span>
+      </button>
+    );
+  };
+
   const renderProjectRow = (project: Project, index: number, highlighted: boolean) => (
     // Real anchor so middle-click / Ctrl-click opens the project page in a new
     // tab; keyboard Enter selects via selectActive().
@@ -659,7 +728,7 @@ export default function CommandPalette({
             type="text"
             dir="auto"
             value={query}
-            placeholder="جست‌وجو در پروژه‌ها، دسته‌ها و جایگزین‌ها..."
+            placeholder="جست‌وجو در پروژه‌ها، دسته‌ها، توسعه‌دهنده‌ها و جایگزین‌ها..."
             aria-label="جست‌وجو"
             autocomplete="off"
             spellcheck={false}
@@ -758,6 +827,20 @@ export default function CommandPalette({
                 )}
               </div>
             ))
+          ) : isDeveloperTab ? (
+            <>
+              {usingRecentDevelopers && (
+                <div
+                  class="px-2.5 pb-0.5 pt-1 text-xs font-bold text-fg-muted"
+                  dir="auto"
+                >
+                  اخیر
+                </div>
+              )}
+              {visibleDevelopers.map((developer, index) =>
+                renderDeveloperTabRow(developer, index, `developer:${developer.name}`),
+              )}
+            </>
           ) : (
             <>
               {usingRecentProjects && (

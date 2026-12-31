@@ -203,7 +203,7 @@ export default function LazyCommandPalette(props: Props) {
             type="text"
             dir="auto"
             value={query}
-            placeholder="جست‌وجو در پروژه‌ها، دسته‌ها و جایگزین‌ها..."
+            placeholder="جست‌وجو در پروژه‌ها، دسته‌ها، توسعه‌دهنده‌ها و جایگزین‌ها..."
             aria-label="جست‌وجو"
             autocomplete="off"
             spellcheck={false}

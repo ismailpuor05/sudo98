@@ -34,7 +34,6 @@ import { filterProjectsByCollection } from '../../lib/collections';
 import { useSidebarVisibility } from '../shell/useSidebarVisibility';
 import { useSidebarTags } from '../shell/useSidebarTags';
 import { taxonomyGroupLabels } from '../../lib/facets';
-import { formatNumber } from '../../lib/format';
 import type { PaletteTab } from '../../lib/palette';
 import type { PrimaryNavId } from './sidebar/SidebarItems';
 import type { Collection, CollectionLink, Project, Taxonomy } from '../../lib/types';
@@ -578,6 +577,8 @@ export default function Explorer({
       <main dir="rtl" class="min-h-screen min-w-0 flex-1 bg-canvas">
         <Topbar
           homeHref={homeHref}
+          title={activeCollection?.title ?? 'همه پروژه‌ها'}
+          resultCount={filtered.length}
           sort={sort}
           onSortChange={setSort}
           view={view}
@@ -633,20 +634,6 @@ export default function Explorer({
           )}
         </div>
 
-        {/* Floating count stays inside the RTL main, so start-4 is physical right. */}
-        <div
-          class="pointer-events-none fixed bottom-4 start-4 z-10"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          <span
-            class="inline-flex items-center rounded-full border border-border bg-surface-2 px-2.5 py-1 font-mono text-xs text-fg-muted shadow-card"
-            dir="rtl"
-          >
-            {formatNumber(filtered.length)} پروژه
-          </span>
-        </div>
       </main>
 
       {paletteOpen && (
