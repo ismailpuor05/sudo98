@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { load } from 'js-yaml';
 import {
+  categoryCoveredByBadges,
   categoryTagEquivalents,
   deriveProjectBadges,
   limitProjectTags,
@@ -266,6 +267,51 @@ test('visible tags dedupe case-insensitively across language and category labels
   );
   assert.equal(visibleProjectLanguage('  ', { category: 'apps' }), null);
   assert.equal(visibleProjectLanguage('Rust', { category: 'dev-tools' }, 'RUST'), null);
+
+  // Guides/data repositories never show a language label.
+  assert.equal(
+    visibleProjectLanguage('Rust', { category: 'learning-data' }, 'آموزش و داده'),
+    null,
+  );
+});
+
+test('shown Library, Game and Terminal badges hide their category chip', () => {
+  const library = deriveProjectBadges({
+    platforms: [],
+    interfaces: [],
+    category: 'libraries',
+    tags: [],
+  });
+  const game = deriveProjectBadges({
+    platforms: [],
+    interfaces: [],
+    category: 'games',
+    tags: [],
+  });
+  const terminal = deriveProjectBadges({
+    platforms: [],
+    interfaces: [],
+    category: 'terminal',
+    tags: ['cli'],
+  });
+
+  assert.equal(categoryCoveredByBadges('libraries', library), true);
+  assert.equal(categoryCoveredByBadges('games', game), true);
+  assert.equal(categoryCoveredByBadges('terminal', terminal), true);
+  assert.equal(
+    categoryCoveredByBadges(
+      'terminal',
+      deriveProjectBadges({
+        platforms: [],
+        interfaces: [],
+        category: 'terminal',
+        tags: [],
+      }),
+    ),
+    false,
+  );
+  assert.equal(categoryCoveredByBadges('apps', library), false);
+  assert.equal(categoryCoveredByBadges('libraries', []), false);
 });
 
 test('list-row tag limit keeps four tags and reports the hidden overflow', () => {

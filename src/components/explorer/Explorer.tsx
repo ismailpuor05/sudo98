@@ -107,7 +107,6 @@ export default function Explorer({
   const labels = useMemo(
     () => ({
       topics: taxonomyGroupLabels(taxonomy, 'tags'),
-      persianSupport: taxonomyGroupLabels(taxonomy, 'persian-support'),
     }),
     [taxonomy],
   );
@@ -607,7 +606,6 @@ export default function Explorer({
                     project={project}
                     taxonomy={taxonomy}
                     topicLabels={labels.topics}
-                    persianSupportLabels={labels.persianSupport}
                     highlighted={project.slug === highlightedSlug}
                     slot={catalogSlots.get(project.slug)}
                   />

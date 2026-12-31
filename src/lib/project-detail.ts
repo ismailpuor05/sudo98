@@ -7,6 +7,7 @@ import { buildTagHref } from './url-state.ts';
 import { taxonomyGroupLabels } from './facets.ts';
 import {
   deriveProjectBadges,
+  visibleProjectLanguage,
   visibleProjectTags,
   type ProjectBadgeId,
   type ProjectBadgeKind,
@@ -304,7 +305,7 @@ export function buildProjectAbout(
   ];
 
   const stats = project.stats;
-  const language = cleanText(stats?.language);
+  const language = visibleProjectLanguage(cleanText(stats?.language), project);
   const latestVersion = cleanText(stats?.latest_version);
   const iranLinkLabel = iranLinkShortLabels[project.iran_link];
   const derivedBadges = deriveProjectBadges(project);

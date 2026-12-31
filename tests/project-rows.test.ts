@@ -19,11 +19,26 @@ test('cards and list rows dedupe tags case-insensitively and link developers', (
     assert.ok(component.includes('categoryLabel,'));
     assert.ok(component.includes('languageLabel: language,'));
     assert.ok(component.includes('visibleProjectLanguage(rawLanguage, project, categoryLabel)'));
+    assert.ok(component.includes('categoryCoveredByBadges(project.category, badges)'));
   }
 
   assert.ok(developer.includes('relative z-10'));
   assert.ok(developer.includes('font-mono text-xs text-fg-muted'));
   assert.ok(developer.includes('hover:text-fg hover:underline'));
+});
+
+test('cards drop license, Persian-support and install chips and place the developer in the footer', () => {
+  const card = src('components/explorer/ProjectCard.tsx');
+  const footer = card.indexOf('border-t border-border pt-2.5');
+  const developer = card.indexOf('<ProjectDeveloper');
+
+  assert.ok(footer >= 0);
+  assert.ok(developer > footer);
+  assert.ok(!card.includes('پشتیبانی فارسی'));
+  assert.ok(!card.includes("resolveTagHref(taxonomy, 'license'"));
+  assert.ok(!card.includes('package_managers'));
+  assert.ok(!card.includes('installMethods'));
+  assert.ok(!card.includes('persianSupportLabels'));
 });
 
 test('list rows hide gui, use one wrapping metadata row and cap tags at four', () => {

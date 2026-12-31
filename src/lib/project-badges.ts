@@ -105,6 +105,22 @@ const BADGE_TAG_EQUIVALENTS: Partial<Record<string, ProjectBadgeId>> = {
   games: 'game',
 };
 
+/** Categories whose chip is redundant when the matching badge is shown. */
+const CATEGORY_BADGE_EQUIVALENTS: Partial<Record<string, ProjectBadgeId>> = {
+  libraries: 'library',
+  games: 'game',
+  terminal: 'terminal',
+};
+
+/** True when a shown badge already communicates the category. */
+export function categoryCoveredByBadges(
+  categoryId: string,
+  badges: readonly Pick<ProjectBadgeDefinition, 'id'>[],
+): boolean {
+  const badgeId = CATEGORY_BADGE_EQUIVALENTS[categoryId];
+  return Boolean(badgeId && badges.some((badge) => badge.id === badgeId));
+}
+
 /** Tags already stated by the category chip. */
 const CATEGORY_TAG_EQUIVALENTS: Record<string, readonly string[]> = {
   'dev-tools': ['dev-tools'],
@@ -181,8 +197,9 @@ export function visibleProjectTags(
 }
 
 /**
- * GitHub language chip label unless it repeats the project category (id,
- * equivalent tag or displayed label) case-insensitively.
+ * GitHub language chip label unless the category is learning-data or it
+ * repeats the project category (id, equivalent tag or displayed label)
+ * case-insensitively.
  */
 export function visibleProjectLanguage(
   language: string | null | undefined,
@@ -191,6 +208,8 @@ export function visibleProjectLanguage(
 ): string | null {
   const label = language?.trim();
   if (!label) return null;
+  // Guides/data repositories are not a programming-language showcase.
+  if (project.category === 'learning-data') return null;
 
   const keys = new Set(categoryTagEquivalents(project.category).map(tagComparisonKey));
   if (project.category) keys.add(tagComparisonKey(project.category));

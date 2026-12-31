@@ -392,6 +392,28 @@ test('buildProjectAbout keeps links, chips and known negative facts visible', ()
   assert.equal(about.licenseHref, '/sudo98/?license=MIT');
   assert.equal(about.language, 'TypeScript');
   assert.equal(about.languageHref, '/sudo98/?language=TypeScript');
+
+  const learning = buildProjectAbout(
+    makeProject({
+      slug: 'learning',
+      category: 'learning-data',
+      stats: {
+        repo: 'example/learning',
+        stars: 1,
+        language: 'Rust',
+        latest_version: null,
+        released_at: null,
+        pushed_at: null,
+        archived: false,
+        fetched_at: '2026-12-20T00:00:00Z',
+      },
+    }),
+    aboutTaxonomy,
+    aboutLabels,
+    '/sudo98/',
+  );
+  assert.equal(learning.language, null);
+  assert.equal(learning.languageHref, null);
   assert.deepEqual(about.platforms, [
     { id: 'linux', label: 'Linux', href: '/sudo98/?platform=linux' },
     { id: 'windows', label: 'Windows', href: '/sudo98/?platform=windows' },

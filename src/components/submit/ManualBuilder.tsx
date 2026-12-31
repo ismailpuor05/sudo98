@@ -2380,7 +2380,6 @@ export default function ManualBuilder({
               project={previewProject}
               taxonomy={taxonomy}
               topicLabels={topicLabels}
-              persianSupportLabels={persianSupportLabels}
               preview
             />
             <details class="border-t border-border pt-3">

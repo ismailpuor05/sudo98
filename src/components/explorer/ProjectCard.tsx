@@ -4,6 +4,7 @@ import ProjectBadges from '../ProjectBadges';
 import ProjectDeveloper from '../ProjectDeveloper';
 import StarIcon from '../StarIcon';
 import {
+  categoryCoveredByBadges,
   deriveProjectBadges,
   visibleProjectLanguage,
   visibleProjectTags,
@@ -19,7 +20,6 @@ interface Props {
   project: Project;
   taxonomy: Taxonomy;
   topicLabels: Record<string, string>;
-  persianSupportLabels: Record<string, string>;
   highlighted?: boolean;
   slot?: number;
   /** Inert preview used by the /submit builder (no links or navigation). */
@@ -27,7 +27,7 @@ interface Props {
 }
 
 const tagBaseClass =
-  'relative z-10 inline-flex items-center rounded-sm border border-border px-2 py-0.5 text-xs text-fg-muted';
+  'relative z-10 inline-flex items-center rounded-sm border border-border bg-canvas px-2 py-0.5 text-xs text-fg-muted';
 const tagLinkClass = `${tagBaseClass} transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-link-hover`;
 
 /**
@@ -40,7 +40,6 @@ export default function ProjectCard({
   project,
   taxonomy,
   topicLabels: _topicLabels,
-  persianSupportLabels,
   highlighted = false,
   slot,
   preview = false,
@@ -48,12 +47,8 @@ export default function ProjectCard({
   const stats = project.stats;
   const pushedDate = formatJalaliDate(stats?.pushed_at);
   const website = findProjectLink(project.links, 'website');
-  const installMethods = project.package_managers.filter((method) => method.trim());
   const rawLanguage = stats?.language?.trim() || null;
-  const persianSupportLabel =
-    project.persian_support !== 'unknown'
-      ? persianSupportLabels[project.persian_support] ?? project.persian_support
-      : null;
+  const developer = project.developer?.trim() || null;
   const hasName = project.name.trim().length > 0;
   const hasSummary = project.summary.trim().length > 0;
   const hasFooter = Boolean(
@@ -61,7 +56,8 @@ export default function ProjectCard({
       stats?.latest_version ||
       pushedDate ||
       website ||
-      project.repo.trim(),
+      project.repo.trim() ||
+      developer,
   );
 
   const categoryLabels = taxonomyGroupLabels(taxonomy, 'category');
@@ -69,7 +65,6 @@ export default function ProjectCard({
     ? (categoryLabels[project.category] ?? project.category)
     : null;
   const language = visibleProjectLanguage(rawLanguage, project, categoryLabel);
-  const developer = project.developer?.trim() || null;
   const developerHref = developer
     ? resolveTagHref(taxonomy, 'developer', developer)
     : null;
@@ -82,15 +77,17 @@ export default function ProjectCard({
     categoryLabel,
     languageLabel: language,
   });
+  const showCategory = Boolean(
+    project.category && !categoryCoveredByBadges(project.category, badges),
+  );
   const tags = [
-    ...(project.category
+    ...(showCategory && project.category
       ? [
           {
             key: `category:${project.category}`,
             label: categoryLabels[project.category] ?? project.category,
             href: resolveTagHref(taxonomy, 'category', project.category),
             mono: false,
-            surface2: false,
             dir: 'auto' as const,
           },
         ]
@@ -102,50 +99,15 @@ export default function ProjectCard({
             label: language,
             href: resolveTagHref(taxonomy, 'language', language),
             mono: true,
-            surface2: false,
             dir: 'ltr' as const,
           },
         ]
       : []),
-    ...visibleTags
-      .map((tag) => ({
-        key: `tag:${tag}`,
-        label: tag,
-        href: resolveTagHref(taxonomy, 'tags', tag),
-        mono: true,
-        surface2: false,
-        dir: 'ltr' as const,
-      })),
-    ...(persianSupportLabel
-      ? [
-          {
-            key: `persian:${project.persian_support}`,
-            label: `پشتیبانی فارسی: ${persianSupportLabel}`,
-            href: resolveTagHref(taxonomy, 'persian-support', project.persian_support),
-            mono: false,
-            surface2: false,
-            dir: 'auto' as const,
-          },
-        ]
-      : []),
-    ...(project.license.trim()
-      ? [
-          {
-            key: 'license',
-            label: project.license,
-            href: resolveTagHref(taxonomy, 'license', project.license),
-            mono: true,
-            surface2: false,
-            dir: 'ltr' as const,
-          },
-        ]
-      : []),
-    ...installMethods.map((method) => ({
-      key: `manager:${method}`,
-      label: method,
-      href: resolveTagHref(taxonomy, 'package-managers', method),
+    ...visibleTags.map((tag) => ({
+      key: `tag:${tag}`,
+      label: tag,
+      href: resolveTagHref(taxonomy, 'tags', tag),
       mono: true,
-      surface2: true,
       dir: 'ltr' as const,
     })),
   ];
@@ -189,9 +151,7 @@ export default function ProjectCard({
 
         <div class="flex min-w-0 flex-wrap items-center gap-1.5">
           {tags.map((tag) => {
-            const className = `${tag.mono ? `${tagBaseClass} font-mono` : tagBaseClass} ${
-              tag.surface2 ? 'bg-surface-2' : 'bg-canvas'
-            }`;
+            const className = tag.mono ? `${tagBaseClass} font-mono` : tagBaseClass;
             if (preview || !tag.href) {
               return (
                 <span key={tag.key} dir={tag.dir} class={className}>
@@ -204,15 +164,12 @@ export default function ProjectCard({
                 key={tag.key}
                 href={tag.href}
                 dir={tag.dir}
-                class={`${tagLinkClass} ${tag.mono ? 'font-mono' : ''} ${
-                  tag.surface2 ? 'bg-surface-2' : 'bg-canvas'
-                }`}
+                class={`${tagLinkClass} ${tag.mono ? 'font-mono' : ''}`}
               >
                 {tag.label}
               </a>
             );
           })}
-          <ProjectDeveloper developer={developer} href={developerHref} preview={preview} />
         </div>
       </div>
 
@@ -238,6 +195,8 @@ export default function ProjectCard({
             </span>
           )}
         </div>
+
+        <ProjectDeveloper developer={developer} href={developerHref} preview={preview} />
 
         <div class="flex items-center gap-0.5">
           {website &&

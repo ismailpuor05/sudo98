@@ -4,6 +4,7 @@ import ProjectDeveloper from '../ProjectDeveloper';
 import { withBase } from '../../lib/url';
 import { formatNumber } from '../../lib/format';
 import {
+  categoryCoveredByBadges,
   deriveProjectBadges,
   limitProjectTags,
   LIST_TAG_LIMIT,
@@ -60,8 +61,11 @@ export default function ProjectListRow({
     languageLabel: language,
   });
   const limitedTags = limitProjectTags(visibleTags, LIST_TAG_LIMIT);
+  const showCategory = Boolean(
+    project.category && !categoryCoveredByBadges(project.category, badges),
+  );
   const chips = [
-    ...(project.category
+    ...(showCategory && project.category
       ? [
           {
             key: `category:${project.category}`,
