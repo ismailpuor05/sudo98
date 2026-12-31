@@ -20,6 +20,11 @@ const groups = [
     nodes: [{ id: 'linux' }, { id: 'windows' }],
   },
   {
+    id: 'language',
+    param: 'language',
+    nodes: [{ id: 'TypeScript' }, { id: 'Rust' }],
+  },
+  {
     id: 'persian-support',
     param: 'persian',
     nodes: [{ id: 'full' }, { id: 'partial' }],
@@ -59,6 +64,9 @@ test('sidebar tag links restore the matching facet selection', () => {
 
   const platform = parseHref(buildSidebarTagHref('platform', 'windows', groups, '/'));
   assert.deepEqual(platform.state.facets, { platform: ['windows'] });
+
+  const language = parseHref(buildSidebarTagHref('language', 'TypeScript', groups, '/'));
+  assert.deepEqual(language.state.facets, { language: ['TypeScript'] });
 });
 
 test('sidebar catalog links respect the configured base URL', () => {

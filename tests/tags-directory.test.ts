@@ -9,6 +9,8 @@ import {
 } from '../src/lib/tags-directory.ts';
 import { TOPIC_GROUPS, topicGroupFor } from '../src/lib/topic-groups.ts';
 import { buildSidebarTagHref } from '../src/lib/catalog-links.ts';
+import { buildFacetView } from '../src/lib/filters.ts';
+import { isRecordableRecentTag } from '../src/lib/recent-tags.ts';
 import { buildTagHref } from '../src/lib/url-state.ts';
 import type { Taxonomy, TaxonomyGroup, TaxonomyNode } from '../src/lib/types.ts';
 
@@ -388,17 +390,34 @@ test('sorts Topics by count in every group, shows all entries, and searches acro
   }
 });
 
-test('directory entries expose pin targets and match sidebar filtered links', () => {
+test('every directory entry can be recorded in recents and resolved by the sidebar', () => {
   const view = buildTagsDirectory(taxonomy, counts);
   const entries = view.sections.flatMap((section) =>
     section.id === 'topics'
       ? section.groups.flatMap((group) => group.entries)
       : section.entries,
   );
+  const facetNodes = new Map(
+    buildFacetView(taxonomy, counts).map((group) => [
+      group.group.id,
+      new Set(group.nodes.map((node) => node.node.id)),
+    ]),
+  );
 
   assert.ok(entries.length > 0);
+  assert.ok(entries.some((entry) => entry.groupId === 'language'));
   for (const entry of entries) {
-    assert.ok(entry.groupId, `${entry.id} has a pin group`);
+    assert.ok(entry.groupId, `${entry.id} has a sidebar group`);
+    assert.equal(
+      isRecordableRecentTag({ groupId: entry.groupId, nodeId: entry.id }),
+      true,
+      `${entry.id} can be added to recents`,
+    );
+    assert.equal(
+      facetNodes.get(entry.groupId)?.has(entry.id),
+      true,
+      `${entry.id} resolves in the sidebar`,
+    );
     assert.equal(
       buildTagHref(entry.param, entry.id, '/'),
       buildSidebarTagHref(entry.groupId, entry.id, taxonomy.groups, '/'),
@@ -407,7 +426,7 @@ test('directory entries expose pin targets and match sidebar filtered links', ()
   }
 });
 
-test('tags touch pin manager and two-line labels stay scoped to touch/mobile CSS', () => {
+test('/tags has no pin controls; labels and mobile icons keep their scoped CSS', () => {
   const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
   const browser = readFileSync(
     new URL('../src/components/tags/TagsBrowser.tsx', import.meta.url),
@@ -418,9 +437,12 @@ test('tags touch pin manager and two-line labels stay scoped to touch/mobile CSS
     'utf8',
   );
 
-  assert.ok(browser.includes('data-pin-manage={pinManage ? \'true\' : \'false\'}'));
-  assert.ok(browser.includes('مدیریت پین‌ها'));
-  assert.ok(browser.includes('tags-entry-pin'));
+  assert.ok(browser.includes('recordRecent(entry.groupId, entry.id)'));
+  assert.ok(!browser.includes('data-pin-manage'));
+  assert.ok(!browser.includes('مدیریت پین‌ها'));
+  assert.ok(!browser.includes('tags-entry-pin'));
+  assert.ok(!browser.includes('togglePinnedTag'));
+  assert.ok(!browser.includes('loadPinnedTags'));
   assert.ok(browser.includes('tags-entry-count'));
   assert.ok(browser.includes('tags-entry-label'));
   assert.ok(browser.includes('text-xs text-fg lg:text-sm'));
@@ -428,9 +450,8 @@ test('tags touch pin manager and two-line labels stay scoped to touch/mobile CSS
   assert.ok(browser.includes('mobileHidden={genericIcon}'));
   assert.ok(visual.includes('tags-generic-visual'));
 
-  assert.ok(css.includes('.tags-pin-manage { display: none; }'));
+  assert.ok(!css.includes('tags-pin-manage'));
+  assert.ok(!css.includes('tags-entry-pin'));
   assert.ok(css.includes('.tags-browser .tags-generic-visual'));
-  assert.ok(css.includes(".tags-browser[data-pin-manage='false'] .tags-entry-pin"));
-  assert.ok(css.includes(".tags-browser[data-pin-manage='true'] .tags-entry-count"));
   assert.ok(css.includes('-webkit-line-clamp: 2'));
 });

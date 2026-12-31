@@ -1,16 +1,14 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Pin, PinOff, Search, X } from 'lucide-preact';
+import { useMemo, useState } from 'preact/hooks';
+import { Search, X } from 'lucide-preact';
 import { formatNumber } from '../../lib/format';
-import { loadPinnedTags, savePinnedTags, togglePinnedTag } from '../../lib/pinned-tags';
 import {
   addRecentTag,
+  isRecordableRecentTag,
   loadRecentTags,
   saveRecentTags,
-  type RecentTag,
 } from '../../lib/recent-tags';
 import {
   notifySidebarCollectionsChanged,
-  SIDEBAR_COLLECTIONS_EVENT,
   touchRecentOrder,
 } from '../../lib/sidebar-collections';
 import {
@@ -32,62 +30,28 @@ function isLatinLabel(text: string): boolean {
   return /^[\x20-\x7E]+$/.test(text);
 }
 
-function tagKey(groupId: string, nodeId: string): string {
-  return `${groupId}:${nodeId}`;
-}
-
 /**
  * Client island for /tags: search over every section plus a compact responsive
  * directory. Every entry links to the home explorer with its matching facet
- * param and can be pinned to the shared sidebar storage. Topics are split into
- * fixed presentation groups with empty groups hidden.
+ * param and records itself in sidebar Recents so it can be pinned from there.
+ * Topics are split into fixed presentation groups with empty groups hidden.
  */
 export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) {
   const [query, setQuery] = useState('');
-  const [pinnedTags, setPinnedTags] = useState<RecentTag[]>([]);
-  const [pinManage, setPinManage] = useState(false);
   const hasQuery = query.trim().length > 0;
-
-  useEffect(() => {
-    const reload = () => setPinnedTags(loadPinnedTags());
-    reload();
-
-    const onCollections = () => reload();
-    const onStorage = () => reload();
-    window.addEventListener(SIDEBAR_COLLECTIONS_EVENT, onCollections);
-    window.addEventListener('storage', onStorage);
-    return () => {
-      window.removeEventListener(SIDEBAR_COLLECTIONS_EVENT, onCollections);
-      window.removeEventListener('storage', onStorage);
-    };
-  }, []);
 
   const directory = useMemo(
     () => buildTagsDirectory(taxonomy, counts, query),
     [taxonomy, counts, query],
   );
 
-  const pinnedKeys = useMemo(
-    () => new Set(pinnedTags.map((tag) => tagKey(tag.groupId, tag.nodeId))),
-    [pinnedTags],
-  );
-
-  const togglePin = (groupId: string, nodeId: string) => {
+  const recordRecent = (groupId: string, nodeId: string) => {
     const tag = { groupId, nodeId };
-    const current = loadPinnedTags();
-    const wasPinned = current.some(
-      (item) => item.groupId === groupId && item.nodeId === nodeId,
-    );
-    const next = togglePinnedTag(current, tag);
-    savePinnedTags(next);
-    setPinnedTags(next);
+    if (!isRecordableRecentTag(tag)) return;
 
-    // Match sidebar unpin behaviour: the tag returns to Recents.
-    if (wasPinned) {
-      const nextRecent = addRecentTag(loadRecentTags(), tag);
-      saveRecentTags(nextRecent);
-      touchRecentOrder({ kind: 'tag', groupId, nodeId });
-    }
+    const nextRecent = addRecentTag(loadRecentTags(), tag);
+    saveRecentTags(nextRecent);
+    touchRecentOrder({ kind: 'tag', groupId, nodeId });
     notifySidebarCollectionsChanged();
   };
 
@@ -97,7 +61,6 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
     <div
       dir="ltr"
       class="tags-browser flex min-w-0 flex-col gap-3 lg:gap-5"
-      data-pin-manage={pinManage ? 'true' : 'false'}
     >
       <div class="flex max-w-md items-center gap-2">
         <div class="relative flex min-w-0 flex-1 items-center">
@@ -125,19 +88,6 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
             </button>
           )}
         </div>
-        <button
-          type="button"
-          class={`tags-pin-manage btn-outline h-9 shrink-0 px-2.5 ${
-            pinManage ? 'border-border-strong bg-surface-hover text-fg' : ''
-          }`}
-          title="مدیریت پین‌ها"
-          aria-label="مدیریت پین‌ها"
-          aria-pressed={pinManage}
-          onClick={() => setPinManage((value) => !value)}
-        >
-          <Pin size={14} strokeWidth={1.75} aria-hidden="true" />
-          <span>مدیریت پین‌ها</span>
-        </button>
       </div>
 
       {!hasResults ? (
@@ -160,7 +110,6 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                 <div class="grid min-w-0 grid-cols-2 gap-0.5 lg:grid-cols-4 lg:gap-1">
                   {entries.map((entry) => {
                     const latin = isLatinLabel(entry.label);
-                    const pinned = pinnedKeys.has(tagKey(entry.groupId, entry.id));
                     const genericIcon =
                       entry.groupId === 'package-managers' ||
                       entry.groupId === 'license' ||
@@ -170,12 +119,13 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                     return (
                       <div
                         key={`${entry.param}:${entry.id}`}
-                        class="group relative flex min-w-0 items-center rounded-md transition-colors hover:bg-surface-hover"
+                        class="relative flex min-w-0 items-center rounded-md transition-colors hover:bg-surface-hover"
                       >
                         <a
                           href={buildTagHref(entry.param, entry.id)}
                           title={entry.label}
                           class="flex min-h-10 min-w-0 flex-1 items-center gap-1.5 px-1.5 py-1.5 text-start lg:min-h-0 lg:gap-2 lg:px-2"
+                          onClick={() => recordRecent(entry.groupId, entry.id)}
                         >
                           <TagVisual
                             groupId={entry.groupId}
@@ -201,24 +151,6 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                             {formatNumber(entry.count)}
                           </span>
                         </a>
-                        <button
-                          type="button"
-                          class={`tags-entry-pin icon-btn hover-reveal absolute end-0.5 top-1/2 z-10 h-6 w-6 -translate-y-1/2 bg-surface-hover ${
-                            pinned
-                              ? 'text-accent-text opacity-100'
-                              : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100'
-                          }`}
-                          title={pinned ? 'برداشتن پین' : 'پین کردن'}
-                          aria-label={`${pinned ? 'برداشتن پین' : 'پین کردن'} ${entry.label}`}
-                          aria-pressed={pinned}
-                          onClick={() => togglePin(entry.groupId, entry.id)}
-                        >
-                          {pinned ? (
-                            <PinOff size={14} strokeWidth={1.75} aria-hidden="true" />
-                          ) : (
-                            <Pin size={14} strokeWidth={1.75} aria-hidden="true" />
-                          )}
-                        </button>
                       </div>
                     );
                   })}
