@@ -114,6 +114,7 @@ export default function TagsBrowser({ taxonomy, counts, totalProjects }: Props) 
                       entry.groupId === 'package-managers' ||
                       entry.groupId === 'license' ||
                       entry.groupId === 'language' ||
+                      entry.groupId === 'developer' ||
                       (entry.groupId === 'tags' &&
                         tagVisualKey(entry.groupId, entry.id) === 'lucide:tag');
                     return (

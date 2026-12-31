@@ -4,8 +4,11 @@ import {
   SIDEBAR_WIDTH_DEFAULT,
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
+  SORT_STORAGE_KEY,
   clampSidebarWidth,
   parseSidebarWidth,
+  readStoredSort,
+  saveStoredSort,
 } from '../src/lib/prefs.ts';
 import {
   addPinnedTag,
@@ -37,6 +40,30 @@ test('parseSidebarWidth handles empty, malformed and out-of-range stored strings
   assert.equal(parseSidebarWidth('180'), 234);
   assert.equal(parseSidebarWidth('640'), 500);
   assert.equal(parseSidebarWidth('320'), 320);
+});
+
+test('stored sort accepts added and rejects unknown values', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const store = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+    },
+  });
+
+  try {
+    saveStoredSort('added');
+    assert.equal(readStoredSort(), 'added');
+    store.set(SORT_STORAGE_KEY, 'bogus');
+    assert.equal(readStoredSort(), null);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete (globalThis as { localStorage?: unknown }).localStorage;
+  }
 });
 
 const tag = (groupId: string, nodeId: string): RecentTag => ({ groupId, nodeId });

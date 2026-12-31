@@ -30,6 +30,7 @@ export type DirectorySectionId =
   | 'usage'
   | 'system'
   | 'languages'
+  | 'developers'
   | 'apps-extensions'
   | 'topics'
   | 'package-managers'
@@ -39,6 +40,7 @@ export const SECTION_LABELS: Record<DirectorySectionId, string> = {
   usage: 'کاربرد',
   system: 'سیستم',
   languages: 'زبان‌ها',
+  developers: 'توسعه‌دهنده‌ها',
   'apps-extensions': 'برنامه‌ها و افزونه‌ها',
   topics: 'موضوع‌ها',
   'package-managers': 'پکیج‌منیجرها',
@@ -131,6 +133,7 @@ export function buildTagsDirectory(
   const categoryGroup = findGroup(taxonomy, 'category');
   const platformGroup = findGroup(taxonomy, 'platform');
   const languageGroup = findGroup(taxonomy, 'language');
+  const developerGroup = findGroup(taxonomy, 'developer');
   const tagGroup = findGroup(taxonomy, 'tags');
   const packageGroup = findGroup(taxonomy, 'package-managers');
   const licenseGroup = findGroup(taxonomy, 'license');
@@ -175,6 +178,21 @@ export function buildTagsDirectory(
       const count = countFor(counts, languageGroup.id, node.id);
       if (count > 0) languageEntries.push(entryFor(languageGroup, node, count));
     }
+  }
+
+  const developerEntries: DirectoryEntry[] = [];
+  if (developerGroup) {
+    developerGroup.nodes
+      .map((node, index) => ({
+        node,
+        index,
+        count: countFor(counts, developerGroup.id, node.id),
+      }))
+      .filter(({ count }) => count > 0)
+      .sort((a, b) => b.count - a.count || a.index - b.index)
+      .forEach(({ node, count }) => {
+        developerEntries.push(entryFor(developerGroup, node, count));
+      });
   }
 
   const appEntries: DirectoryEntry[] = [];
@@ -241,6 +259,7 @@ export function buildTagsDirectory(
     { id: 'usage', label: SECTION_LABELS.usage, entries: usageEntries },
     { id: 'system', label: SECTION_LABELS.system, entries: systemEntries },
     { id: 'languages', label: SECTION_LABELS.languages, entries: languageEntries },
+    { id: 'developers', label: SECTION_LABELS.developers, entries: developerEntries },
     { id: 'apps-extensions', label: SECTION_LABELS['apps-extensions'], entries: appEntries },
     { id: 'topics', label: SECTION_LABELS.topics, groups: topicGroups },
     {

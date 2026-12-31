@@ -93,6 +93,12 @@ groups:
     kind: dynamic
     source: language
 
+  - id: developer
+    label: توسعه‌دهنده‌ها
+    param: developer
+    kind: dynamic
+    source: developer
+
   - id: category
     label: دسته‌بندی
     param: category

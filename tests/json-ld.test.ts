@@ -29,6 +29,9 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
     package_managers: [],
     primary_install: null,
     stats: null,
+    developer: null,
+    github_username: null,
+    added_at: null,
     ...partial,
   };
 }

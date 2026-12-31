@@ -65,6 +65,7 @@ export default function Topbar({
               }
             >
               <option value="updated">تازه‌ترین آپدیت</option>
+              <option value="added">تازه اضافه‌شده</option>
               <option value="stars">بیشترین استار</option>
               <option value="name">نام</option>
             </select>

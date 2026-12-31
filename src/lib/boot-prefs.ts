@@ -8,7 +8,7 @@ export interface BootManifest {
   /** Project slug -> stable slot in the server-rendered catalog. */
   projectSlots: Record<string, number>;
   /** For each sort key: slot -> position. */
-  projectRanks: Record<'updated' | 'stars' | 'name', Record<string, number>>;
+  projectRanks: Record<'updated' | 'added' | 'stars' | 'name', Record<string, number>>;
   projectSlugs: string[];
   /** Valid "groupId:nodeId" keys for pinned/recent tags. */
   tagKeys: string[];
@@ -24,7 +24,7 @@ const list=k=>{const v=json(k);if(!Array.isArray(v))return [];const out=[];for(c
 const q=new URLSearchParams(location.search);
 const one=(v,ok)=>ok.includes(v)?v:null;
 const view=one(q.get('view'),['grid','list'])||one(get('sudo98-view'),['grid','list'])||'grid';
-const sort=one(q.get('sort'),['updated','stars','name'])||one(get('sudo98-sort'),['updated','stars','name'])||'updated';
+const sort=one(q.get('sort'),['updated','added','stars','name'])||one(get('sudo98-sort'),['updated','added','stars','name'])||'updated';
 const col=get('sudo98-sidebar-collapsed')==='1'?'1':get('sudo98-sidebar-collapsed')==='0'?'0':'0';
 const rawW=get('sudo98-sidebar-width'),n=rawW===null?NaN:Number(rawW),width=Number.isFinite(n)?Math.min(500,Math.max(234,n)):256;
 const flag=k=>get(k)==='0'?'0':'1';
@@ -63,7 +63,7 @@ export function buildBootCss(manifest: BootManifest): string {
       );
     });
   });
-  for (const sort of ['updated', 'stars', 'name'] as const) {
+  for (const sort of ['updated', 'added', 'stars', 'name'] as const) {
     const ranks = manifest.projectRanks[sort];
     for (const [slot, rank] of Object.entries(ranks)) {
       rules.push(`html[data-sort="${sort}"] [data-catalog-slot="${slot}"]{order:${rank}}`);

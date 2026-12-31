@@ -8,6 +8,7 @@ import {
   Scale,
   ShieldCheck,
   Tag,
+  User,
 } from 'lucide-preact';
 import { tagVisualKey } from '../lib/tag-presentation';
 import {
@@ -49,6 +50,7 @@ const lucideVisuals: Record<
     box: 'bg-tone-network-security-soft text-tone-network-security',
   },
   'lucide:tag': { Icon: Tag, box: neutralBox },
+  'lucide:user': { Icon: User, box: neutralBox },
 };
 
 /** Directory/sidebar tag glyph, using the shared semantic tone tokens. */

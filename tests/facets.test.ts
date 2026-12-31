@@ -26,6 +26,9 @@ function makeProject(slug: string, license: string): Project {
     package_managers: [],
     primary_install: null,
     stats: null,
+    developer: 'example',
+    github_username: 'example',
+    added_at: null,
   };
 }
 
@@ -68,4 +71,19 @@ test('language facet matches stats.language and ignores missing language', () =>
   assert.equal(projectMatchesFacet(unknown, node.match), false);
   assert.equal(projectMatchesNode(ts, node), true);
   assert.equal(projectMatchesNode(unknown, node), false);
+});
+
+test('developer facet matches the derived developer string', () => {
+  const dev = { ...makeProject('one', 'MIT'), developer: 'IamFILINT' };
+  const other = makeProject('two', 'MIT');
+  const node: TaxonomyNode = {
+    id: 'IamFILINT',
+    label: 'IamFILINT',
+    match: { developer: ['IamFILINT'] },
+  };
+
+  assert.equal(projectMatchesFacet(dev, node.match), true);
+  assert.equal(projectMatchesFacet(other, node.match), false);
+  assert.equal(projectMatchesNode(dev, node), true);
+  assert.equal(projectMatchesNode(other, node), false);
 });

@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {
   PALETTE_TABS,
   adjacentPaletteTab,
+  collectPaletteDevelopers,
   filterPaletteTags,
   filterPaletteTagsByTab,
   flattenPaletteTags,
   matchAlternativeProjects,
+  matchPaletteDevelopers,
   matchProjectNames,
   type PaletteTag,
 } from '../src/lib/palette.ts';
@@ -35,6 +37,9 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
     package_managers: [],
     primary_install: null,
     stats: null,
+    developer: null,
+    github_username: null,
+    added_at: null,
     ...partial,
   };
 }
@@ -173,6 +178,39 @@ test('matchProjectNames ranks exact then prefix then substring matches', () => {
     ['fa'],
   );
   assert.deepEqual(matchProjectNames(projects, '  '), []);
+});
+
+test('collectPaletteDevelopers counts projects per developer', () => {
+  const projects = [
+    makeProject({ slug: 'a', developer: 'IamFILINT', github_username: 'IamFILINT' }),
+    makeProject({ slug: 'b', developer: 'IamFILINT', github_username: 'IamFILINT' }),
+    makeProject({ slug: 'c', developer: 'other', github_username: 'other-user' }),
+    makeProject({ slug: 'd', developer: null, github_username: null }),
+  ];
+
+  assert.deepEqual(collectPaletteDevelopers(projects), [
+    { name: 'IamFILINT', githubUsername: 'IamFILINT', count: 2 },
+    { name: 'other', githubUsername: 'other-user', count: 1 },
+  ]);
+});
+
+test('matchPaletteDevelopers matches names and GitHub usernames with ranking', () => {
+  const developers = collectPaletteDevelopers([
+    makeProject({ slug: 'a', developer: 'Amin', github_username: 'Amin' }),
+    makeProject({ slug: 'b', developer: 'Amin-Sib', github_username: 'Amin-Sib' }),
+    makeProject({ slug: 'c', developer: 'Amin-Sib', github_username: 'Amin-Sib' }),
+    makeProject({ slug: 'd', developer: 'Reza', github_username: 'reza-dev' }),
+  ]);
+
+  assert.deepEqual(
+    matchPaletteDevelopers(developers, 'amin').map((developer) => developer.name),
+    ['Amin', 'Amin-Sib'],
+  );
+  assert.deepEqual(
+    matchPaletteDevelopers(developers, 'reza-dev').map((developer) => developer.name),
+    ['Reza'],
+  );
+  assert.deepEqual(matchPaletteDevelopers(developers, '  '), []);
 });
 
 test('matchAlternativeProjects searches alternative_to values only', () => {

@@ -118,6 +118,14 @@ export const projectSchema = z
     needs_support: z.boolean().default(false),
     support_note: z.string().min(1).optional(),
     support_url: httpUrlSchema.optional(),
+    added_at: z
+      .string()
+      .trim()
+      .refine(
+        (value) => /^\d{4}-\d{2}-\d{2}(?:[T ].*)?$/.test(value) && !Number.isNaN(Date.parse(value)),
+        { message: 'added_at must be an ISO date or datetime.' },
+      )
+      .optional(),
   })
   .superRefine((project, ctx) => {
     const primaries = project.installs.filter((install) => install.primary);
@@ -179,6 +187,7 @@ const facetMatchSchema: z.ZodType<FacetMatch> = z.object({
   works_in_iran: z.array(z.enum(worksInIranValues)).optional(),
   iran_link: z.array(z.enum(iranLinkValues)).optional(),
   language: z.array(z.string().min(1)).optional(),
+  developer: z.array(z.string().min(1)).optional(),
 });
 
 const taxonomyNodeSchema: z.ZodType<TaxonomyNode> = z.lazy(() =>
@@ -196,7 +205,7 @@ export const taxonomyGroupSchema = z
     label: z.string().min(1),
     param: z.string().min(1),
     kind: z.enum(['tree', 'dynamic']).default('tree'),
-    source: z.enum(['tags', 'alternative_to', 'license', 'language']).optional(),
+    source: z.enum(['tags', 'alternative_to', 'license', 'language', 'developer']).optional(),
     labels: z.record(z.string(), z.string()).default({}),
     nodes: z.array(taxonomyNodeSchema).default([]),
   })

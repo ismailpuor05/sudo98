@@ -50,7 +50,12 @@ export function saveStoredView(view: CatalogView): void {
 
 export function readStoredSort(): CatalogSort | null {
   const value = readItem(SORT_STORAGE_KEY);
-  return value === 'updated' || value === 'stars' || value === 'name' ? value : null;
+  return value === 'updated' ||
+    value === 'added' ||
+    value === 'stars' ||
+    value === 'name'
+    ? value
+    : null;
 }
 
 export function saveStoredSort(sort: CatalogSort): void {

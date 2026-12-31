@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Hash, Layers, Package, X } from 'lucide-preact';
+import { Hash, Layers, Package, User, X } from 'lucide-preact';
 import { highlightParts } from '../../lib/highlight';
 import {
   PALETTE_TABS,
   adjacentPaletteTab,
+  collectPaletteDevelopers,
   filterPaletteTags,
   filterPaletteTagsByTab,
   flattenPaletteTags,
   isTopicTag,
   matchAlternativeProjects,
+  matchPaletteDevelopers,
   matchProjectNames,
+  type PaletteDeveloper,
   type PaletteTab,
   type PaletteTag,
 } from '../../lib/palette';
@@ -58,7 +61,12 @@ interface TagSection {
 
 type MixedEntry =
   | { kind: 'project'; key: string; project: Project }
+  | { kind: 'developer'; key: string; developer: PaletteDeveloper }
   | { kind: 'tag'; key: string; tag: PaletteTag };
+
+type ProjectListEntry =
+  | { kind: 'project'; key: string; project: Project }
+  | { kind: 'developer'; key: string; developer: PaletteDeveloper };
 
 const FOCUSABLE_SELECTOR =
   'input:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
@@ -191,6 +199,12 @@ export default function CommandPalette({
   const inputEmpty = query.length === 0;
   const isTagTab = tab === 'topics' || tab === 'categories';
 
+  const developers = useMemo(() => collectPaletteDevelopers(projects), [projects]);
+  const matchedDevelopers = useMemo(
+    () => (hasQuery ? matchPaletteDevelopers(developers, query) : []),
+    [developers, hasQuery, query],
+  );
+
   const usingRecentTags =
     isTagTab &&
     !hasQuery &&
@@ -267,6 +281,22 @@ export default function CommandPalette({
     projectBySlug,
   ]);
 
+  const projectList = useMemo<ProjectListEntry[]>(() => {
+    const projectEntries: ProjectListEntry[] = projectResults.map((project) => ({
+      kind: 'project' as const,
+      key: `project:${project.slug}`,
+      project,
+    }));
+    if (tab !== 'projects' || !hasQuery) return projectEntries;
+
+    const developerEntries: ProjectListEntry[] = matchedDevelopers.map((developer) => ({
+      kind: 'developer' as const,
+      key: `developer:${developer.name}`,
+      developer,
+    }));
+    return [...developerEntries, ...projectEntries];
+  }, [tab, hasQuery, projectResults, matchedDevelopers]);
+
   const mixedEntries = useMemo<MixedEntry[]>(() => {
     if (tab !== 'all') return [];
 
@@ -296,6 +326,11 @@ export default function CommandPalette({
       .filter((project): project is Project => Boolean(project));
 
     return [
+      ...matchedDevelopers.map((developer) => ({
+        kind: 'developer' as const,
+        key: `developer:${developer.name}`,
+        developer,
+      })),
       ...matchedProjects.map((project) => ({
         kind: 'project' as const,
         key: `project:${project.slug}`,
@@ -317,6 +352,7 @@ export default function CommandPalette({
     searchIndex,
     projectBySlug,
     filteredAllTags,
+    matchedDevelopers,
   ]);
 
   const tagSections = useMemo<TagSection[]>(() => {
@@ -351,7 +387,7 @@ export default function CommandPalette({
       ? mixedEntries.length
       : isTagTab
         ? visibleTags.length
-        : projectResults.length;
+        : projectList.length;
   const activeResult = resultCount > 0 ? Math.min(activeIndex, resultCount - 1) : 0;
 
   useEffect(() => {
@@ -410,6 +446,9 @@ export default function CommandPalette({
       if (entry.kind === 'project') {
         rememberProject(entry.project.slug);
         onSelectProject(entry.project.slug);
+      } else if (entry.kind === 'developer') {
+        rememberTag('developer', entry.developer.name);
+        onSelectTag('developer', entry.developer.name);
       } else {
         rememberTag(entry.tag.groupId, entry.tag.nodeId);
         onSelectTag(entry.tag.groupId, entry.tag.nodeId);
@@ -426,10 +465,14 @@ export default function CommandPalette({
       return;
     }
 
-    const project = projectResults[activeResult];
-    if (project) {
-      rememberProject(project.slug);
-      onSelectProject(project.slug);
+    const entry = projectList[activeResult];
+    if (!entry) return;
+    if (entry.kind === 'developer') {
+      rememberTag('developer', entry.developer.name);
+      onSelectTag('developer', entry.developer.name);
+    } else {
+      rememberProject(entry.project.slug);
+      onSelectProject(entry.project.slug);
     }
   };
 
@@ -530,6 +573,33 @@ export default function CommandPalette({
       </button>
     );
   };
+
+  const renderDeveloperRow = (developer: PaletteDeveloper, index: number, key: string) => (
+    <button
+      key={key}
+      type="button"
+      role="option"
+      aria-selected={index === activeResult}
+      data-palette-index={index}
+      class={rowClass(index === activeResult)}
+      onMouseEnter={() => setActiveIndex(index)}
+      onClick={() => {
+        rememberTag('developer', developer.name);
+        onSelectTag('developer', developer.name);
+      }}
+    >
+      <User size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+      <span class="min-w-0 flex-1 truncate text-start" dir="auto">
+        نمایش همه پروژه‌های {developer.name}
+      </span>
+      <span class="shrink-0 text-xs text-fg-muted" dir="auto">
+        توسعه‌دهنده
+      </span>
+      <span class="shrink-0 font-mono text-xs text-fg-muted" dir="ltr">
+        {formatNumber(developer.count)}
+      </span>
+    </button>
+  );
 
   const renderProjectRow = (project: Project, index: number, highlighted: boolean) => (
     // Real anchor so middle-click / Ctrl-click opens the project page in a new
@@ -669,7 +739,9 @@ export default function CommandPalette({
               {mixedEntries.map((entry, index) =>
                 entry.kind === 'project'
                   ? renderProjectRow(entry.project, index, true)
-                  : renderTagRow(entry.tag, index, entry.key),
+                  : entry.kind === 'developer'
+                    ? renderDeveloperRow(entry.developer, index, entry.key)
+                    : renderTagRow(entry.tag, index, entry.key),
               )}
             </>
           ) : isTagTab ? (
@@ -696,8 +768,10 @@ export default function CommandPalette({
                   اخیر
                 </div>
               )}
-              {projectResults.map((project, index) =>
-                renderProjectRow(project, index, false),
+              {projectList.map((entry, index) =>
+                entry.kind === 'developer'
+                  ? renderDeveloperRow(entry.developer, index, entry.key)
+                  : renderProjectRow(entry.project, index, false),
               )}
             </>
           )}

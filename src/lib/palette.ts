@@ -112,6 +112,72 @@ export function matchProjectNames(projects: readonly Project[], query: string): 
   return sortByScore(matches);
 }
 
+export interface PaletteDeveloper {
+  /** Repository owner name used as the `?developer=` filter id. */
+  name: string;
+  githubUsername: string | null;
+  count: number;
+}
+
+/** Distinct developers across the catalog with their project counts. */
+export function collectPaletteDevelopers(projects: readonly Project[]): PaletteDeveloper[] {
+  const developers = new Map<string, PaletteDeveloper>();
+
+  for (const project of projects) {
+    const name = project.developer?.trim();
+    if (!name) continue;
+    const existing = developers.get(name);
+    if (existing) {
+      existing.count += 1;
+      existing.githubUsername ??= project.github_username ?? null;
+    } else {
+      developers.set(name, {
+        name,
+        githubUsername: project.github_username ?? null,
+        count: 1,
+      });
+    }
+  }
+
+  return [...developers.values()].sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'fa'),
+  );
+}
+
+/**
+ * Developers matching a developer name or GitHub username, ranked exact →
+ * prefix → word-prefix → substring, then by project count.
+ */
+export function matchPaletteDevelopers(
+  developers: readonly PaletteDeveloper[],
+  query: string,
+): PaletteDeveloper[] {
+  const needle = normalizeSearchText(query);
+  if (!needle) return [];
+
+  const matches: Array<{ item: PaletteDeveloper; score: number; name: string }> = [];
+  for (const developer of developers) {
+    let best: number | null = null;
+    for (const candidate of [developer.name, developer.githubUsername]) {
+      if (!candidate) continue;
+      const score = textMatchScore(candidate, needle);
+      if (score !== null && (best === null || score < best)) best = score;
+    }
+    if (best !== null) {
+      matches.push({ item: developer, score: best, name: developer.name });
+    }
+  }
+
+  return matches
+    .sort(
+      (a, b) =>
+        a.score - b.score ||
+        b.item.count - a.item.count ||
+        a.name.localeCompare(b.name, 'fa'),
+    )
+    .map(({ item }) => item);
+}
+
 /**
  * Projects whose `alternative_to` values match the query (e.g. "notion").
  * Each project gets the best score among its alternative names.

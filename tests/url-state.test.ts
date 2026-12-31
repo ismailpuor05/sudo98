@@ -27,6 +27,11 @@ const groups = [
     param: 'iran_link',
     nodes: [{ id: 'iranian_made' }],
   },
+  {
+    id: 'developer',
+    param: 'developer',
+    nodes: [{ id: 'Amin-Sib' }, { id: 'IamFILINT' }],
+  },
 ];
 
 test('buildTagHref builds BASE_URL-aware links to the home page', () => {
@@ -40,6 +45,10 @@ test('buildTagHref builds BASE_URL-aware links to the home page', () => {
   );
   assert.equal(buildTagHref('platform', 'linux.cli', '/'), '/?platform=linux.cli');
   assert.equal(buildTagHref('alt', 'some value', '/'), '/?alt=some+value');
+  assert.equal(
+    buildTagHref('developer', 'Amin-Sib', '/sudo98/'),
+    '/sudo98/?developer=Amin-Sib',
+  );
 });
 
 test('buildTagHref falls back to the site root outside Vite', () => {
@@ -60,6 +69,9 @@ test('parseFacetParams reads single, repeated and comma-separated values', () =>
   assert.deepEqual(parseFacetParams('?platform=linux.cli&iran_link=iranian_made', groups), {
     platform: ['linux.cli'],
     'iran-link': ['iranian_made'],
+  });
+  assert.deepEqual(parseFacetParams('?developer=IamFILINT', groups), {
+    developer: ['IamFILINT'],
   });
 });
 
@@ -174,6 +186,21 @@ test('buildCatalogHref stays BASE_URL-aware with a full state', () => {
   assert.equal(url.searchParams.get('topic'), 'persian,font');
   assert.equal(url.searchParams.get('qf'), 'updated,help');
   assert.equal(href.startsWith('/sudo98/?'), true);
+});
+
+test('added sort and developer filters round-trip through catalog URLs', () => {
+  const state: CatalogUrlState = {
+    ...defaultCatalogState,
+    sort: 'added',
+    facets: { developer: ['Amin-Sib'] },
+  };
+
+  const query = serializeCatalogUrl(state, groups);
+  assert.equal(query, 'sort=added&developer=Amin-Sib');
+
+  const parsed = parseCatalogUrl(`?${query}`, groups);
+  assert.equal(parsed.sort, 'added');
+  assert.deepEqual(parsed.facets, { developer: ['Amin-Sib'] });
 });
 
 test('parseCatalogUrl ignores invalid params and normalizes q', () => {

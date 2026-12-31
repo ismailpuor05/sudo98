@@ -227,6 +227,41 @@ test('accepts a dynamic license taxonomy group', () => {
   assert.equal(parsed.groups[0].kind, 'dynamic');
 });
 
+test('accepts an optional ISO added_at and rejects invalid dates', () => {
+  for (const added_at of ['2026-12-28', '2026-12-28T18:31:33+03:30']) {
+    const parsed = projectSchema.parse({ ...baseProject, added_at });
+    assert.equal(parsed.added_at, added_at);
+  }
+
+  for (const added_at of ['not-a-date', '2026-13-40', '2026/12/28']) {
+    assert.equal(
+      projectSchema.safeParse({ ...baseProject, added_at }).success,
+      false,
+      added_at,
+    );
+  }
+});
+
+test('accepts a dynamic developer taxonomy group and facet matches', () => {
+  const parsed = taxonomyFileSchema.parse({
+    groups: [
+      {
+        id: 'developer',
+        label: 'توسعه‌دهنده‌ها',
+        param: 'developer',
+        kind: 'dynamic',
+        source: 'developer',
+        nodes: [
+          { id: 'IamFILINT', label: 'IamFILINT', match: { developer: ['IamFILINT'] } },
+        ],
+      },
+    ],
+  });
+
+  assert.equal(parsed.groups[0].source, 'developer');
+  assert.deepEqual(parsed.groups[0].nodes[0].match.developer, ['IamFILINT']);
+});
+
 test('accepts a dynamic language taxonomy group and language facet matches', () => {
   const parsed = taxonomyFileSchema.parse({
     groups: [

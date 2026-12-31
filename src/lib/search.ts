@@ -13,6 +13,8 @@ interface SearchDoc {
   summary: string;
   description: string;
   alternative_to: string;
+  developer: string;
+  github_username: string;
 }
 
 /** Field order is irrelevant; SEARCH_BOOST carries the weights. */
@@ -20,15 +22,19 @@ export const SEARCH_FIELDS = [
   'name',
   'tags',
   'alternative_to',
+  'developer',
+  'github_username',
   'summary',
   'description',
 ] as const;
 
-/** name highest, tags/alternative_to high, summary/description lower. */
+/** name highest, tags/alternative_to/developer high, summary/description lower. */
 export const SEARCH_BOOST = {
   name: 4,
   tags: 2,
   alternative_to: 2,
+  developer: 2,
+  github_username: 2,
   summary: 1,
   description: 1,
 } as const;
@@ -61,6 +67,8 @@ function toSearchDoc(project: Project): SearchDoc {
     summary: project.summary,
     description: project.long_description?.text ?? '',
     alternative_to: project.alternative_to.join(' '),
+    developer: project.developer ?? '',
+    github_username: project.github_username ?? '',
   };
 }
 

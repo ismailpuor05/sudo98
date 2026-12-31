@@ -17,14 +17,15 @@
 - Every project has exactly one required `category` (`dev-tools | terminal | libraries | farsi | network-security | apps | games | learning-data`) plus optional free-text English lowercase kebab-case `tags`.
 - Tag aliases (`persian → farsi`, `command-line → cli`, `terminal-ui → tui`) are centralised in `src/lib/tags.ts`.
 - Project badges are derived, never authored: `src/lib/project-badges.ts` maps existing platforms, tags and category to badges and their matching facet filters. It also defines the fixed order and the normal tags suppressed when a badge or category already says the same thing. Libraries and font-interface projects suppress OS badges.
-- Taxonomy groups are defined in `src/data/taxonomy.yml`; zero-count facets stay visible in the sidebar. Dynamic groups cover `tags` (`tag` param), `alternative_to`, project `license` values (`license` param), and GitHub `stats.language` values (`language` param) so every card/page/chip facet has a working filter. Unknown or empty languages are omitted from facets and UI.
+- Taxonomy groups are defined in `src/data/taxonomy.yml`; zero-count facets stay visible in the sidebar. Dynamic groups cover `tags` (`tag` param), `alternative_to`, project `license` values (`license` param), GitHub `stats.language` values (`language` param), and developers (`developer` param) so every card/page/chip facet has a working filter. Unknown or empty languages/developers are omitted from facets and UI.
+- `developer` and `github_username` are derived from the project repo URL, never authored. `developer` is the repository owner segment (the `?developer=...` filter id); `github_username` is set only when the repo is hosted on `github.com`.
 - `interfaces` accepts `cli | tui | gui | web | library | font`; font projects such as Vazirmatn use `interfaces: [font]`.
 - Seed policy is Iranian-first: only verified Iranian-made, Iranian-contributor or Iranian-purpose projects. Unverifiable candidates go in `docs/seed-candidates.md`; never invent stars, versions, licenses or install commands.
 
 ## Search contract
 
 - Search scope has a segmented control «همه | پروژه‌ها | تگ‌ها» synced to URL param `scope`.
-- Projects scope searches `name` (boost 4), `tags` (raw English tags, boost 2), `alternative_to` (boost 2), `summary` and `description` (boost 1). Tags scope filters sidebar tags and highlights/applies them; all does both.
+- Projects scope searches `name` (boost 4), `tags` (raw English tags, boost 2), `alternative_to` (boost 2), `developer` and `github_username` (boost 2), `summary` and `description` (boost 1). Search therefore matches developer names and GitHub usernames as well as project text. Tags scope filters sidebar tags and highlights/applies them; all does both.
 - Search normalises Persian text for indexing and queries (ي→ی, ك→ک, ZWNJ/zero-width → space, Persian/Arabic digits → ASCII) so «جعبه ابزار» and «جعبه‌ابزار» match each other.
 - A query also searches inside the selected facets.
 - Sidecar Markdown plain text feeds the existing `description` field and JSON-LD at boost 1.
@@ -47,6 +48,8 @@
 
 - All user-visible dates render in the Persian (Jalali) calendar as `YYYY-M-D` with Latin digits and no zero padding (e.g. `1405-10-7`) through the shared `formatJalaliDate` formatter in `src/lib/format.ts` using `Intl.DateTimeFormat('en-US-u-ca-persian', { timeZone: 'UTC' })` + `formatToParts` without era text.
 - Rendered dates stay LTR; data files, sorting, URL params and JSON-LD keep ISO Gregorian values.
+- A project can carry an optional authored ISO `added_at` in YAML (validated by `projectSchema`, not exposed in the submission template or builder). When absent, `src/lib/added-dates.ts` derives the first git commit that added `src/content/projects/<slug>.yml` at build time (following renames of the YAML); missing git history falls back to `null`.
+- CI and deploy checkouts must use full git history (`fetch-depth: 0`) so git-derived added dates are complete. `sort=added` (label «تازه اضافه‌شده») orders newest added first, unknown dates last, with project name as the stable tie-breaker.
 
 ## Environment and docs
 

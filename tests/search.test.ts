@@ -31,15 +31,20 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
     package_managers: [],
     primary_install: null,
     stats: null,
+    developer: null,
+    github_username: null,
+    added_at: null,
     ...partial,
   };
 }
 
-test('search config indexes tags with the approved boosts', () => {
+test('search config indexes tags and developers with the approved boosts', () => {
   assert.deepEqual([...SEARCH_FIELDS], [
     'name',
     'tags',
     'alternative_to',
+    'developer',
+    'github_username',
     'summary',
     'description',
   ]);
@@ -47,6 +52,8 @@ test('search config indexes tags with the approved boosts', () => {
     name: 4,
     tags: 2,
     alternative_to: 2,
+    developer: 2,
+    github_username: 2,
     summary: 1,
     description: 1,
   });
@@ -84,6 +91,29 @@ test('tags index English free-text tags', () => {
   assert.deepEqual(searchProjectResults(index, 'farsi'), ['hazm']);
   assert.deepEqual(searchProjectResults(index, 'nlp'), ['hazm']);
   assert.deepEqual(searchProjectResults(index, 'persian'), []);
+});
+
+test('search indexes developer names and GitHub usernames', () => {
+  const index = createProjectSearch([
+    makeProject({
+      slug: 'by-dev',
+      name: 'App',
+      summary: 'x',
+      developer: 'IamFILINT',
+      github_username: 'IamFILINT',
+    }),
+    makeProject({
+      slug: 'by-user',
+      name: 'Tool',
+      summary: 'y',
+      developer: 'acme',
+      github_username: 'acme-labs',
+    }),
+  ]);
+
+  assert.deepEqual(searchProjectResults(index, 'iamfilint'), ['by-dev']);
+  assert.deepEqual(searchProjectResults(index, 'ACME'), ['by-user']);
+  assert.deepEqual(searchProjectResults(index, 'acme-labs'), ['by-user']);
 });
 
 test('search matches ي/ك variants and Persian digits', () => {

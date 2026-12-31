@@ -37,6 +37,9 @@ function makeProject(partial: Partial<Project> & { slug: string }): Project {
     package_managers: [],
     primary_install: null,
     stats: null,
+    developer: null,
+    github_username: null,
+    added_at: null,
     ...partial,
   };
 }
@@ -66,6 +69,15 @@ const taxonomy: Taxonomy = {
         },
       ],
     },
+    {
+      id: 'developer',
+      label: 'توسعه‌دهنده‌ها',
+      param: 'developer',
+      kind: 'dynamic',
+      nodes: [
+        { id: 'IamFILINT', label: 'IamFILINT', match: { developer: ['IamFILINT'] } },
+      ],
+    },
   ],
 };
 
@@ -78,7 +90,12 @@ test('resolveTagHref builds BASE_URL-aware links for known nodes only', () => {
     resolveTagHref(taxonomy, 'alternatives', 'react-datepicker', '/'),
     '/?alt=react-datepicker',
   );
+  assert.equal(
+    resolveTagHref(taxonomy, 'developer', 'IamFILINT', '/sudo98/'),
+    '/sudo98/?developer=IamFILINT',
+  );
   assert.equal(resolveTagHref(taxonomy, 'platform', 'android', '/'), null);
+  assert.equal(resolveTagHref(taxonomy, 'developer', 'unknown', '/'), null);
   assert.equal(resolveTagHref(taxonomy, 'missing', 'linux', '/'), null);
 });
 

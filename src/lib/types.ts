@@ -111,6 +111,8 @@ export interface ProjectData {
   needs_support: boolean;
   support_note?: string;
   support_url?: string;
+  /** Optional existing ISO added date; falls back to git history at build time. */
+  added_at?: string;
 }
 
 /** GitHub metadata kept separately in src/data/stats.json. */
@@ -131,13 +133,19 @@ export interface StatsFile {
 }
 
 /** A project merged with derived fields, normalized media and optional stats. */
-export interface Project extends Omit<ProjectData, 'videos'> {
+export interface Project extends Omit<ProjectData, 'videos' | 'added_at'> {
   slug: string;
   package_managers: string[];
   primary_install: Install | null;
   videos: ProjectVideo[];
   long_description: ProjectLongDescription | null;
   stats: ProjectStats | null;
+  /** Repository owner name, derived from the repo URL. */
+  developer: string | null;
+  /** GitHub username when the repo is hosted on github.com. */
+  github_username: string | null;
+  /** Explicit or git-derived ISO added date; null when unknown. */
+  added_at: string | null;
 }
 
 export interface FacetMatch {
@@ -152,6 +160,7 @@ export interface FacetMatch {
   works_in_iran?: WorksInIran[];
   iran_link?: IranLink[];
   language?: string[];
+  developer?: string[];
 }
 
 export interface TaxonomyNode {
@@ -161,7 +170,7 @@ export interface TaxonomyNode {
   children?: TaxonomyNode[];
 }
 
-export type TaxonomySource = 'tags' | 'alternative_to' | 'license' | 'language';
+export type TaxonomySource = 'tags' | 'alternative_to' | 'license' | 'language' | 'developer';
 
 export interface TaxonomyGroup {
   id: string;

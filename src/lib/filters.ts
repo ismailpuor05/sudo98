@@ -2,7 +2,7 @@ import { projectMatchesNode } from './facets.ts';
 import { normalizeSearchText } from './url-state.ts';
 import type { Project, Taxonomy, TaxonomyGroup, TaxonomyNode } from './types';
 
-export type SortKey = 'updated' | 'stars' | 'name';
+export type SortKey = 'updated' | 'added' | 'stars' | 'name';
 
 /** groupId -> selected node ids (OR within a group, AND across groups). */
 export type SelectedFacets = Record<string, string[]>;
@@ -253,16 +253,39 @@ export function topFacetTags(groups: FacetGroupView[], limit = 5): FacetTagRef[]
 function statValue(project: Project, sort: SortKey): number | string | null {
   if (sort === 'stars') return project.stats?.stars ?? null;
   if (sort === 'updated') return project.stats?.pushed_at ?? null;
+  if (sort === 'added') return project.added_at ?? null;
   return project.stats ? 0 : null;
 }
 
+function dateValue(value: number | string | null): number | null {
+  if (value === null) return null;
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? null : time;
+}
+
 /**
- * Updated (default), stars, or name. Projects with unknown stats always sort
- * last; name is the stable tie-breaker.
+ * Updated (default), recently added, stars, or name. Projects with unknown
+ * dates/stats always sort last; name is the stable tie-breaker.
  */
 export function sortProjects(projects: Project[], sort: SortKey): Project[] {
   return [...projects].sort((a, b) => {
     const nameOrder = a.name.localeCompare(b.name, 'fa');
+    if (sort === 'name') {
+      const aKnown = statValue(a, 'name') !== null;
+      const bKnown = statValue(b, 'name') !== null;
+      if (aKnown !== bKnown) return aKnown ? -1 : 1;
+      return nameOrder;
+    }
+
+    if (sort === 'added') {
+      const aTime = dateValue(statValue(a, 'added'));
+      const bTime = dateValue(statValue(b, 'added'));
+      if (aTime === null && bTime === null) return nameOrder;
+      if (aTime === null) return 1;
+      if (bTime === null) return -1;
+      return bTime - aTime || nameOrder;
+    }
+
     const aValue = statValue(a, sort);
     const bValue = statValue(b, sort);
 
@@ -270,14 +293,15 @@ export function sortProjects(projects: Project[], sort: SortKey): Project[] {
     if (aValue === null) return 1;
     if (bValue === null) return -1;
 
-    if (sort === 'name') return nameOrder;
-
     if (sort === 'stars') {
       return (bValue as number) - (aValue as number) || nameOrder;
     }
 
-    return (
-      new Date(bValue as string).getTime() - new Date(aValue as string).getTime() || nameOrder
-    );
+    const aTime = dateValue(aValue);
+    const bTime = dateValue(bValue);
+    if (aTime === null && bTime === null) return nameOrder;
+    if (aTime === null) return 1;
+    if (bTime === null) return -1;
+    return bTime - aTime || nameOrder;
   });
 }

@@ -17,6 +17,7 @@ test('addRecentTag records normal tags and skips the whole persian-support group
   }
 
   assert.equal(isRecordableRecentTag({ groupId: 'topics', nodeId: 'persian' }), true);
+  assert.equal(isRecordableRecentTag({ groupId: 'developer', nodeId: 'IamFILINT' }), true);
 });
 
 test('parseRecentTags drops legacy persian-support entries from storage', () => {

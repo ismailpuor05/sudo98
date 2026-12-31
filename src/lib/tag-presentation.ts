@@ -22,7 +22,8 @@ export type LucideTagVisual =
   | 'package'
   | 'scale'
   | 'shield-check'
-  | 'tag';
+  | 'tag'
+  | 'user';
 
 export type TagVisualKey =
   | `badge:${ProjectBadgeId | 'ios'}`
@@ -94,6 +95,7 @@ export function tagVisualKey(groupId: string, nodeId: string): TagVisualKey {
   }
 
   if (groupId === 'language') return lucideVisual('code');
+  if (groupId === 'developer') return lucideVisual('user');
   if (groupId === 'package-managers') return lucideVisual('package');
   if (groupId === 'license') return lucideVisual('scale');
   return lucideVisual('tag');

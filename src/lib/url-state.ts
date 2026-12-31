@@ -104,7 +104,7 @@ export function parseFacetParams(
 export const CATALOG_SCOPES = ['all', 'projects', 'tags'] as const;
 export type CatalogScope = (typeof CATALOG_SCOPES)[number];
 
-export const CATALOG_SORTS = ['updated', 'stars', 'name'] as const;
+export const CATALOG_SORTS = ['updated', 'added', 'stars', 'name'] as const;
 export type CatalogSort = (typeof CATALOG_SORTS)[number];
 
 export const CATALOG_VIEWS = ['grid', 'list'] as const;

@@ -10,6 +10,8 @@ import {
 } from './schemas';
 import { resolveCollections } from './collections';
 import { renderProjectDescription } from './markdown';
+import { getRepoOwner } from './project-detail';
+import { readGitAddedDates } from './added-dates';
 import { parseVideoUrl } from './videos';
 import type {
   Catalog,
@@ -38,6 +40,13 @@ function parseYaml(raw: string, fileName: string): unknown {
   }
 }
 
+let gitAddedDates: Map<string, string> | null = null;
+
+function addedDates(): Map<string, string> {
+  if (!gitAddedDates) gitAddedDates = readGitAddedDates();
+  return gitAddedDates;
+}
+
 function buildProject(
   slug: string,
   data: ProjectData,
@@ -46,6 +55,9 @@ function buildProject(
 ): Project {
   const installs: Install[] = data.installs;
   const primaryInstall = installs.find((install) => install.primary) ?? installs[0] ?? null;
+  const owner = getRepoOwner(data.repo);
+  const authoredAdded = data.added_at?.trim();
+  const addedAt = authoredAdded || addedDates().get(slug) || null;
 
   const videos = (data.videos ?? []).map((value) => {
     const video = parseVideoUrl(value);
@@ -67,6 +79,9 @@ function buildProject(
     package_managers: [...new Set(installs.map((install) => install.manager))],
     primary_install: primaryInstall,
     stats,
+    developer: owner?.name ?? null,
+    github_username: owner?.url ? owner.name : null,
+    added_at: addedAt,
   };
 }
 
@@ -83,7 +98,9 @@ function dynamicNodes(
         ? [project.license]
         : source === 'language'
           ? [project.stats?.language ?? null]
-          : project[source];
+          : source === 'developer'
+            ? [project.developer]
+            : project[source];
     for (const value of valuesForSource) {
       if (value?.trim()) values.add(value);
     }
@@ -99,7 +116,9 @@ function dynamicNodes(
             ? { license: [value] }
             : source === 'language'
               ? { language: [value] }
-              : { alternative_to: [value] };
+              : source === 'developer'
+                ? { developer: [value] }
+                : { alternative_to: [value] };
 
       return {
         id: value,

@@ -57,6 +57,24 @@ const taxonomy: Taxonomy = {
       ],
     },
     {
+      id: 'developer',
+      label: 'توسعه‌دهنده‌ها',
+      param: 'developer',
+      kind: 'dynamic',
+      source: 'developer',
+      nodes: [
+        { id: 'alpha', label: 'alpha', match: { developer: ['alpha'] } },
+        { id: 'persianlabs', label: 'persianlabs', match: { developer: ['persianlabs'] } },
+        { id: 'IamFILINT', label: 'IamFILINT', match: { developer: ['IamFILINT'] } },
+        {
+          id: 'MortalSyndrome',
+          label: 'MortalSyndrome',
+          match: { developer: ['MortalSyndrome'] },
+        },
+        { id: 'hidden', label: 'hidden', match: { developer: ['hidden'] } },
+      ],
+    },
+    {
       id: 'category',
       label: 'دسته‌بندی',
       param: 'category',
@@ -110,6 +128,7 @@ const counts = {
   'package-managers': { npm: 2, cargo: 0 },
   platform: { windows: 3, linux: 2, web: 0 },
   language: { TypeScript: 5, Rust: 4, Go: 0 },
+  developer: { alpha: 1, persianlabs: 2, IamFILINT: 3, MortalSyndrome: 3 },
   category: { 'dev-tools': 3, games: 2, libraries: 1, farsi: 2 },
   tags: {
     cli: 1,
@@ -127,12 +146,21 @@ const counts = {
   'iran-link': { general: 4 },
 };
 
-test('builds the seven sections in order, hiding empty rows and duplicate topic tags', () => {
+test('builds the eight sections in order, hiding empty rows and duplicate topic tags', () => {
   const view = buildTagsDirectory(taxonomy, counts);
 
   assert.deepEqual(
     view.sections.map((section) => section.id),
-    ['usage', 'system', 'languages', 'apps-extensions', 'topics', 'package-managers', 'licenses'],
+    [
+      'usage',
+      'system',
+      'languages',
+      'developers',
+      'apps-extensions',
+      'topics',
+      'package-managers',
+      'licenses',
+    ],
   );
   assert.deepEqual(
     view.sections.map((section) => section.label),
@@ -140,6 +168,7 @@ test('builds the seven sections in order, hiding empty rows and duplicate topic 
       SECTION_LABELS.usage,
       SECTION_LABELS.system,
       SECTION_LABELS.languages,
+      SECTION_LABELS.developers,
       SECTION_LABELS['apps-extensions'],
       SECTION_LABELS.topics,
       SECTION_LABELS['package-managers'],
@@ -176,6 +205,16 @@ test('builds the seven sections in order, hiding empty rows and duplicate topic 
     [
       ['TypeScript', 'language', 5],
       ['Rust', 'language', 4],
+    ],
+  );
+
+  assert.deepEqual(
+    listEntries(byId.get('developers')).map((entry) => [entry.id, entry.param, entry.count]),
+    [
+      ['IamFILINT', 'developer', 3],
+      ['MortalSyndrome', 'developer', 3],
+      ['persianlabs', 'developer', 2],
+      ['alpha', 'developer', 1],
     ],
   );
 
@@ -258,6 +297,13 @@ test('hides empty sections and filters every section with Persian-normalized sea
     assert.deepEqual(view.sections.map((section) => section.id), ['usage']);
     assert.deepEqual(listEntries(view.sections[0]).map((entry) => entry.id), [expectedCategory]);
   }
+
+  const developer = buildTagsDirectory(taxonomy, counts, 'mortal');
+  assert.deepEqual(developer.sections.map((section) => section.id), ['developers']);
+  assert.deepEqual(
+    listEntries(developer.sections[0]).map((entry) => [entry.id, entry.count]),
+    [['MortalSyndrome', 3]],
+  );
 
   const none = buildTagsDirectory(taxonomy, counts, 'no-such-entry');
   assert.deepEqual(none.sections, []);
@@ -406,6 +452,7 @@ test('every directory entry can be recorded in recents and resolved by the sideb
 
   assert.ok(entries.length > 0);
   assert.ok(entries.some((entry) => entry.groupId === 'language'));
+  assert.ok(entries.some((entry) => entry.groupId === 'developer'));
   for (const entry of entries) {
     assert.ok(entry.groupId, `${entry.id} has a sidebar group`);
     assert.equal(

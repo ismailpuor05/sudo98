@@ -28,6 +28,7 @@ interface Props {
   related: RelatedItem[];
   about: ProjectAboutData;
   owner: RepoOwner | null;
+  developerHref: string | null;
 }
 
 /**
@@ -44,6 +45,7 @@ export default function ProjectPage({
   related,
   about,
   owner,
+  developerHref,
 }: Props) {
   const { open: aboutOpen, sheetOpen, setSheetOpen } = useProjectAbout();
   const storeLinks = project.links.filter((link) => isStoreLinkType(link.type));
@@ -94,7 +96,15 @@ export default function ProjectPage({
                     aria-label="توسعه‌دهنده"
                     title="توسعه‌دهنده"
                   />
-                  {owner.url ? (
+                  {developerHref ? (
+                    <a
+                      href={developerHref}
+                      dir="ltr"
+                      class="font-mono text-xs text-fg transition-colors hover:text-fg hover:underline"
+                    >
+                      {owner.name}
+                    </a>
+                  ) : owner.url ? (
                     <a
                       href={owner.url}
                       target="_blank"

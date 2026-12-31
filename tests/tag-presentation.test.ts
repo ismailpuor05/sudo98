@@ -18,6 +18,7 @@ test('shared tag presentation matches directory labels and icons', () => {
   assert.equal(tagVisualKey('category', 'libraries'), 'badge:library');
   assert.equal(tagVisualKey('category', 'network-security'), 'lucide:shield-check');
   assert.equal(tagVisualKey('language', 'TypeScript'), 'lucide:code');
+  assert.equal(tagVisualKey('developer', 'IamFILINT'), 'lucide:user');
   assert.equal(tagVisualKey('package-managers', 'npm'), 'lucide:package');
   assert.equal(tagVisualKey('license', 'MIT'), 'lucide:scale');
   assert.equal(tagVisualKey('unknown', 'anything'), 'lucide:tag');

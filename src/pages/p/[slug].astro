@@ -12,6 +12,7 @@ import {
   getRelatedProjects,
   getRepoOwner,
   orderInstalls,
+  resolveTagHref,
 } from '../../lib/project-detail';
 
 export async function getStaticPaths() {
@@ -40,6 +41,9 @@ const related: RelatedItem[] = getRelatedProjects(catalog.projects, project, 4).
   stars: item.stats?.stars ?? null,
 }));
 const owner = getRepoOwner(project.repo);
+const developerHref = owner
+  ? resolveTagHref(catalog.taxonomy, 'developer', owner.name, base)
+  : null;
 const about = buildProjectAbout(
   project,
   catalog.taxonomy,
@@ -88,5 +92,6 @@ const description = project.summary;
     related={related}
     about={about}
     owner={owner}
+    developerHref={developerHref}
   />
 </WorkspaceLayout>

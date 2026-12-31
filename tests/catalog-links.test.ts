@@ -25,6 +25,11 @@ const groups = [
     nodes: [{ id: 'TypeScript' }, { id: 'Rust' }],
   },
   {
+    id: 'developer',
+    param: 'developer',
+    nodes: [{ id: 'IamFILINT' }],
+  },
+  {
     id: 'persian-support',
     param: 'persian',
     nodes: [{ id: 'full' }, { id: 'partial' }],
@@ -67,6 +72,9 @@ test('sidebar tag links restore the matching facet selection', () => {
 
   const language = parseHref(buildSidebarTagHref('language', 'TypeScript', groups, '/'));
   assert.deepEqual(language.state.facets, { language: ['TypeScript'] });
+
+  const developer = parseHref(buildSidebarTagHref('developer', 'IamFILINT', groups, '/'));
+  assert.deepEqual(developer.state.facets, { developer: ['IamFILINT'] });
 });
 
 test('sidebar catalog links respect the configured base URL', () => {

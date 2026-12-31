@@ -11,7 +11,7 @@
 
 ## Main column
 
-- Order: name, developer (a `User` icon with `aria-label`/`title` «توسعه‌دهنده» plus repo owner parsed from the repo URL), Persian summary, install terminal window, description/videos, related cards (name left, stars right, one-line clamped summary below).
+- Order: name, developer (a `User` icon with `aria-label`/`title` «توسعه‌دهنده» plus repo owner parsed from the repo URL; the developer name links to the catalog's `?developer=...` filter, while a separate GitHub/source link opens the repository), Persian summary, install terminal window, description/videos, related cards (name left, stars right, one-line clamped summary below).
 
 ## About panel
 
