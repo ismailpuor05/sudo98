@@ -5,7 +5,11 @@ import { load } from 'js-yaml';
 import {
   categoryTagEquivalents,
   deriveProjectBadges,
+  limitProjectTags,
+  LIST_TAG_LIMIT,
   PROJECT_BADGES,
+  tagComparisonKey,
+  visibleProjectLanguage,
   visibleProjectTags,
   type ProjectBadgeId,
 } from '../src/lib/project-badges.ts';
@@ -220,6 +224,64 @@ test('visible tags drop badge and category duplicates and keep authored order', 
     visibleProjectTags({ category: 'games', tags: ['game', 'privacy'] }, game),
     ['privacy'],
   );
+});
+
+test('visible tags dedupe case-insensitively across language and category labels', () => {
+  assert.equal(tagComparisonKey('  Rust '), 'rust');
+
+  const visible = visibleProjectTags(
+    {
+      category: 'dev-tools',
+      tags: ['Rust', 'rust', 'GUI', 'gui', 'Farsi', 'farsi', 'tools'],
+    },
+    [],
+    {
+      hideGui: true,
+      languageLabel: 'RUST',
+      categoryLabel: 'Tools',
+    },
+  );
+  assert.deepEqual(visible, ['Farsi']);
+
+  // The language chip and category label win over matching tags.
+  const rust = {
+    platforms: ['linux'],
+    interfaces: [],
+    category: 'dev-tools',
+    tags: ['rust', 'farsi'],
+  };
+  const rustLanguage = visibleProjectLanguage('Rust', rust, 'ابزار برنامه‌نویسی');
+  assert.equal(rustLanguage, 'Rust');
+  const rustTags = visibleProjectTags(rust, [], {
+    hideGui: true,
+    languageLabel: rustLanguage,
+  });
+  assert.deepEqual(rustTags, ['farsi']);
+
+  // The language chip is hidden when it repeats the category id or label.
+  assert.equal(visibleProjectLanguage('FARSI', { category: 'farsi' }, 'فارسی‌سازی'), null);
+  assert.equal(
+    visibleProjectLanguage('rust', { category: 'dev-tools' }, 'ابزار برنامه‌نویسی'),
+    'rust',
+  );
+  assert.equal(visibleProjectLanguage('  ', { category: 'apps' }), null);
+  assert.equal(visibleProjectLanguage('Rust', { category: 'dev-tools' }, 'RUST'), null);
+});
+
+test('list-row tag limit keeps four tags and reports the hidden overflow', () => {
+  assert.equal(LIST_TAG_LIMIT, 4);
+  assert.deepEqual(limitProjectTags(['a', 'b', 'c', 'd', 'e', 'f']), {
+    shown: ['a', 'b', 'c', 'd'],
+    hidden: ['e', 'f'],
+  });
+  assert.deepEqual(limitProjectTags(['a', 'b']), {
+    shown: ['a', 'b'],
+    hidden: [],
+  });
+  assert.deepEqual(limitProjectTags(['a', 'b', 'c'], 0), {
+    shown: [],
+    hidden: ['a', 'b', 'c'],
+  });
 });
 
 test('the added tags and renamed Obsidian title are present in project data', () => {

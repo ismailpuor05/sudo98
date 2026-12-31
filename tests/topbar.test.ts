@@ -35,6 +35,9 @@ test('catalog topbar is merged, sticky, wrapping and keeps right-side controls',
   assert.ok(topbar.includes('SortKey'));
   assert.ok(topbar.includes('title="پروژه تصادفی"'));
   assert.ok(topbar.includes('aria-label="پروژه تصادفی"'));
+  assert.ok(topbar.includes('me-auto flex min-h-9 min-w-0 max-w-full flex-wrap'));
+  assert.ok(topbar.includes('h-8 w-auto min-w-0 max-w-full'));
+  assert.ok(!topbar.includes('shrink-0 items-center justify-start'));
   assert.ok(!topbar.includes('border-t border-border px-4'));
   assert.ok(explorer.includes("title={activeCollection?.title ?? 'همه پروژه‌ها'}"));
   assert.ok(explorer.includes('resultCount={filtered.length}'));

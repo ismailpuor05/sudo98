@@ -123,14 +123,23 @@ export function categoryTagEquivalents(categoryId: string): readonly string[] {
 }
 
 export interface VisibleTagOptions {
-  /** Catalog cards hide the generic "gui" tag while filters keep it. */
+  /** Catalog cards and list rows hide the generic "gui" tag while filters keep it. */
   hideGui?: boolean;
+  /** Displayed language chip label; matching tags are hidden case-insensitively. */
+  languageLabel?: string | null;
+  /** Displayed category chip label; matching tags are hidden case-insensitively. */
+  categoryLabel?: string | null;
+}
+
+/** Comparison key for tag/category/language display labels. */
+export function tagComparisonKey(value: string): string {
+  return value.trim().normalize('NFKC').toLocaleLowerCase('en-US');
 }
 
 /**
  * Normal project tags that would add no new information: duplicates of a
- * shown badge or the category chip, repeated tags, and optionally "gui".
- * Authored order is preserved.
+ * shown badge, category or language label, repeated tags (case-insensitive),
+ * and optionally "gui". Authored order is preserved.
  */
 export function visibleProjectTags(
   project: Pick<BadgeProject, 'category' | 'tags'>,
@@ -138,22 +147,74 @@ export function visibleProjectTags(
   options: VisibleTagOptions = {},
 ): string[] {
   const shownBadges = new Set(badges.map((badge) => badge.id));
-  const categoryEquivalent = new Set(categoryTagEquivalents(project.category));
+  const excludedLabels = new Set<string>();
+  const excludeLabel = (value: string | null | undefined) => {
+    if (!value) return;
+    const key = tagComparisonKey(value);
+    if (key) excludedLabels.add(key);
+  };
+
+  for (const equivalent of categoryTagEquivalents(project.category)) {
+    excludeLabel(equivalent);
+  }
+  excludeLabel(options.categoryLabel);
+  excludeLabel(options.languageLabel);
+
   const seen = new Set<string>();
   const visible: string[] = [];
 
   for (const tag of project.tags) {
-    if (!tag || seen.has(tag)) continue;
-    seen.add(tag);
+    const key = tagComparisonKey(tag);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
 
-    if (options.hideGui && tag === 'gui') continue;
-    if (categoryEquivalent.has(tag)) continue;
+    if (options.hideGui && key === 'gui') continue;
+    if (excludedLabels.has(key)) continue;
 
-    const badgeId = BADGE_TAG_EQUIVALENTS[tag];
+    const badgeId = BADGE_TAG_EQUIVALENTS[key];
     if (badgeId && shownBadges.has(badgeId)) continue;
 
     visible.push(tag);
   }
 
   return visible;
+}
+
+/**
+ * GitHub language chip label unless it repeats the project category (id,
+ * equivalent tag or displayed label) case-insensitively.
+ */
+export function visibleProjectLanguage(
+  language: string | null | undefined,
+  project: Pick<BadgeProject, 'category'>,
+  categoryLabel?: string | null,
+): string | null {
+  const label = language?.trim();
+  if (!label) return null;
+
+  const keys = new Set(categoryTagEquivalents(project.category).map(tagComparisonKey));
+  if (project.category) keys.add(tagComparisonKey(project.category));
+  if (categoryLabel) keys.add(tagComparisonKey(categoryLabel));
+
+  return keys.has(tagComparisonKey(label)) ? null : label;
+}
+
+/** Maximum normal tags shown on a compact list row before the "+N" counter. */
+export const LIST_TAG_LIMIT = 4;
+
+export interface LimitedProjectTags {
+  shown: string[];
+  hidden: string[];
+}
+
+/** Split visible tags into the first `limit` entries and the overflow list. */
+export function limitProjectTags(
+  tags: readonly string[],
+  limit: number = LIST_TAG_LIMIT,
+): LimitedProjectTags {
+  const bounded = Math.max(0, Math.floor(limit));
+  return {
+    shown: tags.slice(0, bounded),
+    hidden: tags.slice(bounded),
+  };
 }

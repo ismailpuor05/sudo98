@@ -1,8 +1,13 @@
 import { Globe } from 'lucide-preact';
 import GithubMark from '../icons/GithubMark';
 import ProjectBadges from '../ProjectBadges';
+import ProjectDeveloper from '../ProjectDeveloper';
 import StarIcon from '../StarIcon';
-import { deriveProjectBadges, visibleProjectTags } from '../../lib/project-badges';
+import {
+  deriveProjectBadges,
+  visibleProjectLanguage,
+  visibleProjectTags,
+} from '../../lib/project-badges';
 import { withBase } from '../../lib/url';
 import { formatJalaliDate, formatNumber } from '../../lib/format';
 import { findProjectLink, projectLinkLabels } from '../../lib/project-links';
@@ -44,7 +49,7 @@ export default function ProjectCard({
   const pushedDate = formatJalaliDate(stats?.pushed_at);
   const website = findProjectLink(project.links, 'website');
   const installMethods = project.package_managers.filter((method) => method.trim());
-  const language = stats?.language?.trim() || null;
+  const rawLanguage = stats?.language?.trim() || null;
   const persianSupportLabel =
     project.persian_support !== 'unknown'
       ? persianSupportLabels[project.persian_support] ?? project.persian_support
@@ -60,11 +65,23 @@ export default function ProjectCard({
   );
 
   const categoryLabels = taxonomyGroupLabels(taxonomy, 'category');
+  const categoryLabel = project.category
+    ? (categoryLabels[project.category] ?? project.category)
+    : null;
+  const language = visibleProjectLanguage(rawLanguage, project, categoryLabel);
+  const developer = project.developer?.trim() || null;
+  const developerHref = developer
+    ? resolveTagHref(taxonomy, 'developer', developer)
+    : null;
   const badges = deriveProjectBadges(project).map((badge) => ({
     ...badge,
     href: resolveTagHref(taxonomy, badge.groupId, badge.nodeId),
   }));
-  const visibleTags = visibleProjectTags(project, badges, { hideGui: true });
+  const visibleTags = visibleProjectTags(project, badges, {
+    hideGui: true,
+    categoryLabel,
+    languageLabel: language,
+  });
   const tags = [
     ...(project.category
       ? [
@@ -170,7 +187,7 @@ export default function ProjectCard({
 
         <ProjectBadges badges={badges} preview={preview} />
 
-        <div class="flex flex-wrap gap-1.5">
+        <div class="flex min-w-0 flex-wrap items-center gap-1.5">
           {tags.map((tag) => {
             const className = `${tag.mono ? `${tagBaseClass} font-mono` : tagBaseClass} ${
               tag.surface2 ? 'bg-surface-2' : 'bg-canvas'
@@ -195,6 +212,7 @@ export default function ProjectCard({
               </a>
             );
           })}
+          <ProjectDeveloper developer={developer} href={developerHref} preview={preview} />
         </div>
       </div>
 

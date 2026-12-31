@@ -48,7 +48,7 @@ export default function Topbar({
       dir="ltr"
       class="sticky top-0 z-20 border-b border-border bg-canvas/90 backdrop-blur"
     >
-      <div class="flex min-h-12 flex-wrap items-start gap-x-2 gap-y-1.5 px-4 py-1.5">
+      <div class="flex min-h-12 w-full min-w-0 flex-wrap items-start gap-x-2 gap-y-1.5 px-4 py-1.5">
         <div class="flex min-h-9 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
           <SidebarToggle
             homeHref={homeHref}
@@ -83,11 +83,11 @@ export default function Topbar({
         {/* RTL layout with flex-start packs the compact control group on the physical end. */}
         <div
           dir="rtl"
-          class="flex min-h-9 shrink-0 items-center justify-start gap-1.5"
+          class="me-auto flex min-h-9 min-w-0 max-w-full flex-wrap items-center justify-start gap-1.5"
         >
           <select
             id="sort-select"
-            class="h-8 min-w-0 rounded-md border border-border bg-surface px-2 text-xs text-fg"
+            class="h-8 w-auto min-w-0 max-w-full rounded-md border border-border bg-surface px-2 text-xs text-fg"
             aria-label="مرتب‌سازی"
             value={sort}
             onChange={(event) =>
@@ -101,7 +101,7 @@ export default function Topbar({
           </select>
 
           <div
-            class="inline-flex items-center gap-0.5 rounded-md border border-border bg-surface p-0.5"
+            class="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-border bg-surface p-0.5"
             role="group"
             aria-label="حالت نمایش"
           >

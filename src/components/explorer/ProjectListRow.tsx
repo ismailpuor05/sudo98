@@ -1,8 +1,15 @@
 import StarIcon from '../StarIcon';
 import ProjectBadges from '../ProjectBadges';
+import ProjectDeveloper from '../ProjectDeveloper';
 import { withBase } from '../../lib/url';
 import { formatNumber } from '../../lib/format';
-import { deriveProjectBadges, visibleProjectTags } from '../../lib/project-badges';
+import {
+  deriveProjectBadges,
+  limitProjectTags,
+  LIST_TAG_LIMIT,
+  visibleProjectLanguage,
+  visibleProjectTags,
+} from '../../lib/project-badges';
 import { resolveTagHref } from '../../lib/project-detail';
 import { taxonomyGroupLabels } from '../../lib/facets';
 import type { Project, Taxonomy } from '../../lib/types';
@@ -21,8 +28,8 @@ const tagLinkClass = `${tagBaseClass} transition-colors hover:border-border-stro
 /**
  * Compact terminal-style list row: name, " - " and the short description in
  * one LTR flow with the star count pinned to the right end. On narrow screens
- * the description drops under the name. Badges and neutral tags sit below,
- * above a stretched title link so the rest of the row still opens the project.
+ * the description drops under the name. Badges, category, language, tags and
+ * developer share one wrapping metadata row above a stretched title link.
  */
 export default function ProjectListRow({
   project,
@@ -33,19 +40,32 @@ export default function ProjectListRow({
   const hasName = project.name.trim().length > 0;
   const hasSummary = project.summary.trim().length > 0;
   const stars = project.stats?.stars ?? null;
-  const language = project.stats?.language?.trim() || null;
+  const rawLanguage = project.stats?.language?.trim() || null;
   const categoryLabels = taxonomyGroupLabels(taxonomy, 'category');
+  const categoryLabel = project.category
+    ? (categoryLabels[project.category] ?? project.category)
+    : null;
+  const language = visibleProjectLanguage(rawLanguage, project, categoryLabel);
+  const developer = project.developer?.trim() || null;
+  const developerHref = developer
+    ? resolveTagHref(taxonomy, 'developer', developer)
+    : null;
   const badges = deriveProjectBadges(project).map((badge) => ({
     ...badge,
     href: resolveTagHref(taxonomy, badge.groupId, badge.nodeId),
   }));
-  const visibleTags = visibleProjectTags(project, badges);
+  const visibleTags = visibleProjectTags(project, badges, {
+    hideGui: true,
+    categoryLabel,
+    languageLabel: language,
+  });
+  const limitedTags = limitProjectTags(visibleTags, LIST_TAG_LIMIT);
   const chips = [
     ...(project.category
       ? [
           {
             key: `category:${project.category}`,
-            label: categoryLabels[project.category] ?? project.category,
+            label: categoryLabel ?? project.category,
             href: resolveTagHref(taxonomy, 'category', project.category),
             mono: false,
             dir: 'auto' as const,
@@ -63,7 +83,7 @@ export default function ProjectListRow({
           },
         ]
       : []),
-    ...visibleTags.map((tag) => ({
+    ...limitedTags.shown.map((tag) => ({
       key: `tag:${tag}`,
       label: tag,
       href: resolveTagHref(taxonomy, 'tags', tag),
@@ -125,32 +145,42 @@ export default function ProjectListRow({
         )}
       </div>
 
-      <ProjectBadges badges={badges} />
+      <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+        <ProjectBadges badges={badges} inline />
 
-      {chips.length > 0 && (
-        <div class="flex flex-wrap gap-1.5">
-          {chips.map((chip) => {
-            const className = `${tagBaseClass} ${chip.mono ? 'font-mono' : ''}`;
-            if (!chip.href) {
-              return (
-                <span key={chip.key} dir={chip.dir} class={className}>
-                  {chip.label}
-                </span>
-              );
-            }
+        {chips.map((chip) => {
+          const className = `${tagBaseClass} ${chip.mono ? 'font-mono' : ''}`;
+          if (!chip.href) {
             return (
-              <a
-                key={chip.key}
-                href={chip.href}
-                dir={chip.dir}
-                class={`${tagLinkClass} ${chip.mono ? 'font-mono' : ''}`}
-              >
+              <span key={chip.key} dir={chip.dir} class={className}>
                 {chip.label}
-              </a>
+              </span>
             );
-          })}
-        </div>
-      )}
+          }
+          return (
+            <a
+              key={chip.key}
+              href={chip.href}
+              dir={chip.dir}
+              class={`${tagLinkClass} ${chip.mono ? 'font-mono' : ''}`}
+            >
+              {chip.label}
+            </a>
+          );
+        })}
+
+        {limitedTags.hidden.length > 0 && (
+          <span
+            class="inline-flex items-center px-1 py-0.5 font-mono text-xs text-fg-muted"
+            title={`تگ‌های بیشتر: ${limitedTags.hidden.join('، ')}`}
+            dir="ltr"
+          >
+            +{formatNumber(limitedTags.hidden.length)}
+          </span>
+        )}
+
+        <ProjectDeveloper developer={developer} href={developerHref} />
+      </div>
     </article>
   );
 }

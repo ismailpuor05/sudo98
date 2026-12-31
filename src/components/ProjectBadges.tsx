@@ -12,13 +12,15 @@ interface Props {
   badges: readonly ProjectBadgeItem[];
   /** Inert preview used by the /submit builder (no links or navigation). */
   preview?: boolean;
+  /** Flatten badges into the parent wrapping row (used by compact list rows). */
+  inline?: boolean;
 }
 
 /**
  * Shared badge row: compact icon-only OS badges grouped first, then labelled
  * icon badges. Links sit above the card/list overlay; previews are inert.
  */
-export default function ProjectBadges({ badges, preview = false }: Props) {
+export default function ProjectBadges({ badges, preview = false, inline = false }: Props) {
   if (badges.length === 0) return null;
 
   const osBadges = badges.filter((badge) => badge.kind === 'os');
@@ -66,13 +68,25 @@ export default function ProjectBadges({ badges, preview = false }: Props) {
     );
   };
 
+  const osGroup =
+    osBadges.length > 0 ? (
+      <div class="inline-flex shrink-0 items-center gap-1" role="group" aria-label="Platforms">
+        {osBadges.map(renderBadge)}
+      </div>
+    ) : null;
+
+  if (inline) {
+    return (
+      <div class="contents">
+        {osGroup}
+        {otherBadges.map(renderBadge)}
+      </div>
+    );
+  }
+
   return (
     <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-      {osBadges.length > 0 && (
-        <div class="inline-flex items-center gap-1" role="group" aria-label="Platforms">
-          {osBadges.map(renderBadge)}
-        </div>
-      )}
+      {osGroup}
       {otherBadges.length > 0 && (
         <div class="flex min-w-0 flex-wrap items-center gap-1.5">
           {otherBadges.map(renderBadge)}
