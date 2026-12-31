@@ -30,6 +30,7 @@ import {
   saveStoredView,
 } from '../../lib/prefs';
 import { buildSidebarTagHref } from '../../lib/catalog-links';
+import { catalogDestinationUrl, isPlainPrimaryClick } from '../../lib/catalog-navigation';
 import { filterProjectsByCollection } from '../../lib/collections';
 import { useSidebarVisibility } from '../shell/useSidebarVisibility';
 import { useSidebarTags } from '../shell/useSidebarTags';
@@ -226,12 +227,11 @@ export default function Explorer({
     return null;
   }, [collectionId, query, selected, quickFilters]);
 
-  // First load: URL wins over saved prefs for view; facets/qf/scope/sort come
-  // only from the URL. Recent tags are restored and the deep-linked tags are
-  // recorded, so "اخیرها" keeps working on shared links.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const parsed = parseCatalogUrl(window.location.search, taxonomy.groups, collectionIds);
+  // Apply a catalog query string to the client state. Used by the first load,
+  // back/forward history and intercepted same-page filter links.
+  const applyCatalogSearch = (search: string, saveUrlPrefs: boolean) => {
+    const params = new URLSearchParams(search);
+    const parsed = parseCatalogUrl(search, taxonomy.groups, collectionIds);
     const nextView = parsed.hasView ? parsed.view : (readStoredView() ?? parsed.view);
     const urlSort = params.get('sort');
     const hasUrlSort = CATALOG_SORTS.includes(urlSort as SortKey);
@@ -245,37 +245,56 @@ export default function Explorer({
     setQuickFilters(parsed.quickFilters);
     setCollectionId(parsed.collection);
 
-    if (parsed.hasView) saveStoredView(nextView);
-    if (hasUrlSort) saveStoredSort(nextSort);
+    if (saveUrlPrefs) {
+      if (parsed.hasView) saveStoredView(nextView);
+      if (hasUrlSort) saveStoredSort(nextSort);
+    }
 
     addRecentFromFacets(parsed.facets);
+  };
+
+  // First load: URL wins over saved prefs for view; facets/qf/scope/sort come
+  // only from the URL. Recent tags are restored and the deep-linked tags are
+  // recorded, so "اخیرها" keeps working on shared links.
+  useEffect(() => {
+    applyCatalogSearch(window.location.search, true);
     setUrlReady(true);
   }, [taxonomy, collectionIds]);
 
   // Back/forward navigation restores the URL state without adding history.
   useEffect(() => {
-    const onPopState = () => {
-      const params = new URLSearchParams(window.location.search);
-      const parsed = parseCatalogUrl(window.location.search, taxonomy.groups, collectionIds);
-      const urlSort = params.get('sort');
-      const nextSort = CATALOG_SORTS.includes(urlSort as SortKey)
-        ? (urlSort as SortKey)
-        : (readStoredSort() ?? parsed.sort);
-
-      setQuery(parsed.q);
-      setScope(parsed.scope);
-      setSort(nextSort);
-      setView(parsed.hasView ? parsed.view : (readStoredView() ?? parsed.view));
-      setSelected(parsed.facets);
-      setQuickFilters(parsed.quickFilters);
-      setCollectionId(parsed.collection);
-
-      addRecentFromFacets(parsed.facets);
-    };
-
+    const onPopState = () => applyCatalogSearch(window.location.search, false);
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, [taxonomy, collectionIds]);
+
+  // Filter links on the catalog apply in place with pushState; modified and
+  // new-tab clicks are left to the browser so Ctrl/middle click still opens a tab.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (!isPlainPrimaryClick(event)) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest('a[href]');
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+
+      const url = catalogDestinationUrl(anchor.href, window.location.href, homeHref, {
+        target: anchor.target,
+        hasDownload: anchor.hasAttribute('download'),
+      });
+      if (!url) return;
+
+      const next = `${url.pathname}${url.search}`;
+      const current = `${window.location.pathname}${window.location.search}`;
+      event.preventDefault();
+      if (next === current) return;
+      window.history.pushState(null, '', next);
+      applyCatalogSearch(url.search, true);
+    };
+
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [taxonomy, collectionIds, homeHref]);
 
   // Keep the URL in sync while typing/filtering. replaceState keeps a single
   // history entry; defaults and invalid values are omitted by the serializer.
@@ -319,11 +338,13 @@ export default function Explorer({
     if (urlReady) saveStoredSort(sort);
   }, [urlReady, sort]);
 
-  // Keep the first-paint CSS attributes in sync before the next paint.
+  // Keep the first-paint CSS attributes in sync before the next paint and
+  // reveal the catalog only after the URL filter state has been applied.
   useLayoutEffect(() => {
     if (!urlReady) return;
     document.documentElement.dataset.view = view;
     document.documentElement.dataset.sort = sort;
+    delete document.documentElement.dataset.catalogPending;
   }, [urlReady, view, sort]);
 
   const toggleView = () => {
@@ -591,7 +612,10 @@ export default function Explorer({
           onClearAllChips={clearFilters}
         />
 
-        <div class="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-3.5 px-4 pb-20 pt-4 md:px-5 md:pb-24 md:pt-5">
+        <div
+          data-catalog-content
+          class="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-3.5 px-4 pb-20 pt-4 md:px-5 md:pb-24 md:pt-5"
+        >
           {filtered.length > 0 ? (
             <>
               {/* Both layouts share the same order; CSS picks one before hydration. */}

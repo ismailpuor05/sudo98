@@ -511,6 +511,7 @@
 [data-catalog-view="list"] { display: none; }
 html[data-view="list"] [data-catalog-view="grid"] { display: none; }
 html[data-view="list"] [data-catalog-view="list"] { display: flex; }
+html[data-catalog-pending] [data-catalog-content] { visibility: hidden; }
 html[data-view="grid"] #view-grid,
 html[data-view="list"] #view-list {
   background: var(--surface-hover);

@@ -22,6 +22,7 @@ const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const json=k=>{try{return JSON.parse(get(k)||'null')}catch(e){return null}};
 const list=k=>{const v=json(k);if(!Array.isArray(v))return [];const out=[];for(const x of v){if(typeof x!=='string')continue;const s=x.trim();if(s&&!out.includes(s))out.push(s)}return out};
 const q=new URLSearchParams(location.search);
+if([...q.keys()].some(k=>k!=='view'&&k!=='sort'))d.dataset.catalogPending='1';
 const one=(v,ok)=>ok.includes(v)?v:null;
 const view=one(q.get('view'),['grid','list'])||one(get('sudo98-view'),['grid','list'])||'grid';
 const sort=one(q.get('sort'),['updated','added','stars','name'])||one(get('sudo98-sort'),['updated','added','stars','name'])||'updated';
