@@ -20,6 +20,8 @@ export type ProjectBadgeKind = 'os' | 'other';
 export interface ProjectBadgeDefinition {
   id: ProjectBadgeId;
   label: string;
+  /** One-line Persian explanation shown in the shared badge popover. */
+  description: string;
   kind: ProjectBadgeKind;
   /** Taxonomy group/node used by the badge's filter link. */
   groupId: 'platform' | 'tags' | 'category';
@@ -27,23 +29,94 @@ export interface ProjectBadgeDefinition {
 }
 
 export const PROJECT_BADGES: readonly ProjectBadgeDefinition[] = [
-  { id: 'linux', label: 'Linux', kind: 'os', groupId: 'platform', nodeId: 'linux' },
-  { id: 'windows', label: 'Windows', kind: 'os', groupId: 'platform', nodeId: 'windows' },
-  { id: 'macos', label: 'macOS', kind: 'os', groupId: 'platform', nodeId: 'macos' },
-  { id: 'android', label: 'Android', kind: 'os', groupId: 'platform', nodeId: 'android' },
-  { id: 'web', label: 'Web', kind: 'os', groupId: 'platform', nodeId: 'web' },
-  { id: 'terminal', label: 'Terminal', kind: 'other', groupId: 'tags', nodeId: 'cli' },
-  { id: 'obsidian', label: 'Obsidian', kind: 'other', groupId: 'tags', nodeId: 'obsidian' },
-  { id: 'vscode', label: 'VS Code', kind: 'other', groupId: 'tags', nodeId: 'vscode' },
+  {
+    id: 'linux',
+    label: 'Linux',
+    description: 'سازگار با سیستم‌عامل لینوکس.',
+    kind: 'os',
+    groupId: 'platform',
+    nodeId: 'linux',
+  },
+  {
+    id: 'windows',
+    label: 'Windows',
+    description: 'سازگار با سیستم‌عامل ویندوز.',
+    kind: 'os',
+    groupId: 'platform',
+    nodeId: 'windows',
+  },
+  {
+    id: 'macos',
+    label: 'macOS',
+    description: 'سازگار با سیستم‌عامل مک.',
+    kind: 'os',
+    groupId: 'platform',
+    nodeId: 'macos',
+  },
+  {
+    id: 'android',
+    label: 'Android',
+    description: 'برنامه یا ابزار اندروید.',
+    kind: 'os',
+    groupId: 'platform',
+    nodeId: 'android',
+  },
+  {
+    id: 'web',
+    label: 'Web',
+    description: 'قابل استفاده در مرورگر وب.',
+    kind: 'os',
+    groupId: 'platform',
+    nodeId: 'web',
+  },
+  {
+    id: 'terminal',
+    label: 'Terminal',
+    description: 'ابزار خط فرمان یا ترمینال.',
+    kind: 'other',
+    groupId: 'tags',
+    nodeId: 'cli',
+  },
+  {
+    id: 'obsidian',
+    label: 'Obsidian',
+    description: 'افزونه یا ابزار اکوسیستم Obsidian.',
+    kind: 'other',
+    groupId: 'tags',
+    nodeId: 'obsidian',
+  },
+  {
+    id: 'vscode',
+    label: 'VS Code',
+    description: 'افزونه یا ابزار Visual Studio Code.',
+    kind: 'other',
+    groupId: 'tags',
+    nodeId: 'vscode',
+  },
   {
     id: 'browser-extension',
     label: 'Browser extension',
+    description: 'افزونهٔ مرورگر برای نصب روی مرورگرهای رایج.',
     kind: 'other',
     groupId: 'tags',
     nodeId: 'browser-extension',
   },
-  { id: 'library', label: 'Library', kind: 'other', groupId: 'category', nodeId: 'libraries' },
-  { id: 'game', label: 'Game', kind: 'other', groupId: 'category', nodeId: 'games' },
+  {
+    id: 'library',
+    label: 'Library',
+    description: 'کتابخانه یا کامپوننت قابل استفاده در پروژه‌های دیگر.',
+    kind: 'other',
+    groupId: 'category',
+    nodeId: 'libraries',
+  },
+  {
+    id: 'game',
+    label: 'Game',
+    description: 'بازی یا سرگرمی تعاملی.',
+    kind: 'other',
+    groupId: 'category',
+    nodeId: 'games',
+  },
 ];
 
 type BadgeProject = {

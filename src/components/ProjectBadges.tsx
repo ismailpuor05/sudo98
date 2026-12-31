@@ -1,4 +1,7 @@
+import { useEffect, useRef, useState, useCallback } from 'preact/hooks';
+import { PROJECT_BADGES } from '../lib/project-badges';
 import { badgeToneClasses, ProjectBadgeIcon } from './ProjectBadgeIcon';
+import ProjectBadgePopover from './ProjectBadgePopover';
 import type { ProjectBadgeId, ProjectBadgeKind } from '../lib/project-badges';
 
 export interface ProjectBadgeItem {
@@ -16,55 +19,132 @@ interface Props {
   inline?: boolean;
 }
 
+const badgeDescriptions = new Map(PROJECT_BADGES.map((badge) => [badge.id, badge.description]));
+
+interface OpenBadge {
+  badge: ProjectBadgeItem;
+  anchor: HTMLElement;
+}
+
+// One shared module-level closer keeps only a single badge popover open.
+let activeBadgeCloser: (() => void) | null = null;
+
 /**
- * Shared badge row: compact icon-only OS badges grouped first, then labelled
- * icon badges. Links sit above the card/list overlay; previews are inert.
+ * Shared icon-only badge row. Every badge opens the same portaled popover
+ * (label, one-line Persian explanation, «دیدن همه» filter link) on hover,
+ * keyboard focus or tap. Inert previews keep a title/aria-label only.
  */
 export default function ProjectBadges({ badges, preview = false, inline = false }: Props) {
+  const [open, setOpen] = useState<OpenBadge | null>(null);
+  const openRef = useRef<OpenBadge | null>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  openRef.current = open;
+
+  const cancelClose = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const close = useCallback(() => {
+    cancelClose();
+    if (activeBadgeCloser === close) activeBadgeCloser = null;
+    setOpen(null);
+  }, [cancelClose]);
+
+  useEffect(
+    () => () => {
+      cancelClose();
+      if (activeBadgeCloser === close) activeBadgeCloser = null;
+    },
+    [cancelClose, close],
+  );
+
+  const openBadge = (badge: ProjectBadgeItem, anchor: HTMLElement) => {
+    if (activeBadgeCloser && activeBadgeCloser !== close) {
+      const previous = activeBadgeCloser;
+      activeBadgeCloser = null;
+      previous();
+    }
+    activeBadgeCloser = close;
+    cancelClose();
+    setOpen({ badge, anchor });
+  };
+
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      const current = openRef.current;
+      if (!current) return;
+      const active = document.activeElement;
+      if (
+        active &&
+        (current.anchor.contains(active) || popoverRef.current?.contains(active))
+      ) {
+        return;
+      }
+      close();
+    }, 160);
+  };
+
   if (badges.length === 0) return null;
 
   const osBadges = badges.filter((badge) => badge.kind === 'os');
   const otherBadges = badges.filter((badge) => badge.kind === 'other');
 
   const renderBadge = (badge: ProjectBadgeItem) => {
-    const isOs = badge.kind === 'os';
     const className = [
-      'relative z-10 inline-flex items-center rounded-sm text-xs transition-colors',
+      'relative z-10 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm transition-colors',
       'hover:bg-surface-hover hover:text-fg',
       badgeToneClasses[badge.id],
-      isOs ? 'h-6 w-6 justify-center' : 'gap-1 px-2 py-0.5',
     ].join(' ');
-    const content = (
-      <>
-        <ProjectBadgeIcon id={badge.id} size={isOs ? 14 : 13} />
-        {!isOs && <span>{badge.label}</span>}
-      </>
-    );
 
     if (preview || !badge.href) {
       return (
         <span
           key={badge.id}
           class={className}
-          title={isOs ? badge.label : undefined}
-          role={isOs ? 'img' : undefined}
-          aria-label={isOs ? badge.label : undefined}
+          title={badge.label}
+          role="img"
+          aria-label={badge.label}
         >
-          {content}
+          <ProjectBadgeIcon id={badge.id} size={14} />
         </span>
       );
     }
 
     return (
-      <a
+      <button
         key={badge.id}
-        href={badge.href}
+        type="button"
         class={className}
-        title={isOs ? badge.label : undefined}
-        aria-label={isOs ? badge.label : undefined}
+        aria-label={badge.label}
+        aria-haspopup="dialog"
+        aria-expanded={open?.badge.id === badge.id}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'mouse') return;
+          cancelClose();
+          openBadge(badge, event.currentTarget);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'mouse') return;
+          scheduleClose();
+        }}
+        onFocus={(event) => {
+          cancelClose();
+          openBadge(badge, event.currentTarget);
+        }}
+        onClick={(event) => {
+          cancelClose();
+          openBadge(badge, event.currentTarget);
+        }}
       >
-        {content}
-      </a>
+        <ProjectBadgeIcon id={badge.id} size={14} />
+      </button>
     );
   };
 
@@ -75,23 +155,42 @@ export default function ProjectBadges({ badges, preview = false, inline = false 
       </div>
     ) : null;
 
+  const popover =
+    open && !preview ? (
+      <ProjectBadgePopover
+        badge={open.badge}
+        anchor={open.anchor}
+        description={badgeDescriptions.get(open.badge.id) ?? ''}
+        panelRef={popoverRef}
+        onClose={close}
+        onPointerEnter={() => cancelClose()}
+        onPointerLeave={scheduleClose}
+      />
+    ) : null;
+
   if (inline) {
     return (
-      <div class="contents">
-        {osGroup}
-        {otherBadges.map(renderBadge)}
-      </div>
+      <>
+        <div class="contents">
+          {osGroup}
+          {otherBadges.map(renderBadge)}
+        </div>
+        {popover}
+      </>
     );
   }
 
   return (
-    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-      {osGroup}
-      {otherBadges.length > 0 && (
-        <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-          {otherBadges.map(renderBadge)}
-        </div>
-      )}
-    </div>
+    <>
+      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+        {osGroup}
+        {otherBadges.length > 0 && (
+          <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+            {otherBadges.map(renderBadge)}
+          </div>
+        )}
+      </div>
+      {popover}
+    </>
   );
 }

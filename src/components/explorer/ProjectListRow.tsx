@@ -27,10 +27,10 @@ const tagBaseClass =
 const tagLinkClass = `${tagBaseClass} transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-link-hover`;
 
 /**
- * Compact terminal-style list row: name, " - " and the short description in
- * one LTR flow with the star count pinned to the right end. On narrow screens
- * the description drops under the name. Badges, category, language, tags and
- * developer share one wrapping metadata row above a stretched title link.
+ * Compact terminal-style list row: "Name · developer - summary" in one
+ * wrapping LTR flow with the star count pinned to the right end. Badges,
+ * category, language and tags share one wrapping metadata row above a
+ * stretched title link.
  */
 export default function ProjectListRow({
   project,
@@ -106,15 +106,23 @@ export default function ProjectListRow({
       }`}
     >
       <div class="flex min-w-0 items-start justify-between gap-3">
-        <div class="min-w-0 flex-1 break-words">
+        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 break-words">
           {hasName && (
             <a
               href={withBase(`p/${project.slug}`)}
               dir="auto"
-              class="block break-words font-mono text-sm text-accent-text transition-colors after:absolute after:inset-0 hover:text-link-hover sm:inline"
+              class="min-w-0 break-words font-mono text-sm text-accent-text transition-colors after:absolute after:inset-0 hover:text-link-hover"
             >
               {project.name}
             </a>
+          )}
+          {developer && (
+            <span class="inline-flex min-w-0 max-w-full items-baseline gap-1 text-fg-muted">
+              <span aria-hidden="true" class="shrink-0 text-xs">
+                ·
+              </span>
+              <ProjectDeveloper developer={developer} href={developerHref} />
+            </span>
           )}
           {hasSummary && (
             <>
@@ -128,7 +136,7 @@ export default function ProjectListRow({
               )}
               <bdi
                 dir="auto"
-                class="block min-w-0 break-words text-xs text-fg-muted sm:inline"
+                class="min-w-0 break-words text-xs text-fg-muted"
               >
                 {project.summary}
               </bdi>
@@ -183,7 +191,6 @@ export default function ProjectListRow({
           </span>
         )}
 
-        <ProjectDeveloper developer={developer} href={developerHref} />
       </div>
     </article>
   );

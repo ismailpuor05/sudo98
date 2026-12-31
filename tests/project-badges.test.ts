@@ -70,6 +70,9 @@ test('badges come from existing data in fixed order with Linux before Windows', 
   );
   assert.equal(PROJECT_BADGES.find((badge) => badge.id === 'linux')?.kind, 'os');
   assert.equal(PROJECT_BADGES.find((badge) => badge.id === 'terminal')?.kind, 'other');
+  for (const badge of PROJECT_BADGES) {
+    assert.ok(badge.description.trim().length > 0, badge.id);
+  }
 });
 
 test('every badge maps to its own filter target', () => {

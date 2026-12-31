@@ -6,7 +6,7 @@ function src(path: string): string {
   return readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
 }
 
-test('cards and list rows dedupe tags case-insensitively and link developers', () => {
+test('cards and list rows put the developer beside the project title and link it', () => {
   const card = src('components/explorer/ProjectCard.tsx');
   const row = src('components/explorer/ProjectListRow.tsx');
   const developer = src('components/ProjectDeveloper.tsx');
@@ -16,24 +16,29 @@ test('cards and list rows dedupe tags case-insensitively and link developers', (
     assert.ok(
       component.includes('<ProjectDeveloper developer={developer} href={developerHref}'),
     );
+    assert.ok(component.includes('·'));
+    assert.equal(component.match(/<ProjectDeveloper/g)?.length, 1);
+    assert.ok(component.indexOf('<ProjectDeveloper') < component.indexOf('<ProjectBadges'));
     assert.ok(component.includes('categoryLabel,'));
     assert.ok(component.includes('languageLabel: language,'));
     assert.ok(component.includes('visibleProjectLanguage(rawLanguage, project, categoryLabel)'));
     assert.ok(component.includes('categoryCoveredByBadges(project.category, badges)'));
+    assert.ok(component.includes('flex-wrap'));
   }
 
   assert.ok(developer.includes('relative z-10'));
+  assert.ok(developer.includes('truncate'));
   assert.ok(developer.includes('font-mono text-xs text-fg-muted'));
   assert.ok(developer.includes('hover:text-fg hover:underline'));
+  assert.ok(!developer.includes('<User'));
 });
 
-test('cards drop license, Persian-support and install chips and place the developer in the footer', () => {
+test('cards drop license, Persian-support and install chips and keep the footer icons only', () => {
   const card = src('components/explorer/ProjectCard.tsx');
   const footer = card.indexOf('border-t border-border pt-2.5');
-  const developer = card.indexOf('<ProjectDeveloper');
 
   assert.ok(footer >= 0);
-  assert.ok(developer > footer);
+  assert.ok(card.indexOf('<ProjectDeveloper') < footer);
   assert.ok(!card.includes('پشتیبانی فارسی'));
   assert.ok(!card.includes("resolveTagHref(taxonomy, 'license'"));
   assert.ok(!card.includes('package_managers'));

@@ -56,8 +56,7 @@ export default function ProjectCard({
       stats?.latest_version ||
       pushedDate ||
       website ||
-      project.repo.trim() ||
-      developer,
+      project.repo.trim(),
   );
 
   const categoryLabels = taxonomyGroupLabels(taxonomy, 'category');
@@ -122,20 +121,30 @@ export default function ProjectCard({
       data-catalog-slot={slot}
     >
       <div class="flex min-w-0 flex-col gap-2">
-        {/* Real anchor; its stretched pseudo-element covers the whole card. */}
-        {preview ? (
-          <span dir="auto" class="block min-w-0 break-words text-lg font-bold text-fg">
-            {hasName ? project.name : <span class="text-fg-muted">نام پروژه</span>}
-          </span>
-        ) : (
-          <a
-            href={withBase(`p/${project.slug}`)}
-            dir="auto"
-            class="block min-w-0 break-words text-lg font-bold text-fg transition-colors after:absolute after:inset-0 hover:text-link-hover"
-          >
-            {project.name}
-          </a>
-        )}
+        <div class="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+          {/* Real anchor; its stretched pseudo-element covers the whole card. */}
+          {preview ? (
+            <span dir="auto" class="min-w-0 break-words text-lg font-bold text-fg">
+              {hasName ? project.name : <span class="text-fg-muted">نام پروژه</span>}
+            </span>
+          ) : (
+            <a
+              href={withBase(`p/${project.slug}`)}
+              dir="auto"
+              class="min-w-0 break-words text-lg font-bold text-fg transition-colors after:absolute after:inset-0 hover:text-link-hover"
+            >
+              {project.name}
+            </a>
+          )}
+          {developer && (
+            <span class="inline-flex min-w-0 max-w-full items-baseline gap-1 text-fg-muted">
+              <span aria-hidden="true" class="shrink-0 text-xs">
+                ·
+              </span>
+              <ProjectDeveloper developer={developer} href={developerHref} preview={preview} />
+            </span>
+          )}
+        </div>
 
         {hasSummary ? (
           <p dir="auto" class="break-words text-sm text-fg-muted">
@@ -195,8 +204,6 @@ export default function ProjectCard({
             </span>
           )}
         </div>
-
-        <ProjectDeveloper developer={developer} href={developerHref} preview={preview} />
 
         <div class="flex items-center gap-0.5">
           {website &&
