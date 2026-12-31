@@ -27,10 +27,10 @@ const tagBaseClass =
 const tagLinkClass = `${tagBaseClass} transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-link-hover`;
 
 /**
- * Compact terminal-style list row: "Name · developer - summary" in one
- * wrapping LTR flow with the star count pinned to the right end. Badges,
- * category, language and tags share one wrapping metadata row above a
- * stretched title link.
+ * Compact terminal-style list row: the wrapping LTR "Name · developer" line
+ * with a start-aligned RTL summary clamped to two lines beneath it and the
+ * star count pinned to the right end. Badges, category, language and tags
+ * share one wrapping metadata row above a stretched title link.
  */
 export default function ProjectListRow({
   project,
@@ -106,41 +106,33 @@ export default function ProjectListRow({
       }`}
     >
       <div class="flex min-w-0 items-start justify-between gap-3">
-        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 break-words">
-          {hasName && (
-            <a
-              href={withBase(`p/${project.slug}`)}
-              dir="auto"
-              class="min-w-0 break-words font-mono text-sm text-accent-text transition-colors after:absolute after:inset-0 hover:text-link-hover"
-            >
-              {project.name}
-            </a>
-          )}
-          {developer && (
-            <span class="inline-flex min-w-0 max-w-full items-baseline gap-1 text-fg-muted">
-              <span aria-hidden="true" class="shrink-0 text-xs">
-                ·
-              </span>
-              <ProjectDeveloper developer={developer} href={developerHref} />
-            </span>
-          )}
-          {hasSummary && (
-            <>
-              {hasName && (
-                <span
-                  aria-hidden="true"
-                  class="hidden font-mono text-xs text-fg-muted sm:inline"
-                >
-                  {' - '}
-                </span>
-              )}
-              <bdi
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div class="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 break-words">
+            {hasName && (
+              <a
+                href={withBase(`p/${project.slug}`)}
                 dir="auto"
-                class="min-w-0 break-words text-xs text-fg-muted"
+                class="min-w-0 break-words font-mono text-sm text-accent-text transition-colors after:absolute after:inset-0 hover:text-link-hover"
               >
-                {project.summary}
-              </bdi>
-            </>
+                {project.name}
+              </a>
+            )}
+            {developer && (
+              <span class="inline-flex min-w-0 max-w-full items-baseline gap-1 text-fg-muted">
+                <span aria-hidden="true" class="shrink-0 text-xs">
+                  ·
+                </span>
+                <ProjectDeveloper developer={developer} href={developerHref} />
+              </span>
+            )}
+          </div>
+          {hasSummary && (
+            <bdi
+              dir="auto"
+              class="line-clamp-2 min-w-0 break-words text-xs text-fg-muted"
+            >
+              {project.summary}
+            </bdi>
           )}
         </div>
 
@@ -190,7 +182,6 @@ export default function ProjectListRow({
             +{formatNumber(limitedTags.hidden.length)}
           </span>
         )}
-
       </div>
     </article>
   );
