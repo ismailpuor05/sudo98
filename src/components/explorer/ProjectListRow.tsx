@@ -28,9 +28,10 @@ const tagLinkClass = `${tagBaseClass} transition-colors hover:border-border-stro
 
 /**
  * Compact terminal-style list row: the wrapping LTR "Name · developer" line
- * with a start-aligned RTL summary clamped to two lines beneath it and the
- * star count pinned to the right end. Badges, category, language and tags
- * share one wrapping metadata row above a stretched title link.
+ * with a start-aligned summary clamped to two lines beneath it while the
+ * summary text keeps its RTL direction, and the star count pinned to the
+ * right end. Badges, category, language and tags share one wrapping metadata
+ * row above a stretched title link.
  */
 export default function ProjectListRow({
   project,
@@ -127,12 +128,12 @@ export default function ProjectListRow({
             )}
           </div>
           {hasSummary && (
-            <bdi
-              dir="auto"
-              class="line-clamp-2 min-w-0 break-words text-xs text-fg-muted"
+            <p
+              dir="ltr"
+              class="line-clamp-2 min-w-0 break-words text-start text-xs text-fg-muted"
             >
-              {project.summary}
-            </bdi>
+              <bdi dir="auto">{project.summary}</bdi>
+            </p>
           )}
         </div>
 

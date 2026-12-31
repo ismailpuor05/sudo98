@@ -57,8 +57,9 @@ test('list rows hide gui, use one wrapping metadata row and cap tags at four', (
   assert.ok(row.includes('+{formatNumber(limitedTags.hidden.length)}'));
   assert.ok(row.includes('gap-x-1.5 gap-y-1'));
   assert.ok(row.includes('<div class="flex min-w-0 flex-1 flex-col gap-0.5">'));
-  assert.ok(row.includes('line-clamp-2 min-w-0 break-words text-xs text-fg-muted'));
-  assert.ok(row.includes('dir="auto"'));
+  assert.ok(row.includes('line-clamp-2 min-w-0 break-words text-start text-xs text-fg-muted'));
+  assert.ok(row.includes('dir="ltr"'));
+  assert.ok(row.includes('<bdi dir="auto">{project.summary}</bdi>'));
   assert.ok(!row.includes("{' - '}"));
   assert.ok(!row.includes('<ProjectBadges badges={badges} />'));
   assert.ok(badges.includes('inline?: boolean'));
