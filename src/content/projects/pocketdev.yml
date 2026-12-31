@@ -1,0 +1,11 @@
+name: PocketDev
+summary: اپلیکیشن اندرویدی متن‌باز برای توسعهٔ نرم‌افزار روی خود گوشی، شامل ترمینال واقعی، ویرایشگر کد، مدیریت Git و پکیج، و عامل کدنویسی هوش مصنوعی OpenCode.
+repo: https://github.com/IamFILINT/pocketdev
+license: Apache-2.0
+platforms: [android]
+interfaces: [gui]
+category: dev-tools
+tags: [android, ai, coding-agent, terminal, code-editor, git]
+alternative_to: []
+iran_link: iranian_made
+needs_support: false

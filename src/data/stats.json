@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T14:30:00.250Z",
+  "generated_at": "2026-12-31T09:12:42.504Z",
   "projects": {
     "100-iranian-regex-patterns": {
       "repo": "ImLeoNova/100-Iranian-Regex-Patterns",
@@ -9,17 +9,17 @@
       "released_at": null,
       "pushed_at": "2025-10-22T09:28:53Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "ab-download-manager": {
       "repo": "amir1376/ab-download-manager",
-      "stars": 20147,
+      "stars": 20162,
       "language": "Kotlin",
       "latest_version": "v1.12.0",
       "released_at": "2026-12-11T10:10:45Z",
       "pushed_at": "2026-12-14T07:22:45Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "arvancloud-radar-notif": {
       "repo": "ohmydevops/arvancloud-radar-notif",
@@ -29,7 +29,7 @@
       "released_at": "2025-07-14T14:07:53Z",
       "pushed_at": "2026-02-08T07:50:58Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "brinicle": {
       "repo": "bicardinal/brinicle",
@@ -39,17 +39,17 @@
       "released_at": "2026-12-25T15:46:00Z",
       "pushed_at": "2026-12-25T15:38:56Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "chogan": {
       "repo": "choganhq/chogan",
-      "stars": 368,
+      "stars": 369,
       "language": "HTML",
-      "latest_version": "v1.18.0",
-      "released_at": "2026-12-28T16:12:03Z",
-      "pushed_at": "2026-12-30T14:20:36Z",
+      "latest_version": "v1.19.0",
+      "released_at": "2026-12-31T01:40:25Z",
+      "pushed_at": "2026-12-31T09:11:31Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "cleanenv": {
       "repo": "FatemehTarashi/cleanenv",
@@ -59,7 +59,7 @@
       "released_at": "2026-12-23T07:43:01Z",
       "pushed_at": "2026-12-23T07:43:01Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "devtwitter-data": {
       "repo": "devtwitter/devtwitter-data",
@@ -69,7 +69,7 @@
       "released_at": null,
       "pushed_at": "2026-06-13T14:57:07Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "dollar-runner": {
       "repo": "nabeghe/dollar-runner",
@@ -79,7 +79,17 @@
       "released_at": null,
       "pushed_at": "2026-12-12T13:23:58Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
+    },
+    "fi": {
+      "repo": "IamFILINT/fi",
+      "stars": 2,
+      "language": "Rust",
+      "latest_version": "v0.5.4",
+      "released_at": "2026-12-11T22:19:18Z",
+      "pushed_at": "2026-12-30T17:21:27Z",
+      "archived": false,
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "glider": {
       "repo": "taiwbi/glider",
@@ -89,7 +99,7 @@
       "released_at": "2026-12-22T08:59:18Z",
       "pushed_at": "2026-12-28T20:28:31Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "hazm": {
       "repo": "roshan-research/hazm",
@@ -99,7 +109,7 @@
       "released_at": "2026-04-01T18:46:52Z",
       "pushed_at": "2026-04-01T18:55:05Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "hezar": {
       "repo": "hezarai/hezar",
@@ -109,7 +119,7 @@
       "released_at": "2026-03-09T12:50:15Z",
       "pushed_at": "2026-03-09T12:52:24Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "ir-mirrors-for-agents": {
       "repo": "Ryan-PG/ir-mirrors-for-agents",
@@ -119,7 +129,7 @@
       "released_at": null,
       "pushed_at": "2026-11-23T08:17:56Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "iran-docker": {
       "repo": "Linuxmaster14/iran-docker",
@@ -129,7 +139,7 @@
       "released_at": null,
       "pushed_at": "2026-11-25T16:23:23Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "jalali-datepicker": {
       "repo": "majidh1/JalaliDatePicker",
@@ -139,17 +149,17 @@
       "released_at": "2026-12-30T09:00:35Z",
       "pushed_at": "2026-12-30T09:00:34Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "ketab-ocr": {
       "repo": "iw4p/ketab-ocr",
-      "stars": 329,
+      "stars": 330,
       "language": "Python",
       "latest_version": "v1.8.1",
       "released_at": "2026-12-12T22:06:28Z",
       "pushed_at": "2026-12-12T22:12:23Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "marshal": {
       "repo": "Sajadapp/Marshal",
@@ -159,7 +169,7 @@
       "released_at": "2026-12-12T09:27:47Z",
       "pushed_at": "2026-12-26T08:30:19Z",
       "archived": false,
-      "fetched_at": "2026-12-30T14:30:00.250Z"
+      "fetched_at": "2026-12-31T09:12:42.504Z"
     },
     "motmaenbash": {
       "repo": "motmaenbash/motmaenbash-android",

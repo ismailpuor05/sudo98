@@ -1,0 +1,10 @@
+name: Fi
+summary: زبان برنامه‌نویسی آزمایشی برای کدهای تولیدشده توسط ماشین، با تایپ و افکت‌های صریح، ماشین مجازی قطعی و گردش‌کارهای تایپ‌دار برای مدل و ابزار.
+repo: https://github.com/IamFILINT/fi
+license: Apache-2.0
+interfaces: [cli]
+category: dev-tools
+tags: [programming-language, compiler, rust, ai, llm]
+alternative_to: []
+iran_link: iranian_made
+needs_support: false

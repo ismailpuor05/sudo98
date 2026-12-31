@@ -1,0 +1,11 @@
+name: MyPilot
+summary: عامل مرورگر هوش مصنوعی برای دسکتاپ که با کنترل یک مرورگر Chromium واقعی، وظیفهٔ توصیف‌شده را انجام می‌دهد و نتیجه را برمی‌گرداند.
+repo: https://github.com/IamFILINT/mypilot
+license: MIT
+platforms: [linux, windows, macos]
+interfaces: [gui]
+category: apps
+tags: [ai, browser-automation, agent, electron]
+alternative_to: []
+iran_link: iranian_made
+needs_support: false
